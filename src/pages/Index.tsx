@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SkillAssessment } from "@/components/SkillAssessment";
 import { CareerRecommendations } from "@/components/CareerRecommendations";
 import { ProgressDashboard } from "@/components/ProgressDashboard";
+import { CourseRecommendations } from "@/components/CourseRecommendations";
 import { careerPaths } from "@/lib/mock-data";
 import { UserProfile, CareerPath } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -40,6 +41,7 @@ const Index = () => {
           
           <TabsContent value="recommendations" className="mt-6">
             <CareerRecommendations careers={recommendations} />
+            {userProfile && <CourseRecommendations userSkills={userProfile.skills} />}
           </TabsContent>
           
           <TabsContent value="progress" className="mt-6">

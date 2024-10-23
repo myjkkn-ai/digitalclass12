@@ -1,4 +1,4 @@
-import { CareerPath } from './types';
+import { CareerPath, Course } from './types';
 
 export const careerPaths: CareerPath[] = [
   {
@@ -24,5 +24,32 @@ export const careerPaths: CareerPath[] = [
     averageSalary: "$85,000",
     growthPotential: "Medium",
     matchScore: 0,
+  },
+];
+
+export const courses: Course[] = [
+  {
+    id: "1",
+    title: "Introduction to Programming",
+    description: "Learn the basics of programming with Python",
+    duration: "8 weeks",
+    targetSkills: ["Programming"],
+    difficulty: "Beginner",
+  },
+  {
+    id: "2",
+    title: "Advanced Problem Solving",
+    description: "Master algorithmic thinking and problem-solving techniques",
+    duration: "6 weeks",
+    targetSkills: ["Problem Solving", "Analytical Thinking"],
+    difficulty: "Intermediate",
+  },
+  {
+    id: "3",
+    title: "Professional Communication",
+    description: "Develop effective communication skills for the workplace",
+    duration: "4 weeks",
+    targetSkills: ["Communication"],
+    difficulty: "Beginner",
   },
 ];

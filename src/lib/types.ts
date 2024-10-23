@@ -23,6 +23,15 @@ export type CareerPath = {
   matchScore: number;
 };
 
+export type Course = {
+  id: string;
+  title: string;
+  description: string;
+  duration: string;
+  targetSkills: string[];
+  difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
+};
+
 export type UserProfile = {
   skills: Skill[];
   academicRecord: AcademicRecord;
