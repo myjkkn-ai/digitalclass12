@@ -1,0 +1,66 @@
+{
+  "courses": [
+    {
+      "id": "c1",
+      "title": "Web Development Fundamentals",
+      "description": "Learn HTML, CSS, and JavaScript basics",
+      "duration": "12 weeks",
+      "targetSkills": ["Programming", "Web Development"],
+      "difficulty": "Beginner",
+      "prerequisites": [],
+      "outcomes": ["Build basic websites", "Understand web technologies"]
+    },
+    {
+      "id": "c2",
+      "title": "Data Science Essentials",
+      "description": "Introduction to data analysis and visualization",
+      "duration": "10 weeks",
+      "targetSkills": ["Data Analysis", "Statistics", "Programming"],
+      "difficulty": "Intermediate",
+      "prerequisites": ["Basic Mathematics"],
+      "outcomes": ["Analyze datasets", "Create data visualizations"]
+    },
+    {
+      "id": "c3",
+      "title": "Business Communication",
+      "description": "Master professional communication skills",
+      "duration": "6 weeks",
+      "targetSkills": ["Communication", "Leadership"],
+      "difficulty": "Beginner",
+      "prerequisites": [],
+      "outcomes": ["Effective presentations", "Professional writing"]
+    }
+  ],
+  "careerPaths": [
+    {
+      "id": "cp1",
+      "title": "Full Stack Developer",
+      "description": "Design and develop web applications",
+      "requiredSkills": ["Programming", "Web Development", "Problem Solving"],
+      "averageSalary": "$95,000",
+      "growthPotential": "High",
+      "industryTrends": ["Remote work opportunities", "Growing demand", "Emerging technologies"],
+      "qualifications": ["Bachelor's in CS or equivalent", "Programming certifications"]
+    },
+    {
+      "id": "cp2",
+      "title": "Data Scientist",
+      "description": "Analyze data and create predictive models",
+      "requiredSkills": ["Data Analysis", "Statistics", "Programming"],
+      "averageSalary": "$105,000",
+      "growthPotential": "High",
+      "industryTrends": ["AI integration", "Big data growth", "Machine learning"],
+      "qualifications": ["Master's degree preferred", "Statistical analysis skills"]
+    },
+    {
+      "id": "cp3",
+      "title": "Project Manager",
+      "description": "Lead and coordinate project teams",
+      "requiredSkills": ["Leadership", "Communication", "Organization"],
+      "averageSalary": "$85,000",
+      "growthPotential": "Medium",
+      "industryTrends": ["Agile methodologies", "Digital transformation"],
+      "qualifications": ["PMP certification", "Bachelor's degree", "5+ years experience"]
+    }
+  ]
+}

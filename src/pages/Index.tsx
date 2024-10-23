@@ -3,25 +3,51 @@ import { SkillAssessment } from "@/components/SkillAssessment";
 import { CareerRecommendations } from "@/components/CareerRecommendations";
 import { ProgressDashboard } from "@/components/ProgressDashboard";
 import { CourseRecommendations } from "@/components/CourseRecommendations";
-import { careerPaths } from "@/lib/mock-data";
 import { UserProfile, CareerPath } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCareerData } from "@/hooks/useCareerData";
+import { toast } from "sonner";
 
 const Index = () => {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [recommendations, setRecommendations] = useState<CareerPath[]>(careerPaths);
+  const [recommendations, setRecommendations] = useState<CareerPath[]>([]);
+  const { data, isLoading } = useCareerData();
 
   const handleAssessmentSubmit = (data: UserProfile) => {
     setUserProfile(data);
     
-    // Simple matching algorithm
-    const updatedRecommendations = careerPaths.map(career => ({
-      ...career,
-      matchScore: Math.floor(Math.random() * 40) + 60, // Mock score between 60-100
-    }));
-    
-    setRecommendations(updatedRecommendations);
+    if (!data) {
+      toast.error("Unable to process assessment");
+      return;
+    }
+
+    // Match user skills with career paths
+    const matchedCareers = data?.careerPaths.map(career => {
+      const matchScore = calculateMatchScore(data.skills, career.requiredSkills);
+      return {
+        ...career,
+        matchScore,
+      };
+    }).sort((a, b) => b.matchScore - a.matchScore);
+
+    setRecommendations(matchedCareers);
+    toast.success("Assessment processed successfully!");
   };
+
+  const calculateMatchScore = (userSkills: UserProfile['skills'], requiredSkills: string[]) => {
+    let score = 0;
+    requiredSkills.forEach(required => {
+      const userSkill = userSkills.find(skill => skill.name === required);
+      if (userSkill) {
+        score += userSkill.level;
+      }
+    });
+    return Math.round(score / requiredSkills.length);
+  };
+
+  if (isLoading) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
 
   return (
     <div className="min-h-screen bg-background p-6">
