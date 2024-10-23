@@ -7,6 +7,7 @@ const STORAGE_KEY = 'career-guidance-data';
 export const useCareerData = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [data, setData] = useState<typeof careerData | null>(null);
+  const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -22,6 +23,8 @@ export const useCareerData = () => {
           setData(careerData);
         }
       } catch (error) {
+        const err = error instanceof Error ? error : new Error('Unknown error occurred');
+        setError(err);
         console.error('Error loading career data:', error);
         toast.error('Error loading career guidance data');
       } finally {
@@ -32,5 +35,5 @@ export const useCareerData = () => {
     loadData();
   }, []);
 
-  return { data, isLoading };
+  return { data, isLoading, error };
 };
