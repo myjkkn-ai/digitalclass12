@@ -13,17 +13,17 @@ const Index = () => {
   const [recommendations, setRecommendations] = useState<CareerPath[]>([]);
   const { data, isLoading } = useCareerData();
 
-  const handleAssessmentSubmit = (data: UserProfile) => {
-    setUserProfile(data);
+  const handleAssessmentSubmit = (profileData: UserProfile) => {
+    setUserProfile(profileData);
     
     if (!data) {
       toast.error("Unable to process assessment");
       return;
     }
 
-    // Match user skills with career paths
-    const matchedCareers = data?.careerPaths.map(career => {
-      const matchScore = calculateMatchScore(data.skills, career.requiredSkills);
+    // Match user skills with career paths from the loaded data
+    const matchedCareers = data.careerPaths.map(career => {
+      const matchScore = calculateMatchScore(profileData.skills, career.requiredSkills);
       return {
         ...career,
         matchScore,
