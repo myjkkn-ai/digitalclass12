@@ -7,31 +7,41 @@ import { UserProfile, CareerPath } from "@/lib/types";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCareerData } from "@/hooks/useCareerData";
 import { toast } from "sonner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const Index = () => {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [recommendations, setRecommendations] = useState<CareerPath[]>([]);
-  const { data, isLoading } = useCareerData();
+  const { data, isLoading, error } = useCareerData();
 
   const handleAssessmentSubmit = (profileData: UserProfile) => {
-    setUserProfile(profileData);
-    
-    if (!data) {
-      toast.error("Unable to process assessment");
-      return;
+    try {
+      setUserProfile(profileData);
+      
+      if (!data) {
+        toast.error("Unable to process assessment: Career data not available");
+        return;
+      }
+
+      const matchedCareers = data.careerPaths.map(career => {
+        const matchScore = calculateMatchScore(profileData.skills, career.requiredSkills);
+        return {
+          ...career,
+          matchScore,
+        };
+      }).sort((a, b) => b.matchScore - a.matchScore);
+
+      if (matchedCareers.length === 0) {
+        toast.error("No career matches found. Please try adjusting your skills.");
+        return;
+      }
+
+      setRecommendations(matchedCareers);
+      toast.success("Assessment processed successfully!");
+    } catch (error) {
+      toast.error("Failed to process assessment. Please try again later.");
+      console.error("Assessment processing error:", error);
     }
-
-    // Match user skills with career paths from the loaded data
-    const matchedCareers = data.careerPaths.map(career => {
-      const matchScore = calculateMatchScore(profileData.skills, career.requiredSkills);
-      return {
-        ...career,
-        matchScore,
-      };
-    }).sort((a, b) => b.matchScore - a.matchScore);
-
-    setRecommendations(matchedCareers);
-    toast.success("Assessment processed successfully!");
   };
 
   const calculateMatchScore = (userSkills: UserProfile['skills'], requiredSkills: string[]) => {
@@ -45,8 +55,27 @@ const Index = () => {
     return Math.round(score / requiredSkills.length);
   };
 
+  if (error) {
+    return (
+      <div className="min-h-screen bg-background p-6">
+        <Alert variant="destructive" className="max-w-2xl mx-auto">
+          <AlertDescription>
+            Failed to load career guidance data. Please refresh the page or try again later.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <p className="text-muted-foreground">Loading career guidance data...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -66,17 +95,29 @@ const Index = () => {
           </TabsContent>
           
           <TabsContent value="recommendations" className="mt-6">
-            <CareerRecommendations careers={recommendations} />
-            {userProfile && <CourseRecommendations userSkills={userProfile.skills} />}
+            {recommendations.length > 0 ? (
+              <>
+                <CareerRecommendations careers={recommendations} />
+                {userProfile && <CourseRecommendations userSkills={userProfile.skills} />}
+              </>
+            ) : (
+              <Alert>
+                <AlertDescription>
+                  Complete the assessment to view your personalized career recommendations.
+                </AlertDescription>
+              </Alert>
+            )}
           </TabsContent>
           
           <TabsContent value="progress" className="mt-6">
             {userProfile ? (
               <ProgressDashboard skills={userProfile.skills} />
             ) : (
-              <div className="text-center text-muted-foreground">
-                Complete the assessment to view your progress
-              </div>
+              <Alert>
+                <AlertDescription>
+                  Complete the assessment to view your progress dashboard.
+                </AlertDescription>
+              </Alert>
             )}
           </TabsContent>
         </Tabs>
