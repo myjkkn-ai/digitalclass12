@@ -147,7 +147,7 @@ export default function AdminPortal() {
           <div className="my-6 h-px bg-border" />
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[.19em] text-muted-foreground">Workspace</p>
           <NavigationItems role={role} />
-          <div className="mt-auto space-y-4"><SidebarFooter role={role} /><Link to="/" className="flex items-center gap-2 px-3 text-xs text-muted-foreground hover:text-foreground"><GraduationCap className="size-4" /> Return to student app</Link></div>
+          <div className="mt-auto space-y-4"><SidebarFooter role={role} /><Link to="/student" className="flex items-center gap-2 px-3 text-xs text-muted-foreground hover:text-foreground"><GraduationCap className="size-4" /> Return to student app</Link></div>
         </aside>
 
         {mobileOpen && <div className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-[2px] lg:hidden" onClick={() => setMobileOpen(false)} />}
@@ -155,7 +155,7 @@ export default function AdminPortal() {
           <div className="flex items-center justify-between"><Brand /><Button aria-label="Close navigation" size="icon" variant="ghost" onClick={() => setMobileOpen(false)}><X className="size-4" /></Button></div>
           <div className="my-6 h-px bg-border" />
           <NavigationItems role={role} onNavigate={() => setMobileOpen(false)} />
-          <div className="mt-auto space-y-4"><SidebarFooter role={role} /><Link to="/" className="flex items-center gap-2 px-3 text-xs text-muted-foreground"><GraduationCap className="size-4" /> Return to student app</Link></div>
+          <div className="mt-auto space-y-4"><SidebarFooter role={role} /><Link to="/student" className="flex items-center gap-2 px-3 text-xs text-muted-foreground"><GraduationCap className="size-4" /> Return to student app</Link></div>
         </aside>
 
         <div className="min-h-screen lg:pl-[260px]">

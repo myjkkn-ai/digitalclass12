@@ -1,7 +1,10 @@
 # Digital Class 12 Admin Portal
 
 - [x] Add secure email/password admin access, admin-only routing, role management, profile-backed student management, and logout.
-- [x] Disable public account creation, remove the public first-admin setup path, add confirmation resend, and reject student accounts before admin navigation.
+- [x] Keep public student account creation disabled, allow one-time first-admin setup only for the approved email, add confirmation resend, and reject student accounts from admin navigation.
+- [x] Make Admin Portal Login the root landing page, keep student learning separately at `/student`, and preserve protected admin routes.
+- [x] Add a one-time first-admin invitation for the pre-approved email, with email confirmation before role assignment and no public student registration.
+- [x] Add show/hide password and a public recovery page that accepts only valid password-recovery sessions.
 - [x] Build a real-data dashboard with verified student, subject, material, question, activity, registration, and chatbot metrics.
 - [x] Add subject, study-material, announcement, feedback, and settings management with private uploads and published student views.
 - [x] Add chatbot controls, knowledge management, suggested questions, admin-reviewed transcripts retained until an administrator deletes them, and privacy-safe usage analytics.

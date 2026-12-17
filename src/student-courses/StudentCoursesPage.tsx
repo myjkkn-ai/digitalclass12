@@ -186,7 +186,7 @@ export default function StudentCoursesPage() {
           <div className="flex items-center gap-2">{user && <><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></>}</div>
         </div>
         <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-4 sm:gap-2 sm:px-6">
-          <NavLink to="/" end className={navClass}>Student Dashboard</NavLink>
+          <NavLink to="/student" end className={navClass}>Student Dashboard</NavLink>
           <NavLink to="/courses" end className={navClass}>Courses &amp; Lessons</NavLink>
           <NavLink to="/feedback" className={navClass}>Student Feedback</NavLink>
         </nav>

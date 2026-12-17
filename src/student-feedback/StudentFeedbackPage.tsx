@@ -173,7 +173,7 @@ export default function StudentFeedbackPage() {
           <div className="flex items-center gap-2">{user && <><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></>}</div>
         </div>
         <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6">
-          <NavLink to="/" end className={navClass}>Student Dashboard</NavLink>
+          <NavLink to="/student" end className={navClass}>Student Dashboard</NavLink>
           <NavLink to="/courses" className={navClass}>Courses &amp; Lessons</NavLink>
           <NavLink to="/feedback" end className={navClass}>Feedback</NavLink>
           <NavLink to="/feedback/mine" className={navClass}>My Feedback</NavLink>
@@ -208,7 +208,7 @@ export default function StudentFeedbackPage() {
             {feedbackQuery.data && totalPages > 1 && <div className="flex items-center justify-between border-t pt-4"><p className="text-xs text-muted-foreground">Page {page} of {totalPages}</p><div className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setSearchParams({ page: String(page - 1) })}>Previous</Button><Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setSearchParams({ page: String(page + 1) })}>Next</Button></div></div>}
           </CardContent></Card>
         )}
-        <div className="text-sm text-muted-foreground"><Link className="hover:text-foreground" to="/">Return to Student Dashboard</Link></div>
+        <div className="text-sm text-muted-foreground"><Link className="hover:text-foreground" to="/student">Return to Student Dashboard</Link></div>
       </main>
     </div>
   );

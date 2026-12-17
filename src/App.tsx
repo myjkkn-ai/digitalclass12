@@ -9,6 +9,8 @@ import AdminPortal from "@/admin/AdminPortal";
 import { AdminAuthProvider, AdminProtectedRoute } from "@/admin/AdminAuth";
 import StudentFeedbackPage from "@/student-feedback/StudentFeedbackPage";
 import StudentCoursesPage from "@/student-courses/StudentCoursesPage";
+import ResetPassword from "@/pages/ResetPassword";
+import AdminSetupComplete from "@/admin/AdminSetupComplete";
 
 const queryClient = new QueryClient();
 
@@ -19,8 +21,11 @@ const App = () => (
       <BrowserRouter>
         <AdminAuthProvider>
           <Routes>
-            <Route path="/" element={<Index />} />
-            <Route path="/index" element={<Navigate to="/" replace />} />
+            <Route path="/" element={<Navigate to="/admin/login" replace />} />
+            <Route path="/student" element={<Index />} />
+            <Route path="/index" element={<Navigate to="/admin/login" replace />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />
             <Route path="/feedback/*" element={<StudentFeedbackPage />} />
             <Route path="/courses" element={<StudentCoursesPage />} />
             <Route path="/admin/login" element={<AdminLogin />} />
