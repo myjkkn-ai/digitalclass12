@@ -91,7 +91,7 @@ export function AdminSubjects() {
   };
 
   const remove = async (subject: SubjectRow) => {
-    if (!window.confirm(`Delete “${subject.name}” and its materials? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete “${subject.name}” and its lessons? This cannot be undone.`)) return;
     try {
       const { data: materials, error: listError } = await supabase.from("study_materials").select("file_path").eq("subject_id", subject.id);
       if (listError) throw listError;
@@ -99,7 +99,7 @@ export function AdminSubjects() {
       if (deleteError) throw deleteError;
       const paths = [...(materials ?? []).map((row) => row.file_path), ...(subject.image_path ? [subject.image_path] : [])];
       if (paths.length) await supabase.storage.from(BUCKET).remove(paths);
-      toast.success("Subject deleted.");
+      toast.success("Course deleted.");
       await queryClient.invalidateQueries({ queryKey: ["admin-subjects"] });
       await queryClient.invalidateQueries({ queryKey: ["admin-materials"] });
       await queryClient.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
@@ -113,7 +113,7 @@ export function AdminSubjects() {
         <Card className="border-border/70 shadow-none">
           <CardHeader><CardTitle className="text-base">Course library</CardTitle><CardDescription>{subjects.length} courses in your workspace</CardDescription></CardHeader>
           <CardContent>
-            {isLoading ? <div className="h-36 animate-pulse rounded-lg bg-muted/60" /> : error ? <p className="text-sm text-destructive">Couldn’t load subjects: {getMessage(error)}</p> : subjects.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><BookOpenEmpty /><p className="mt-3 font-medium">No subjects yet</p><p className="mt-1 text-sm text-muted-foreground">Add the first subject to start organizing learning materials.</p></div> : (
+            {isLoading ? <div className="h-36 animate-pulse rounded-lg bg-muted/60" /> : error ? <p className="text-sm text-destructive">Couldn’t load courses: {getMessage(error)}</p> : subjects.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><BookOpenEmpty /><p className="mt-3 font-medium">No courses yet</p><p className="mt-1 text-sm text-muted-foreground">Add the first course to start organizing lessons.</p></div> : (
               <Table><TableHeader><TableRow><TableHead>Course</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>
                 {subjects.map((subject) => <TableRow key={subject.id}><TableCell><div className="font-medium">{subject.name}</div><div className="mt-1 max-w-[360px] truncate text-xs text-muted-foreground">{subject.description || "No description"}</div></TableCell><TableCell><StatusPill published={subject.is_published} /></TableCell><TableCell><div className="flex justify-end gap-1"><Button size="icon" variant="ghost" aria-label={`Edit ${subject.name}`} onClick={() => startEdit(subject)}><Pencil className="size-4" /></Button><Button size="icon" variant="ghost" aria-label={`Delete ${subject.name}`} onClick={() => void remove(subject)}><Trash2 className="size-4 text-destructive" /></Button></div></TableCell></TableRow>)}
               </TableBody></Table>
@@ -125,7 +125,7 @@ export function AdminSubjects() {
           <CardContent><form onSubmit={save} className="space-y-4">
             <div className="space-y-2"><Label htmlFor="subject-name">Course name</Label><Input id="subject-name" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Mathematics" /></div>
             <div className="space-y-2"><Label htmlFor="subject-description">Description</Label><Textarea id="subject-description" maxLength={1200} rows={4} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What students will learn…" /></div>
-            <div className="space-y-2"><Label htmlFor="subject-image">Subject image</Label><Input id="subject-image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setImage(event.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">PNG, JPG, or WebP · up to 50 MB</p></div>
+            <div className="space-y-2"><Label htmlFor="subject-image">Course image</Label><Input id="subject-image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setImage(event.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">PNG, JPG, or WebP · up to 50 MB</p></div>
             <label className="flex items-center gap-3 rounded-lg border p-3 text-sm"><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} className="size-4 accent-primary" />Publish for students</label>
             <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Add course"}</Button>{editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}</div>
           </form></CardContent>
@@ -186,7 +186,7 @@ export function AdminMaterials() {
       <SectionHeading title="Lessons" text="Manage lessons and their uploaded resources, organized by course and chapter." />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
         <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-base">Lesson library</CardTitle><CardDescription>{materials.length} lessons in your workspace</CardDescription></CardHeader><CardContent>
-          {isLoading ? <div className="h-36 animate-pulse rounded-lg bg-muted/60" /> : error ? <p className="text-sm text-destructive">Couldn’t load materials: {getMessage(error)}</p> : materials.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><span className="mx-auto grid size-11 place-items-center rounded-full bg-muted"><FilePlus2 className="size-5 text-muted-foreground" /></span><p className="mt-3 font-medium">No materials uploaded</p><p className="mt-1 text-sm text-muted-foreground">Add a PDF or document and attach it to a subject.</p></div> : (
+          {isLoading ? <div className="h-36 animate-pulse rounded-lg bg-muted/60" /> : error ? <p className="text-sm text-destructive">Couldn’t load lessons: {getMessage(error)}</p> : materials.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><span className="mx-auto grid size-11 place-items-center rounded-full bg-muted"><FilePlus2 className="size-5 text-muted-foreground" /></span><p className="mt-3 font-medium">No lessons added</p><p className="mt-1 text-sm text-muted-foreground">Add a document or video and attach it to a course.</p></div> : (
             <Table><TableHeader><TableRow><TableHead>Lesson</TableHead><TableHead>Course / chapter</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{materials.map((row) => <TableRow key={row.id}><TableCell><button className="max-w-[220px] truncate text-left font-medium hover:text-primary" onClick={() => void openFile(row.file_path)}>{row.title}</button><p className="mt-1 max-w-[220px] truncate text-xs text-muted-foreground">{row.description || row.file_path.split("/").pop()}</p></TableCell><TableCell><span className="text-sm">{row.subjects?.name ?? "—"}</span><span className="block text-xs text-muted-foreground">{row.chapter || "No chapter"}</span></TableCell><TableCell><StatusPill published={row.is_published} /></TableCell><TableCell><div className="flex justify-end gap-1"><Button size="icon" variant="ghost" aria-label={`Edit ${row.title}`} onClick={() => edit(row)}><Pencil className="size-4" /></Button><Button size="icon" variant="ghost" aria-label={`Delete ${row.title}`} onClick={() => void remove(row)}><Trash2 className="size-4 text-destructive" /></Button></div></TableCell></TableRow>)}</TableBody></Table>
           )}
         </CardContent></Card>

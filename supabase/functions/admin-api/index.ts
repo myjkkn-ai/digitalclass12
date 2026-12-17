@@ -161,6 +161,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       if (roleError) throw roleError;
       const privilegedIds = new Set((assignedRoles ?? []).map((row) => row.user_id));
       const students = allUsers.filter((user) => Boolean(user.email_confirmed_at) && !privilegedIds.has(user.id));
+      const studentIds = new Set(students.map((student) => student.id));
       const registrations = lastMonths(12);
       const registrationCounts = new Map(registrations.map((item) => [item.key, 0]));
       for (const user of students) {
@@ -186,6 +187,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const activeCutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
       const activeRecently = new Set<string>();
       for (const event of activities) {
+        if (!studentIds.has(event.profile_id)) continue;
         const at = new Date(event.occurred_at);
         const day = dayActive.get(dayKey(at));
         day?.add(event.profile_id);
@@ -213,12 +215,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
         .order("occurred_at", { ascending: false })
         .limit(10);
       if (recentActivityError) throw new Error("Unable to read recent student activity.");
-      const recentRows = recentActivityRows ?? [];
+      const recentRows = (recentActivityRows ?? []).filter((row) => studentIds.has(row.profile_id)).slice(0, 10);
       const lessonViewPrefix = "lesson_view:";
       const lessonViewsById = new Map<string, number>();
       const lessonIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       for (const event of activities) {
-        if (!event.activity_type.startsWith(lessonViewPrefix)) continue;
+        if (!studentIds.has(event.profile_id) || !event.activity_type.startsWith(lessonViewPrefix)) continue;
         const lessonId = event.activity_type.slice(lessonViewPrefix.length);
         if (lessonIdPattern.test(lessonId)) lessonViewsById.set(lessonId, (lessonViewsById.get(lessonId) ?? 0) + 1);
       }
@@ -232,7 +234,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }
       const courseActivityCounts = new Map<string, number>();
       for (const event of activities) {
-        if (event.subject_id) courseActivityCounts.set(event.subject_id, (courseActivityCounts.get(event.subject_id) ?? 0) + 1);
+        if (studentIds.has(event.profile_id) && event.subject_id) courseActivityCounts.set(event.subject_id, (courseActivityCounts.get(event.subject_id) ?? 0) + 1);
       }
       const courseIdsToRead = [...new Set([
         ...courseActivityCounts.keys(),

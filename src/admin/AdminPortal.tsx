@@ -10,12 +10,14 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "./AdminAuth";
 import AdminDashboard from "./AdminDashboard";
+import AdminAnalytics from "./AdminAnalytics";
 import { AdminAnnouncements, AdminMaterials, AdminSubjects } from "./ContentAdmin";
 import { AdminChatbot, AdminConversations, AdminFeedback, AdminSettings, AdminStudents } from "./AiAdmin";
 import { AdminFeedbackEvidence, AdminStudentFeedback, AdminStudentReplies } from "./StudentFeedbackAdmin";
 
 const navigation = [
   { title: "Admin dashboard", path: "/admin/dashboard", icon: LayoutDashboard, roles: ["admin"] },
+  { title: "Reports & analytics", path: "/admin/analytics", icon: Activity, roles: ["admin"] },
   { title: "Manage feedback", path: "/admin/student-feedback", icon: MessageSquareText, roles: ["admin"] },
   { title: "Admin replies", path: "/admin/replies", icon: MessageSquareText, roles: ["admin"] },
   { title: "Evidence", path: "/admin/evidence", icon: Activity, roles: ["admin"] },
@@ -31,6 +33,7 @@ const navigation = [
 
 const pageDetails: Record<string, { title: string; eyebrow: string }> = {
   dashboard: { title: "Admin dashboard", eyebrow: "Platform overview" },
+  analytics: { title: "Reports & analytics", eyebrow: "Platform insights" },
   "student-feedback": { title: "Manage student feedback", eyebrow: "Student voice" },
   replies: { title: "Admin replies", eyebrow: "Student voice" },
   evidence: { title: "Feedback evidence", eyebrow: "Feedback analytics" },
@@ -118,6 +121,7 @@ export default function AdminPortal() {
   const page = (() => {
     switch (slug) {
       case "dashboard": return <AdminDashboard />;
+      case "analytics": return <AdminAnalytics />;
       case "student-feedback": return <AdminStudentFeedback />;
       case "replies": return <AdminStudentReplies />;
       case "evidence": return <AdminFeedbackEvidence />;
