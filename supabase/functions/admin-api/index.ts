@@ -170,8 +170,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
       const start = new Date();
       start.setUTCMonth(start.getUTCMonth() - 12);
-      const activities = await readAllRows<{ profile_id: string; occurred_at: string }>((from, to) =>
-        service.from("student_activity_events").select("profile_id,occurred_at").gte("occurred_at", start.toISOString()).order("occurred_at", { ascending: true }).range(from, to));
+      const activities = await readAllRows<{ profile_id: string; occurred_at: string; activity_type: string; subject_id: string | null }>((from, to) =>
+        service.from("student_activity_events").select("profile_id,occurred_at,activity_type,subject_id").gte("occurred_at", start.toISOString()).order("occurred_at", { ascending: true }).range(from, to));
       const usage = await readAllRows<{ conversation_key: string; subject_key: string; occurred_at: string }>((from, to) =>
         service.from("chatbot_usage_events").select("conversation_key,subject_key,occurred_at").gte("occurred_at", start.toISOString()).order("occurred_at", { ascending: true }).range(from, to));
 
@@ -194,11 +194,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
         if (at.getTime() >= activeCutoff) activeRecently.add(event.profile_id);
       }
       const usageByDay = new Map(dayStarts.map((item) => [item.key, 0]));
-      const chatSubjectCounts = new Map<string, number>();
       for (const event of usage) {
         const key = dayKey(new Date(event.occurred_at));
         if (usageByDay.has(key)) usageByDay.set(key, (usageByDay.get(key) ?? 0) + 1);
-        chatSubjectCounts.set(event.subject_key, (chatSubjectCounts.get(event.subject_key) ?? 0) + 1);
       }
       const [subjectCount, materialCount, conversationCount, questionCount] = await Promise.all([
         service.from("subjects").select("id", { count: "exact", head: true }),
@@ -209,7 +207,64 @@ Deno.serve(async (request: Request): Promise<Response> => {
       for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["conversation count", conversationCount], ["question count", questionCount]] as const) {
         if (result.error) throw new Error(`Unable to read ${name}.`);
       }
-      const subjectActivity = Array.from(chatSubjectCounts.entries()).map(([label, value]) => ({ label: label.replace(/-/g, " "), value }));
+      const { data: recentActivityRows, error: recentActivityError } = await service
+        .from("student_activity_events")
+        .select("id,profile_id,activity_type,subject_id,occurred_at")
+        .order("occurred_at", { ascending: false })
+        .limit(10);
+      if (recentActivityError) throw new Error("Unable to read recent student activity.");
+      const recentRows = recentActivityRows ?? [];
+      const lessonViewPrefix = "lesson_view:";
+      const lessonViewsById = new Map<string, number>();
+      const lessonIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+      for (const event of activities) {
+        if (!event.activity_type.startsWith(lessonViewPrefix)) continue;
+        const lessonId = event.activity_type.slice(lessonViewPrefix.length);
+        if (lessonIdPattern.test(lessonId)) lessonViewsById.set(lessonId, (lessonViewsById.get(lessonId) ?? 0) + 1);
+      }
+      const recentLessonIds = recentRows.flatMap((row) => row.activity_type.startsWith(lessonViewPrefix) ? [row.activity_type.slice(lessonViewPrefix.length)] : []);
+      const materialIdsToRead = [...new Set([...lessonViewsById.keys(), ...recentLessonIds])].filter((id) => lessonIdPattern.test(id));
+      let viewedMaterialRows: Array<{ id: string; title: string; subject_id: string }> = [];
+      if (materialIdsToRead.length) {
+        const { data: materialRows, error: materialRowsError } = await service.from("study_materials").select("id,title,subject_id").in("id", materialIdsToRead);
+        if (materialRowsError) throw new Error("Unable to read lesson activity details.");
+        viewedMaterialRows = materialRows ?? [];
+      }
+      const courseActivityCounts = new Map<string, number>();
+      for (const event of activities) {
+        if (event.subject_id) courseActivityCounts.set(event.subject_id, (courseActivityCounts.get(event.subject_id) ?? 0) + 1);
+      }
+      const courseIdsToRead = [...new Set([
+        ...courseActivityCounts.keys(),
+        ...recentRows.map((row) => row.subject_id).filter((id): id is string => Boolean(id)),
+        ...viewedMaterialRows.map((row) => row.subject_id),
+      ])];
+      const [recentProfiles, recentSubjects] = await Promise.all([
+        recentRows.length ? service.from("profiles").select("id,display_name").in("id", [...new Set(recentRows.map((row) => row.profile_id))]) : Promise.resolve({ data: [], error: null }),
+        courseIdsToRead.length ? service.from("subjects").select("id,name").in("id", courseIdsToRead) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (recentProfiles.error || recentSubjects.error) throw new Error("Unable to read recent student activity details.");
+      const namesByProfile = new Map((recentProfiles.data ?? []).map((profile) => [profile.id, profile.display_name]));
+      const namesBySubject = new Map((recentSubjects.data ?? []).map((subject) => [subject.id, subject.name]));
+      const materialsById = new Map(viewedMaterialRows.map((row) => [row.id, row]));
+      const mostViewedLessons = [...lessonViewsById.entries()]
+        .map(([id, views]) => {
+          const lesson = materialsById.get(id);
+          return lesson ? { id, title: lesson.title, courseName: namesBySubject.get(lesson.subject_id) ?? "Course", views } : null;
+        })
+        .filter((lesson): lesson is { id: string; title: string; courseName: string; views: number } => lesson !== null)
+        .sort((a, b) => b.views - a.views || a.title.localeCompare(b.title))
+        .slice(0, 5);
+      const recentActivities = recentRows.map((row) => ({
+        id: row.id,
+        studentName: namesByProfile.get(row.profile_id) || "Student",
+        activityType: row.activity_type.startsWith(lessonViewPrefix)
+          ? `Opened lesson: ${materialsById.get(row.activity_type.slice(lessonViewPrefix.length))?.title ?? "Learning material"}`
+          : row.activity_type,
+        subjectName: row.subject_id ? namesBySubject.get(row.subject_id) ?? null : null,
+        occurredAt: row.occurred_at,
+      }));
+      const subjectActivity = Array.from(courseActivityCounts.entries()).map(([id, value]) => ({ label: namesBySubject.get(id) ?? "Course", value }));
       const activeUsers = students.filter((user) => {
         const lastSignIn = user.last_sign_in_at ? new Date(user.last_sign_in_at).getTime() : 0;
         return lastSignIn >= activeCutoff || activeRecently.has(user.id);
@@ -227,6 +282,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
         activeByMonth: registrations.map((item) => ({ label: item.label, value: monthActive.get(item.key)?.size ?? 0 })),
         subjectActivity,
         chatbotUsageByDay: dayStarts.map((item) => ({ label: item.label, value: usageByDay.get(item.key) ?? 0 })),
+        recentActivities,
+        mostViewedLessons,
       }, 200, origin);
     }
 

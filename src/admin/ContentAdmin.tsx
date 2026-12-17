@@ -80,7 +80,7 @@ export function AdminSubjects() {
         : await supabase.from("subjects").insert(values);
       if (result.error) throw result.error;
       if (uploadedPath && editing?.image_path) await supabase.storage.from(BUCKET).remove([editing.image_path]);
-      toast.success(editing ? "Subject updated." : "Subject added.");
+      toast.success(editing ? "Course updated." : "Course added.");
       reset();
       await queryClient.invalidateQueries({ queryKey: ["admin-subjects"] });
       await queryClient.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
@@ -108,26 +108,26 @@ export function AdminSubjects() {
 
   return (
     <div className="space-y-6">
-      <SectionHeading title="Subjects" text="Create and publish the learning areas students can browse." />
+      <SectionHeading title="Courses" text="Create and publish courses for students. Existing subject records power this course library." />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card className="border-border/70 shadow-none">
-          <CardHeader><CardTitle className="text-base">Subject library</CardTitle><CardDescription>{subjects.length} subjects in your workspace</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Course library</CardTitle><CardDescription>{subjects.length} courses in your workspace</CardDescription></CardHeader>
           <CardContent>
             {isLoading ? <div className="h-36 animate-pulse rounded-lg bg-muted/60" /> : error ? <p className="text-sm text-destructive">Couldn’t load subjects: {getMessage(error)}</p> : subjects.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><BookOpenEmpty /><p className="mt-3 font-medium">No subjects yet</p><p className="mt-1 text-sm text-muted-foreground">Add the first subject to start organizing learning materials.</p></div> : (
-              <Table><TableHeader><TableRow><TableHead>Subject</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>
+              <Table><TableHeader><TableRow><TableHead>Course</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>
                 {subjects.map((subject) => <TableRow key={subject.id}><TableCell><div className="font-medium">{subject.name}</div><div className="mt-1 max-w-[360px] truncate text-xs text-muted-foreground">{subject.description || "No description"}</div></TableCell><TableCell><StatusPill published={subject.is_published} /></TableCell><TableCell><div className="flex justify-end gap-1"><Button size="icon" variant="ghost" aria-label={`Edit ${subject.name}`} onClick={() => startEdit(subject)}><Pencil className="size-4" /></Button><Button size="icon" variant="ghost" aria-label={`Delete ${subject.name}`} onClick={() => void remove(subject)}><Trash2 className="size-4 text-destructive" /></Button></div></TableCell></TableRow>)}
               </TableBody></Table>
             )}
           </CardContent>
         </Card>
         <Card className="h-fit border-border/70 shadow-none">
-          <CardHeader><CardTitle className="flex items-center gap-2 text-base">{editing ? <Pencil className="size-4" /> : <Plus className="size-4" />}{editing ? "Edit subject" : "Add a subject"}</CardTitle><CardDescription>Descriptions and images appear with published content.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2 text-base">{editing ? <Pencil className="size-4" /> : <Plus className="size-4" />}{editing ? "Edit course" : "Add a course"}</CardTitle><CardDescription>Descriptions and images appear with published content.</CardDescription></CardHeader>
           <CardContent><form onSubmit={save} className="space-y-4">
-            <div className="space-y-2"><Label htmlFor="subject-name">Subject name</Label><Input id="subject-name" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Mathematics" /></div>
+            <div className="space-y-2"><Label htmlFor="subject-name">Course name</Label><Input id="subject-name" required maxLength={100} value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Mathematics" /></div>
             <div className="space-y-2"><Label htmlFor="subject-description">Description</Label><Textarea id="subject-description" maxLength={1200} rows={4} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="What students will learn…" /></div>
             <div className="space-y-2"><Label htmlFor="subject-image">Subject image</Label><Input id="subject-image" type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => setImage(event.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">PNG, JPG, or WebP · up to 50 MB</p></div>
             <label className="flex items-center gap-3 rounded-lg border p-3 text-sm"><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} className="size-4 accent-primary" />Publish for students</label>
-            <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Add subject"}</Button>{editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}</div>
+            <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Add course"}</Button>{editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}</div>
           </form></CardContent>
         </Card>
       </div>
@@ -162,7 +162,7 @@ export function AdminMaterials() {
       const result = editing ? await supabase.from("study_materials").update(values).eq("id", editing.id) : await supabase.from("study_materials").insert({ ...values, file_path: newPath!, mime_type: file?.type || "application/octet-stream" });
       if (result.error) throw result.error;
       if (newPath && editing) await supabase.storage.from(BUCKET).remove([editing.file_path]);
-      toast.success(editing ? "Study material updated." : "Study material uploaded.");
+      toast.success(editing ? "Lesson updated." : "Lesson added.");
       reset();
       await queryClient.invalidateQueries({ queryKey: ["admin-materials"] });
       await queryClient.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
@@ -175,7 +175,7 @@ export function AdminMaterials() {
     if (error) { toast.error(getMessage(error)); return; }
     const { error: storageError } = await supabase.storage.from(BUCKET).remove([row.file_path]);
     if (storageError) toast.error(`The record was deleted, but its stored file could not be removed: ${storageError.message}`);
-    else toast.success("Study material deleted.");
+    else toast.success("Lesson deleted.");
     await queryClient.invalidateQueries({ queryKey: ["admin-materials"] });
     await queryClient.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
   };
@@ -183,21 +183,22 @@ export function AdminMaterials() {
 
   return (
     <div className="space-y-6">
-      <SectionHeading title="Study materials" text="Upload notes and documents, then organize them by subject and chapter." />
+      <SectionHeading title="Lessons" text="Manage lessons and their uploaded resources, organized by course and chapter." />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_390px]">
-        <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-base">Resource library</CardTitle><CardDescription>{materials.length} uploaded materials</CardDescription></CardHeader><CardContent>
+        <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-base">Lesson library</CardTitle><CardDescription>{materials.length} lessons in your workspace</CardDescription></CardHeader><CardContent>
           {isLoading ? <div className="h-36 animate-pulse rounded-lg bg-muted/60" /> : error ? <p className="text-sm text-destructive">Couldn’t load materials: {getMessage(error)}</p> : materials.length === 0 ? <div className="rounded-xl border border-dashed p-10 text-center"><span className="mx-auto grid size-11 place-items-center rounded-full bg-muted"><FilePlus2 className="size-5 text-muted-foreground" /></span><p className="mt-3 font-medium">No materials uploaded</p><p className="mt-1 text-sm text-muted-foreground">Add a PDF or document and attach it to a subject.</p></div> : (
-            <Table><TableHeader><TableRow><TableHead>Resource</TableHead><TableHead>Subject / chapter</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{materials.map((row) => <TableRow key={row.id}><TableCell><button className="max-w-[220px] truncate text-left font-medium hover:text-primary" onClick={() => void openFile(row.file_path)}>{row.title}</button><p className="mt-1 max-w-[220px] truncate text-xs text-muted-foreground">{row.description || row.file_path.split("/").pop()}</p></TableCell><TableCell><span className="text-sm">{row.subjects?.name ?? "—"}</span><span className="block text-xs text-muted-foreground">{row.chapter || "No chapter"}</span></TableCell><TableCell><StatusPill published={row.is_published} /></TableCell><TableCell><div className="flex justify-end gap-1"><Button size="icon" variant="ghost" aria-label={`Edit ${row.title}`} onClick={() => edit(row)}><Pencil className="size-4" /></Button><Button size="icon" variant="ghost" aria-label={`Delete ${row.title}`} onClick={() => void remove(row)}><Trash2 className="size-4 text-destructive" /></Button></div></TableCell></TableRow>)}</TableBody></Table>
+            <Table><TableHeader><TableRow><TableHead>Lesson</TableHead><TableHead>Course / chapter</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader><TableBody>{materials.map((row) => <TableRow key={row.id}><TableCell><button className="max-w-[220px] truncate text-left font-medium hover:text-primary" onClick={() => void openFile(row.file_path)}>{row.title}</button><p className="mt-1 max-w-[220px] truncate text-xs text-muted-foreground">{row.description || row.file_path.split("/").pop()}</p></TableCell><TableCell><span className="text-sm">{row.subjects?.name ?? "—"}</span><span className="block text-xs text-muted-foreground">{row.chapter || "No chapter"}</span></TableCell><TableCell><StatusPill published={row.is_published} /></TableCell><TableCell><div className="flex justify-end gap-1"><Button size="icon" variant="ghost" aria-label={`Edit ${row.title}`} onClick={() => edit(row)}><Pencil className="size-4" /></Button><Button size="icon" variant="ghost" aria-label={`Delete ${row.title}`} onClick={() => void remove(row)}><Trash2 className="size-4 text-destructive" /></Button></div></TableCell></TableRow>)}</TableBody></Table>
           )}
         </CardContent></Card>
-        <Card className="h-fit border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Upload className="size-4" />{editing ? "Edit material" : "Upload material"}</CardTitle><CardDescription>Files are private unless their resource is published.</CardDescription></CardHeader><CardContent><form onSubmit={save} className="space-y-4">
-          <div className="space-y-2"><Label htmlFor="material-title">Title</Label><Input id="material-title" required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Chapter notes or worksheet" /></div>
-          <div className="space-y-2"><Label htmlFor="material-subject">Subject</Label><select id="material-subject" required value={subjectId} onChange={(event) => setSubjectId(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Choose a subject</option>{subjects.map((subject) => <option value={subject.id} key={subject.id}>{subject.name}</option>)}</select></div>
-          <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label htmlFor="material-chapter">Chapter</Label><Input id="material-chapter" maxLength={100} value={chapter} onChange={(event) => setChapter(event.target.value)} placeholder="Chapter 1" /></div><div className="space-y-2"><Label htmlFor="material-file">File</Label><Input id="material-file" type="file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" required={!editing} onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></div></div>
+        <Card className="h-fit border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Upload className="size-4" />{editing ? "Edit lesson" : "Add a lesson"}</CardTitle><CardDescription>Files are private unless their lesson is published.</CardDescription></CardHeader><CardContent><form onSubmit={save} className="space-y-4">
+          <div className="space-y-2"><Label htmlFor="material-title">Lesson title</Label><Input id="material-title" required maxLength={160} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Chapter notes or worksheet" /></div>
+          <div className="space-y-2"><Label htmlFor="material-subject">Course</Label><select id="material-subject" required value={subjectId} onChange={(event) => setSubjectId(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Choose a course</option>{subjects.map((subject) => <option value={subject.id} key={subject.id}>{subject.name}</option>)}</select></div>
+          <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label htmlFor="material-chapter">Chapter</Label><Input id="material-chapter" maxLength={100} value={chapter} onChange={(event) => setChapter(event.target.value)} placeholder="Chapter 1" /></div><div className="space-y-2"><Label htmlFor="material-file">Lesson file</Label><Input id="material-file" type="file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,video/mp4,video/webm,video/quicktime" required={!editing} onChange={(event) => setFile(event.target.files?.[0] ?? null)} /></div></div>
           <div className="space-y-2"><Label htmlFor="material-description">Description</Label><Textarea id="material-description" maxLength={1000} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="A short description for students…" /></div>
           <label className="flex items-center gap-3 rounded-lg border p-3 text-sm"><input type="checkbox" checked={published} onChange={(event) => setPublished(event.target.checked)} className="size-4 accent-primary" />Publish for students</label>
-          <div className="flex gap-2"><Button type="submit" disabled={busy || subjects.length === 0}>{busy ? "Saving…" : editing ? "Save changes" : "Upload material"}</Button>{editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}</div>
-          {subjects.length === 0 && <p className="text-xs text-muted-foreground">Create a subject before uploading its materials.</p>}
+          <div className="flex gap-2"><Button type="submit" disabled={busy || subjects.length === 0}>{busy ? "Saving…" : editing ? "Save changes" : "Add lesson"}</Button>{editing && <Button type="button" variant="outline" onClick={reset}>Cancel</Button>}</div>
+          {subjects.length === 0 && <p className="text-xs text-muted-foreground">Create a course before adding lessons.</p>}
+          <p className="text-xs text-muted-foreground">PDFs, documents, text files, and MP4/WebM/MOV videos · up to 50 MB per file.</p>
         </form></CardContent></Card>
       </div>
     </div>

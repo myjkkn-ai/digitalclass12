@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Activity, BookOpen, Bot, Check, Clock3, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
+import { Activity, BookOpen, Bot, Check, Clock3, Eye, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminAction, messageForError, type AdminStats } from "./api";
@@ -54,6 +54,35 @@ function ChartCard({ title, description, data, type = "line" }: { title: string;
   );
 }
 
+function MostViewedLessons({ lessons }: { lessons: AdminStats["mostViewedLessons"] }) {
+  const maxViews = lessons[0]?.views ?? 0;
+  return (
+    <Card className="border-border/70 shadow-none">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base"><Eye className="size-4 text-primary" />Most viewed lessons</CardTitle>
+        <CardDescription>Opens from signed-in students during the last 12 months.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {lessons.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No lesson views have been recorded yet.</p>
+        ) : (
+          <div className="space-y-4">
+            {lessons.map((lesson) => (
+              <div key={lesson.id} className="space-y-2">
+                <div className="flex items-start justify-between gap-3 text-sm">
+                  <div className="min-w-0"><p className="truncate font-medium">{lesson.title}</p><p className="mt-1 text-xs text-muted-foreground">{lesson.courseName}</p></div>
+                  <span className="shrink-0 text-xs text-muted-foreground">{lesson.views} {lesson.views === 1 ? "view" : "views"}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${(lesson.views / maxViews) * 100}%` }} /></div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function AdminDashboard() {
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-dashboard-stats"],
@@ -77,10 +106,10 @@ export default function AdminDashboard() {
         <p className="text-xs text-muted-foreground">Refreshes every minute · no sample data</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Total students" value={data.totalStudents} detail="Confirmed accounts without admin roles" icon={GraduationCap} />
+        <MetricCard label="Registered students" value={data.totalStudents} detail="Confirmed student accounts" icon={GraduationCap} />
         <MetricCard label="Registered users" value={data.totalUsers} detail="All authenticated accounts" icon={Users} />
-        <MetricCard label="Subjects" value={data.totalSubjects} detail="Published and draft subjects" icon={BookOpen} />
-        <MetricCard label="Study materials" value={data.totalMaterials} detail="Uploaded learning resources" icon={NotebookTabs} />
+        <MetricCard label="Courses" value={data.totalSubjects} detail="Existing subject records" icon={BookOpen} />
+        <MetricCard label="Lessons" value={data.totalMaterials} detail="Existing study material records" icon={NotebookTabs} />
         <MetricCard label="Student questions" value={data.totalQuestions} detail="Archived student messages" icon={MessageSquareText} />
         <MetricCard label="Chat conversations" value={data.totalConversations} detail="Admin-reviewable conversation records" icon={Bot} />
         <MetricCard label="Active students" value={data.activeStudents} detail="Student accounts active in the last 30 days" icon={UserRoundCheck} />
@@ -99,9 +128,33 @@ export default function AdminDashboard() {
         <ChartCard title="Student registrations" description="New authenticated accounts by month" data={data.registrationsByMonth} />
         <ChartCard title="Daily active students" description="Unique signed-in students with recorded activity" data={data.activeByDay} />
         <ChartCard title="Monthly active students" description="Unique signed-in students with recorded activity" data={data.activeByMonth} />
-        <ChartCard title="Subject-wise student activity" description="Recorded chatbot questions grouped by selected subject" data={data.subjectActivity} type="bar" />
+        <ChartCard title="Course-wise student activity" description="Authenticated student learning events grouped by course over the past year" data={data.subjectActivity} type="bar" />
         <div className="xl:col-span-2"><ChartCard title="DigiLearn AI usage" description="Student questions sent to the assistant each day" data={data.chatbotUsageByDay} /></div>
       </div>
+      <MostViewedLessons lessons={data.mostViewedLessons} />
+      <Card className="border-border/70 shadow-none">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base"><Activity className="size-4 text-primary" />Recent student activities</CardTitle>
+          <CardDescription>Latest recorded learning events from signed-in students.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {data.recentActivities.length === 0 ? (
+            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No student activity has been recorded yet.</p>
+          ) : (
+            <div className="divide-y rounded-xl border">
+              {data.recentActivities.map((item) => (
+                <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-medium">{item.studentName}</p>
+                    <p className="mt-1 text-xs capitalize text-muted-foreground">{item.activityType.replace(/_/g, " ")}{item.subjectName ? ` · ${item.subjectName}` : ""}</p>
+                  </div>
+                  <time className="text-xs text-muted-foreground" dateTime={item.occurredAt}>{new Date(item.occurredAt).toLocaleString()}</time>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
       <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/25 p-4 text-sm text-muted-foreground">
         <Activity className="mt-0.5 size-4 shrink-0 text-primary" />
         <p>Activity charts use recorded sign-in, subject, and chatbot events. They stay empty until real student activity is recorded.</p>

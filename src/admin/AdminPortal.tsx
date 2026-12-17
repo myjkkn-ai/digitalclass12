@@ -20,8 +20,8 @@ const navigation = [
   { title: "Admin replies", path: "/admin/replies", icon: MessageSquareText, roles: ["admin"] },
   { title: "Evidence", path: "/admin/evidence", icon: Activity, roles: ["admin"] },
   { title: "Students", path: "/admin/students", icon: Users, roles: ["admin"] },
-  { title: "Subjects", path: "/admin/subjects", icon: BookOpen, roles: ["admin"] },
-  { title: "Study materials", path: "/admin/materials", icon: FileStack, roles: ["admin"] },
+  { title: "Courses", path: "/admin/courses", icon: BookOpen, roles: ["admin"] },
+  { title: "Lessons", path: "/admin/lessons", icon: FileStack, roles: ["admin"] },
   { title: "DigiLearn AI", path: "/admin/ai", icon: Bot, roles: ["admin"] },
   { title: "Conversations", path: "/admin/conversations", icon: MessageSquareText, roles: ["admin", "moderator"] },
   { title: "AI feedback & reports", path: "/admin/feedback", icon: Activity, roles: ["admin", "moderator"] },
@@ -35,8 +35,10 @@ const pageDetails: Record<string, { title: string; eyebrow: string }> = {
   replies: { title: "Admin replies", eyebrow: "Student voice" },
   evidence: { title: "Feedback evidence", eyebrow: "Feedback analytics" },
   students: { title: "Student management", eyebrow: "People" },
-  subjects: { title: "Subject management", eyebrow: "Learning library" },
-  materials: { title: "Study materials", eyebrow: "Learning library" },
+  courses: { title: "Course management", eyebrow: "Learning library" },
+  lessons: { title: "Lesson management", eyebrow: "Learning library" },
+  subjects: { title: "Course management", eyebrow: "Learning library" },
+  materials: { title: "Lesson management", eyebrow: "Learning library" },
   ai: { title: "DigiLearn AI", eyebrow: "Learning assistant" },
   conversations: { title: "Chat conversations", eyebrow: "Learning assistant" },
   feedback: { title: "Feedback & reports", eyebrow: "Student voice" },
@@ -120,7 +122,9 @@ export default function AdminPortal() {
       case "replies": return <AdminStudentReplies />;
       case "evidence": return <AdminFeedbackEvidence />;
       case "students": return <AdminStudents />;
+      case "courses":
       case "subjects": return <AdminSubjects />;
+      case "lessons":
       case "materials": return <AdminMaterials />;
       case "ai": return <AdminChatbot />;
       case "conversations": return <AdminConversations />;

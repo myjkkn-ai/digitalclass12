@@ -5,6 +5,7 @@
 - [x] Build a real-data dashboard with verified student, subject, material, question, activity, registration, and chatbot metrics.
 - [x] Add subject, study-material, announcement, feedback, and settings management with private uploads and published student views.
 - [x] Add chatbot controls, knowledge management, suggested questions, admin-reviewed transcripts retained until an administrator deletes them, and privacy-safe usage analytics.
+- [ ] Add a separate student Courses/Lessons browsing page that uses existing Subjects and Study Materials and records authenticated lesson opens for real analytics.
 - [x] Upgrade approved React Router and Zod major versions, update validation compatibility, and clear remaining high-severity dependency findings.
 - [ ] Complete the approved administrator’s email confirmation, then verify real admin sign-in and privileged actions; waits on the confirmation link in the owner’s inbox.
 

@@ -10,6 +10,21 @@ export interface SubjectActivityPoint {
   value: number;
 }
 
+export interface RecentStudentActivity {
+  id: string;
+  studentName: string;
+  activityType: string;
+  subjectName: string | null;
+  occurredAt: string;
+}
+
+export interface MostViewedLesson {
+  id: string;
+  title: string;
+  courseName: string;
+  views: number;
+}
+
 export interface AdminStats {
   totalStudents: number;
   totalUsers: number;
@@ -23,6 +38,8 @@ export interface AdminStats {
   activeByMonth: TrendPoint[];
   subjectActivity: SubjectActivityPoint[];
   chatbotUsageByDay: TrendPoint[];
+  recentActivities: RecentStudentActivity[];
+  mostViewedLessons: MostViewedLesson[];
 }
 
 export interface AdminStudent {
