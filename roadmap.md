@@ -1,7 +1,7 @@
 # DigiLearn AI integration
 
-- [ ] Add a global chat launcher and thread-based assistant pages while preserving the existing learning pages.
-- [ ] Store separate conversations and message history in browser storage.
-- [ ] Add a secure server-side AI stream with English, Tamil, Tanglish, and study modes.
-- [ ] Verify desktop/mobile interaction, build, lint, and the real assistant response flow.
-- [ ] Record the durable integration structure in AGENTS.md.
+- [x] Add a global bottom-left chat launcher and thread selector while preserving existing learning pages.
+- [x] Store separate conversations and message history in browser storage.
+- [x] Connect the chat to the secure server-side AI stream with English, Tamil, Tanglish, and error handling.
+- [x] Verify mobile chat interaction, successful AI replies, saved history, and the preview build.
+- [x] Record the durable integration structure in AGENTS.md.
