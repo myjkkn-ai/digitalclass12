@@ -35,6 +35,10 @@ export default function AdminLogin() {
       }
       const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (signInError) {
+        if (signInError.code === "email_not_confirmed" || signInError.message.toLowerCase().includes("email not confirmed")) {
+          setError("Email confirmation is required before administrator sign-in. Check your inbox for the setup confirmation link and follow it, then return here to sign in. If you can’t find the email, choose “Set up the first administrator” to request another link.");
+          return;
+        }
         setError("We couldn’t sign you in. Check the email and password, then try again.");
         return;
       }
