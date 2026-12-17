@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Activity, BookOpen, Bot, Check, Clock3, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
+import { Activity, BookOpen, Bot, BriefcaseBusiness, Check, ClipboardCheck, Clock3, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminAction, messageForError, type AdminStats } from "./api";
 
@@ -47,6 +47,8 @@ export default function AdminDashboard() {
         <MetricCard label="Student questions" value={data.totalQuestions} detail="Archived student messages" icon={MessageSquareText} />
         <MetricCard label="Chat conversations" value={data.totalConversations} detail="Admin-reviewable conversation records" icon={Bot} />
         <MetricCard label="Active students" value={data.activeStudents} detail="Student accounts active in the last 30 days" icon={UserRoundCheck} />
+        <MetricCard label="Active job listings" value={data.activeJobListings} detail="Current listings from verified feeds" icon={BriefcaseBusiness} />
+        <MetricCard label="Tracked applications" value={data.totalApplications} detail="Student-owned application records" icon={ClipboardCheck} />
       </div>
       <section className="space-y-4" aria-labelledby="feedback-summary-title">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="feedback-summary-title" className="text-lg font-semibold">Student feedback</h2><p className="text-sm text-muted-foreground">Live counts and average rating from student submissions.</p></div><div className="flex gap-2"><Link to="/admin/student-feedback" className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent">Manage feedback</Link><Link to="/admin/evidence" className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent">View evidence</Link></div></div>

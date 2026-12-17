@@ -48,7 +48,7 @@ export default function StudentRegistrationPage() {
         if (!active) return;
         setSearchParams({}, { replace: true });
         if (profile.age !== null) {
-          navigate("/student", { replace: true });
+          navigate("/student/profile", { replace: true });
           return;
         }
         setGoogleProfile({ id: identity.user.id, displayName: profile.display_name });
@@ -86,7 +86,7 @@ export default function StudentRegistrationPage() {
         email: parsed.data.email.toLowerCase(),
         password: parsed.data.password,
         options: {
-          emailRedirectTo: `${window.location.origin}/student`,
+          emailRedirectTo: `${window.location.origin}/student/profile`,
           data: { display_name: parsed.data.fullName, age: String(parsed.data.age) },
         },
       });
@@ -97,7 +97,7 @@ export default function StudentRegistrationPage() {
       setPassword("");
       setConfirmPassword("");
       if (data.session) {
-        navigate("/student", { replace: true });
+          navigate("/student/profile", { replace: true });
       } else {
         setNotice("If registration can proceed, confirmation instructions are on the way. Check your inbox to verify your email; the link will take you to Student Learning.");
       }
@@ -144,7 +144,7 @@ export default function StudentRegistrationPage() {
       if (identityError || identity.user?.id !== googleProfile.id) throw new Error("Your sign-in has expired. Please continue with Google again.");
       const { data: updatedProfile, error: updateError } = await supabase.from("profiles").update({ age: parsedAge.data }).eq("id", identity.user.id).select("id").maybeSingle();
       if (updateError || !updatedProfile) throw new Error("Your age could not be saved. Please try again.");
-      navigate("/student", { replace: true });
+      navigate("/student/profile", { replace: true });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Your profile could not be completed. Please try again.");
     } finally {
@@ -189,7 +189,7 @@ export default function StudentRegistrationPage() {
                   <div className="space-y-2"><Label htmlFor="student-register-password">Password</Label><div className="relative"><LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="student-register-password" className="px-10" type={showPassword ? "text" : "password"} autoComplete="new-password" required maxLength={128} value={password} aria-invalid={!!errorFor("password")} aria-describedby={errorFor("password") ? "student-password-error" : undefined} onChange={(event) => { setPassword(event.target.value); setFieldErrors({}); }} placeholder="At least 8 characters" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center text-muted-foreground hover:text-foreground" onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div>{errorFor("password") && <p id="student-password-error" className="text-sm text-destructive">{errorFor("password")}</p>}</div>
                   <div className="space-y-2"><Label htmlFor="student-register-confirm-password">Confirm Password</Label><div className="relative"><LockKeyhole className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input id="student-register-confirm-password" className="px-10" type={showConfirmPassword ? "text" : "password"} autoComplete="new-password" required maxLength={128} value={confirmPassword} aria-invalid={!!errorFor("confirmPassword")} aria-describedby={errorFor("confirmPassword") ? "student-confirm-password-error" : undefined} onChange={(event) => { setConfirmPassword(event.target.value); setFieldErrors({}); }} placeholder="Enter your password again" /><button type="button" aria-label={showConfirmPassword ? "Hide confirmation password" : "Show confirmation password"} className="absolute inset-y-0 right-0 inline-flex w-10 items-center justify-center text-muted-foreground hover:text-foreground" onClick={() => setShowConfirmPassword((visible) => !visible)}>{showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div>{errorFor("confirmPassword") && <p id="student-confirm-password-error" className="text-sm text-destructive">{errorFor("confirmPassword")}</p>}</div>
                   {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-                  {notice && <div role="status" className="space-y-3 rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm"><p>{notice}</p><Button asChild type="button" variant="outline" size="sm"><Link to="/student">Open Student Learning</Link></Button></div>}
+                  {notice && <div role="status" className="space-y-3 rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm"><p>{notice}</p><Button asChild type="button" variant="outline" size="sm"><Link to="/student/profile">Complete Career Profile</Link></Button></div>}
                   <Button type="submit" className="w-full" disabled={busy}>{busy ? "Creating account…" : "Create Account"}</Button>
                 </form>
 

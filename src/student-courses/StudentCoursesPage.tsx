@@ -187,6 +187,10 @@ export default function StudentCoursesPage() {
         </div>
         <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-4 sm:gap-2 sm:px-6">
           <NavLink to="/student" end className={navClass}>Student Dashboard</NavLink>
+          <NavLink to="/student/profile" className={navClass}>Career Profile</NavLink>
+          <NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink>
+          <NavLink to="/student/applications" className={navClass}>Applications</NavLink>
+          <NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink>
           <NavLink to="/courses" end className={navClass}>Courses &amp; Lessons</NavLink>
           <NavLink to="/feedback" className={navClass}>Student Feedback</NavLink>
         </nav>

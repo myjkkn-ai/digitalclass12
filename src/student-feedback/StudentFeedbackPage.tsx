@@ -174,6 +174,10 @@ export default function StudentFeedbackPage() {
         </div>
         <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6">
           <NavLink to="/student" end className={navClass}>Student Dashboard</NavLink>
+          <NavLink to="/student/profile" className={navClass}>Career Profile</NavLink>
+          <NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink>
+          <NavLink to="/student/applications" className={navClass}>Applications</NavLink>
+          <NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink>
           <NavLink to="/courses" className={navClass}>Courses &amp; Lessons</NavLink>
           <NavLink to="/feedback" end className={navClass}>Feedback</NavLink>
           <NavLink to="/feedback/mine" className={navClass}>My Feedback</NavLink>

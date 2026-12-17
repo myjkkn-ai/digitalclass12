@@ -200,13 +200,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
         const key = dayKey(new Date(event.occurred_at));
         if (usageByDay.has(key)) usageByDay.set(key, (usageByDay.get(key) ?? 0) + 1);
       }
-      const [subjectCount, materialCount, conversationCount, questionCount] = await Promise.all([
+      const [subjectCount, materialCount, conversationCount, questionCount, jobListingCount, applicationCount] = await Promise.all([
         service.from("subjects").select("id", { count: "exact", head: true }),
         service.from("study_materials").select("id", { count: "exact", head: true }),
         service.from("chatbot_conversations").select("id", { count: "exact", head: true }),
         service.from("chatbot_messages").select("id", { count: "exact", head: true }).eq("role", "user"),
+        service.from("job_listings").select("id", { count: "exact", head: true }).eq("is_active", true),
+        service.from("job_applications").select("id", { count: "exact", head: true }),
       ]);
-      for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["conversation count", conversationCount], ["question count", questionCount]] as const) {
+      for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["conversation count", conversationCount], ["question count", questionCount], ["active job count", jobListingCount], ["application count", applicationCount]] as const) {
         if (result.error) throw new Error(`Unable to read ${name}.`);
       }
       const { data: recentActivityRows, error: recentActivityError } = await service
@@ -279,6 +281,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
         totalQuestions: questionCount.count ?? 0,
         totalConversations: conversationCount.count ?? 0,
         activeStudents: activeUsers,
+        activeJobListings: jobListingCount.count ?? 0,
+        totalApplications: applicationCount.count ?? 0,
         registrationsByMonth: registrations.map((item) => ({ label: item.label, value: registrationCounts.get(item.key) ?? 0 })),
         activeByDay: dayStarts.map((item) => ({ label: item.label, value: dayActive.get(item.key)?.size ?? 0 })),
         activeByMonth: registrations.map((item) => ({ label: item.label, value: monthActive.get(item.key)?.size ?? 0 })),
@@ -293,20 +297,25 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const allUsers = await allAuthUsers(service);
       const userIds = allUsers.map((user) => user.id);
       const roleRows: Array<{ user_id: string; role: string }> = [];
-      const profileRows: Array<{ id: string; display_name: string; avatar_url: string | null; age: number | null }> = [];
+      const profileRows: Array<{ id: string; display_name: string; avatar_url: string | null; age: number | null; phone_number: string | null; college_name: string | null; degree: string | null; department: string | null; graduation_year: number | null; current_location: string | null }> = [];
+      const skillRows: Array<{ profile_id: string; skill_name: string; self_assessed_percentage: number }> = [];
       for (let offset = 0; offset < userIds.length; offset += 400) {
         const batch = userIds.slice(offset, offset + 400);
-        const [roleResult, profileResult] = await Promise.all([
+        const [roleResult, profileResult, skillResult] = await Promise.all([
           service.from("user_roles").select("user_id,role").in("user_id", batch),
-          service.from("profiles").select("id,display_name,avatar_url,age").in("id", batch),
+          service.from("profiles").select("id,display_name,avatar_url,age,phone_number,college_name,degree,department,graduation_year,current_location").in("id", batch),
+          service.from("student_skills").select("profile_id,skill_name,self_assessed_percentage").in("profile_id", batch),
         ]);
-        if (roleResult.error || profileResult.error) throw new Error("Student details could not be loaded.");
+        if (roleResult.error || profileResult.error || skillResult.error) throw new Error("Student details could not be loaded.");
         roleRows.push(...(roleResult.data ?? []));
         profileRows.push(...(profileResult.data ?? []));
+        skillRows.push(...(skillResult.data ?? []));
       }
       const rolesByUser = new Map<string, string[]>();
       for (const row of roleRows) rolesByUser.set(row.user_id, [...(rolesByUser.get(row.user_id) ?? []), row.role]);
       const profilesByUser = new Map(profileRows.map((profile) => [profile.id, profile]));
+      const skillsByUser = new Map<string, Array<{ name: string; selfAssessedPercentage: number }>>();
+      for (const skill of skillRows) skillsByUser.set(skill.profile_id, [...(skillsByUser.get(skill.profile_id) ?? []), { name: skill.skill_name, selfAssessedPercentage: skill.self_assessed_percentage }]);
       let students = allUsers.map((user) => {
         const profile = profilesByUser.get(user.id);
         return {
@@ -315,6 +324,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
           displayName: profile?.display_name ?? "",
           avatarUrl: profile?.avatar_url ?? null,
           age: profile?.age ?? null,
+          phoneNumber: profile?.phone_number ?? null,
+          collegeName: profile?.college_name ?? null,
+          degree: profile?.degree ?? null,
+          department: profile?.department ?? null,
+          graduationYear: profile?.graduation_year ?? null,
+          currentLocation: profile?.current_location ?? null,
+          skills: skillsByUser.get(user.id) ?? [],
           createdAt: user.created_at,
           lastSignInAt: user.last_sign_in_at ?? null,
           isActive: userIsActive(user),
@@ -322,7 +338,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         };
       }).filter((student) => !student.roles.includes("admin") && !student.roles.includes("moderator"));
       const needle = parsed.data.search?.toLocaleLowerCase();
-      if (needle) students = students.filter((student) => student.email.toLocaleLowerCase().includes(needle) || student.displayName.toLocaleLowerCase().includes(needle));
+      if (needle) students = students.filter((student) => [student.email, student.displayName, student.collegeName ?? "", student.degree ?? "", student.department ?? ""].some((value) => value.toLocaleLowerCase().includes(needle)));
       if (parsed.data.status === "active") students = students.filter((student) => student.isActive);
       if (parsed.data.status === "inactive") students = students.filter((student) => !student.isActive);
       const sort = parsed.data.sort ?? "newest";

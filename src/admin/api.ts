@@ -33,6 +33,8 @@ export interface AdminStats {
   totalQuestions: number;
   totalConversations: number;
   activeStudents: number;
+  activeJobListings: number;
+  totalApplications: number;
   registrationsByMonth: TrendPoint[];
   activeByDay: TrendPoint[];
   activeByMonth: TrendPoint[];
@@ -48,6 +50,13 @@ export interface AdminStudent {
   displayName: string;
   avatarUrl: string | null;
   age: number | null;
+  phoneNumber: string | null;
+  collegeName: string | null;
+  degree: string | null;
+  department: string | null;
+  graduationYear: number | null;
+  currentLocation: string | null;
+  skills: Array<{ name: string; selfAssessedPercentage: number }>;
   createdAt: string;
   lastSignInAt: string | null;
   isActive: boolean;

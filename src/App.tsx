@@ -12,6 +12,9 @@ import StudentCoursesPage from "@/student-courses/StudentCoursesPage";
 import ResetPassword from "@/pages/ResetPassword";
 import AdminSetupComplete from "@/admin/AdminSetupComplete";
 import StudentRegistrationPage from "@/student-registration/StudentRegistrationPage";
+import StudentCareerProfilePage from "@/student-career/StudentCareerProfilePage";
+import StudentJobSearchPage from "@/student-career/StudentJobSearchPage";
+import StudentJobApplicationsPage from "@/student-career/StudentJobApplicationsPage";
 
 const queryClient = new QueryClient();
 
@@ -25,6 +28,10 @@ const App = () => (
             <Route path="/" element={<Navigate to="/admin/login" replace />} />
             <Route path="/student" element={<Index />} />
             <Route path="/student/register" element={<StudentRegistrationPage />} />
+            <Route path="/student/profile" element={<StudentCareerProfilePage />} />
+            <Route path="/student/jobs" element={<StudentJobSearchPage />} />
+            <Route path="/student/applications" element={<StudentJobApplicationsPage />} />
+            <Route path="/student/saved-jobs" element={<StudentJobApplicationsPage />} />
             <Route path="/index" element={<Navigate to="/admin/login" replace />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />

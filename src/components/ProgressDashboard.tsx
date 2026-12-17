@@ -1,19 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Skill } from "@/lib/types";
 
 interface ProgressDashboardProps {
   skills: Skill[];
 }
-
-const mockProgressData = [
-  { month: 'Jan', progress: 30 },
-  { month: 'Feb', progress: 45 },
-  { month: 'Mar', progress: 55 },
-  { month: 'Apr', progress: 70 },
-  { month: 'May', progress: 85 },
-];
 
 export const ProgressDashboard = ({ skills }: ProgressDashboardProps) => {
   return (
@@ -22,17 +13,7 @@ export const ProgressDashboard = ({ skills }: ProgressDashboardProps) => {
         <CardTitle>Progress Dashboard</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="h-[300px] w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={mockProgressData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Line type="monotone" dataKey="progress" stroke="#8884d8" />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <p className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">These are your current self-assessed levels, not verified test scores. Historical progress appears after you save skill ratings in your Career Profile.</p>
 
         <div className="space-y-4">
           <h3 className="font-semibold">Current Skill Levels</h3>

@@ -23,3 +23,21 @@
 - [x] Add separate student/admin navigation and exact requested URLs without disturbing the existing learning pages.
 - [ ] Verify student ownership restrictions and admin-only feedback management with real signed-in test flows; waits on confirmed admin/student accounts.
 - [ ] Verify email confirmation, Google sign-in, student registration, and email/password login using real student credentials; waits on inbox access and provider flow.
+
+# Student Career Platform
+
+- [x] Add private career-profile fields, owner/admin-protected student skills, and database-recorded skill-change history.
+- [x] Use transparent skill averages and the requested match bands for career recommendations; remove sample progress trends.
+- [x] Add a signed-in student career profile, unlimited self-assessed skills, profile completion details, and database-recorded progress history.
+- [x] Add private resume/certificate uploads with student-owned storage, signed file access, and administrator access controls.
+- [ ] Verify profile edits, skill updates, and document upload/download with a confirmed student account.
+- [ ] Add verified technical, aptitude, coding, and communication assessments, with verified scores kept separate from self-assessments.
+- [x] Integrate verified public Europe/UK and remote job feeds, show original sources/application links, allow browsing without sign-up, and refresh at most four times daily.
+- [x] Add real-data job search filters and transparent self-assessed skill matching; label source coverage gaps and never show sample jobs.
+- [ ] Add India-local and broader global sources after a suitable provider is connected; add distance, visa, eligibility, and internship filters as source data permits.
+- [ ] Add the AI Career Assistant and personalized skill-gap learning roadmap using the student's permitted profile data.
+- [x] Add private saved-job lists and student-owned application tracking with status, interview dates, and notes.
+- [ ] Verify profile edits, skill updates, document uploads/downloads, saved jobs, and application edits with a confirmed student account.
+- [ ] Add a resume builder and resume text extraction/analysis.
+- [ ] Add geolocation permission, reverse geocoding, and manual location editing for nearby-job recommendations.
+- [ ] Extend the protected Admin Portal for career-platform students, companies, recruiters, and job verification only when those features are implemented.

@@ -21,6 +21,9 @@ export type CareerPath = {
   averageSalary: string;
   growthPotential: string;
   matchScore: number;
+  matchedSkills?: string[];
+  missingSkills?: string[];
+  matchCategory?: string;
 };
 
 export type Course = {

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PublicAnnouncements } from "@/components/PublicAnnouncements";
 import { Link } from "react-router-dom";
+import { matchCareerSkills } from "@/student-career/matching";
 
 const Index = () => {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -25,13 +26,10 @@ const Index = () => {
         return;
       }
 
-      const matchedCareers = data.careerPaths.map(career => {
-        const matchScore = calculateMatchScore(profileData.skills, career.requiredSkills);
-        return {
-          ...career,
-          matchScore,
-        };
-      }).sort((a, b) => b.matchScore - a.matchScore);
+      const matchedCareers = data.careerPaths.map(career => ({
+        ...career,
+        ...matchCareerSkills(profileData.skills, career.requiredSkills),
+      })).sort((a, b) => b.matchScore - a.matchScore);
 
       if (matchedCareers.length === 0) {
         toast.error("No career matches found. Please try adjusting your skills.");
@@ -44,17 +42,6 @@ const Index = () => {
       toast.error("Failed to process assessment. Please try again later.");
       console.error("Assessment processing error:", error);
     }
-  };
-
-  const calculateMatchScore = (userSkills: UserProfile['skills'], requiredSkills: string[]) => {
-    let score = 0;
-    requiredSkills.forEach(required => {
-      const userSkill = userSkills.find(skill => skill.name === required);
-      if (userSkill) {
-        score += userSkill.level;
-      }
-    });
-    return Math.round(score / requiredSkills.length);
   };
 
   if (error) {
@@ -85,6 +72,9 @@ const Index = () => {
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex items-center justify-between gap-3">
           <Link to="/courses" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Courses &amp; Lessons</Link>
+          <Link to="/student/profile" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Career Profile</Link>
+          <Link to="/student/jobs" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Find Jobs</Link>
+          <Link to="/student/applications" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Applications</Link>
           <Link to="/admin/login" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Administrator sign in</Link>
           <Link to="/feedback" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Student Feedback</Link>
         </div>

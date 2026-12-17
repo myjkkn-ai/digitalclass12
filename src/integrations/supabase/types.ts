@@ -392,36 +392,301 @@ export type Database = {
           },
         ]
       }
+      job_applications: {
+        Row: {
+          applied_at: string | null
+          created_at: string
+          id: string
+          interview_at: string | null
+          job_listing_id: string
+          notes: string
+          profile_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string | null
+          created_at?: string
+          id?: string
+          interview_at?: string | null
+          job_listing_id: string
+          notes?: string
+          profile_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          applied_at?: string | null
+          created_at?: string
+          id?: string
+          interview_at?: string | null
+          job_listing_id?: string
+          notes?: string
+          profile_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_applications_job_listing_id_fkey"
+            columns: ["job_listing_id"]
+            isOneToOne: false
+            referencedRelation: "job_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_applications_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_feed_refresh_state: {
+        Row: {
+          id: number
+          last_attempt_at: string | null
+          last_error: string | null
+          last_success_at: string | null
+          next_refresh_after: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_success_at?: string | null
+          next_refresh_after?: string
+        }
+        Update: {
+          id?: number
+          last_attempt_at?: string | null
+          last_error?: string | null
+          last_success_at?: string | null
+          next_refresh_after?: string
+        }
+        Relationships: []
+      }
+      job_listings: {
+        Row: {
+          application_url: string
+          company_logo: string | null
+          company_name: string
+          country: string | null
+          created_at: string
+          description: string
+          external_id: string
+          id: string
+          is_active: boolean
+          is_remote: boolean
+          job_type: string | null
+          last_seen_at: string
+          location: string | null
+          minimum_experience: string | null
+          published_at: string | null
+          qualification: string | null
+          relocation_available: boolean | null
+          required_skills: string[]
+          salary_text: string | null
+          source: string
+          source_updated_at: string | null
+          source_url: string
+          title: string
+          updated_at: string
+          visa_sponsorship: string | null
+          work_authorization: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          application_url: string
+          company_logo?: string | null
+          company_name: string
+          country?: string | null
+          created_at?: string
+          description: string
+          external_id: string
+          id?: string
+          is_active?: boolean
+          is_remote?: boolean
+          job_type?: string | null
+          last_seen_at?: string
+          location?: string | null
+          minimum_experience?: string | null
+          published_at?: string | null
+          qualification?: string | null
+          relocation_available?: boolean | null
+          required_skills?: string[]
+          salary_text?: string | null
+          source: string
+          source_updated_at?: string | null
+          source_url: string
+          title: string
+          updated_at?: string
+          visa_sponsorship?: string | null
+          work_authorization?: string | null
+        }
+        Update: {
+          application_url?: string
+          company_logo?: string | null
+          company_name?: string
+          country?: string | null
+          created_at?: string
+          description?: string
+          external_id?: string
+          id?: string
+          is_active?: boolean
+          is_remote?: boolean
+          job_type?: string | null
+          last_seen_at?: string
+          location?: string | null
+          minimum_experience?: string | null
+          published_at?: string | null
+          qualification?: string | null
+          relocation_available?: boolean | null
+          required_skills?: string[]
+          salary_text?: string | null
+          source?: string
+          source_updated_at?: string | null
+          source_url?: string
+          title?: string
+          updated_at?: string
+          visa_sponsorship?: string | null
+          work_authorization?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           age: number | null
           avatar_url: string | null
+          backlogs: number | null
+          career_interests: string[]
+          career_objective: string | null
+          college_name: string | null
           created_at: string
+          current_academic_year: number | null
+          current_location: string | null
+          current_semester: number | null
+          date_of_birth: string | null
+          degree: string | null
+          department: string | null
           display_name: string
+          gender: string | null
+          github_url: string | null
+          gpa_scale: number | null
+          gpa_value: number | null
+          graduation_year: number | null
           id: string
+          linkedin_url: string | null
+          location_recommendations_enabled: boolean
+          percentage: number | null
+          phone_number: string | null
+          portfolio_url: string | null
           preferences: NonNullable<Json>
+          preferred_locations: string[]
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           age?: number | null
           avatar_url?: string | null
+          backlogs?: number | null
+          career_interests?: string[]
+          career_objective?: string | null
+          college_name?: string | null
           created_at?: string
+          current_academic_year?: number | null
+          current_location?: string | null
+          current_semester?: number | null
+          date_of_birth?: string | null
+          degree?: string | null
+          department?: string | null
           display_name?: string
+          gender?: string | null
+          github_url?: string | null
+          gpa_scale?: number | null
+          gpa_value?: number | null
+          graduation_year?: number | null
           id: string
+          linkedin_url?: string | null
+          location_recommendations_enabled?: boolean
+          percentage?: number | null
+          phone_number?: string | null
+          portfolio_url?: string | null
           preferences?: NonNullable<Json>
+          preferred_locations?: string[]
           updated_at?: string
         }
         Update: {
           age?: number | null
           avatar_url?: string | null
+          backlogs?: number | null
+          career_interests?: string[]
+          career_objective?: string | null
+          college_name?: string | null
           created_at?: string
+          current_academic_year?: number | null
+          current_location?: string | null
+          current_semester?: number | null
+          date_of_birth?: string | null
+          degree?: string | null
+          department?: string | null
           display_name?: string
+          gender?: string | null
+          github_url?: string | null
+          gpa_scale?: number | null
+          gpa_value?: number | null
+          graduation_year?: number | null
           id?: string
+          linkedin_url?: string | null
+          location_recommendations_enabled?: boolean
+          percentage?: number | null
+          phone_number?: string | null
+          portfolio_url?: string | null
           preferences?: NonNullable<Json>
+          preferred_locations?: string[]
           updated_at?: string
         }
         Relationships: []
+      }
+      saved_jobs: {
+        Row: {
+          created_at: string
+          id: string
+          job_listing_id: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          job_listing_id: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_listing_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_jobs_job_listing_id_fkey"
+            columns: ["job_listing_id"]
+            isOneToOne: false
+            referencedRelation: "job_listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saved_jobs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       student_activity_events: {
         Row: {
@@ -459,6 +724,54 @@ export type Database = {
             columns: ["subject_id"]
             isOneToOne: false
             referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_documents: {
+        Row: {
+          created_at: string
+          document_type: string
+          file_size_bytes: number
+          id: string
+          mime_type: string
+          original_filename: string
+          profile_id: string
+          storage_path: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_type: string
+          file_size_bytes: number
+          id?: string
+          mime_type: string
+          original_filename: string
+          profile_id: string
+          storage_path: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          document_type?: string
+          file_size_bytes?: number
+          id?: string
+          mime_type?: string
+          original_filename?: string
+          profile_id?: string
+          storage_path?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_documents_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -505,6 +818,91 @@ export type Database = {
           {
             foreignKeyName: "student_feedback_student_id_fkey"
             columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_skill_progress: {
+        Row: {
+          current_percentage: number
+          id: string
+          previous_percentage: number | null
+          profile_id: string
+          recorded_at: string
+          skill_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          current_percentage: number
+          id?: string
+          previous_percentage?: number | null
+          profile_id: string
+          recorded_at?: string
+          skill_id: string
+        }
+        Update: {
+          current_percentage?: number
+          id?: string
+          previous_percentage?: number | null
+          profile_id?: string
+          recorded_at?: string
+          skill_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_skill_progress_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_skill_progress_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "student_skills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_skills: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          profile_id: string
+          self_assessed_percentage: number
+          skill_name: string
+          updated_at: string
+          years_experience: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          profile_id: string
+          self_assessed_percentage?: number
+          skill_name: string
+          updated_at?: string
+          years_experience?: number | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          profile_id?: string
+          self_assessed_percentage?: number
+          skill_name?: string
+          updated_at?: string
+          years_experience?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_skills_profile_id_fkey"
+            columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
