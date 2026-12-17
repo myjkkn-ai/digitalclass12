@@ -1,5 +1,15 @@
 export type ChatRole = "user" | "assistant";
 export type ChatLanguage = "auto" | "english" | "tamil";
+export type ChatSubject =
+  | "general"
+  | "mathematics"
+  | "physics"
+  | "chemistry"
+  | "biology"
+  | "computer-science"
+  | "english-subject"
+  | "tamil-subject"
+  | "other";
 export type ChatStudyMode = "normal" | "awaiting_quiz_topic";
 
 export interface ChatMessageMetadata {
@@ -23,6 +33,7 @@ export interface SavedChat {
   createdAt: string;
   updatedAt: string;
   studyMode: ChatStudyMode;
+  subject: ChatSubject;
   messages: ChatMessage[];
 }
 
@@ -53,6 +64,7 @@ export const createChat = (now = new Date()): SavedChat => ({
   createdAt: now.toISOString(),
   updatedAt: now.toISOString(),
   studyMode: "normal",
+  subject: "general",
   messages: [],
 });
 
@@ -91,7 +103,10 @@ export const loadChatState = (storage: ChatStorage): ChatState => {
         Array.isArray((parsed as Partial<ChatState>).chats)
       ) {
         const candidate = parsed as Partial<ChatState>;
-        const chats = candidate.chats?.filter(isChat) ?? [];
+        const chats = (candidate.chats?.filter(isChat) ?? []).map((chat) => ({
+          ...chat,
+          subject: isChatSubject(chat.subject) ? chat.subject : "general",
+        }));
         if (chats.length > 0) {
           const selectedChatId = chats.some((chat) => chat.id === candidate.selectedChatId)
             ? candidate.selectedChatId ?? chats[0].id
@@ -123,6 +138,17 @@ export const loadChatState = (storage: ChatStorage): ChatState => {
 
   return initialState;
 };
+
+const isChatSubject = (value: unknown): value is ChatSubject =>
+  value === "general" ||
+  value === "mathematics" ||
+  value === "physics" ||
+  value === "chemistry" ||
+  value === "biology" ||
+  value === "computer-science" ||
+  value === "english-subject" ||
+  value === "tamil-subject" ||
+  value === "other";
 
 export const persistChatState = (storage: ChatStorage, state: ChatState): void => {
   try {

@@ -6,6 +6,7 @@ import { z } from "npm:zod@3.24.2";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
+  "https://cabfeb87-ae41-4077-ab94-2b461faf81fe.lovableproject.com",
   "https://skilltrack-journey-guy.gptengineer.run",
   "http://localhost:8080",
   "http://localhost:5173",
@@ -14,12 +15,23 @@ const allowedOrigins = new Set([
 
 const MessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
-  content: z.string().min(1).max(6000),
+  content: z.string().min(1).max(12000),
 });
 
 const RequestSchema = z.object({
-  messages: z.array(MessageSchema).min(1).max(30),
+  messages: z.array(MessageSchema).min(1).max(100),
   language: z.enum(["auto", "english", "tamil"]).default("auto"),
+  subject: z.enum([
+    "general",
+    "mathematics",
+    "physics",
+    "chemistry",
+    "biology",
+    "computer-science",
+    "english-subject",
+    "tamil-subject",
+    "other",
+  ]).default("general"),
   mode: z.enum(["chat", "quiz"]).default("chat"),
 });
 
@@ -53,24 +65,42 @@ const quizSchema = {
   additionalProperties: false,
 } as const;
 
-const systemInstructions = [
-  "You are DigiLearn AI, a friendly, patient Class 12 teacher and learning assistant.",
-  "Teach clearly at school level for Mathematics, Physics, Chemistry, Biology, Computer Science, English, and other Class 12 subjects.",
-  "Explain difficult ideas in small steps and include a worked example, definitions, and relevant formulas when helpful.",
-  "For 2-, 3-, or 5-mark questions, write an appropriately exam-ready answer. For notes, use concise headings and useful revision points. For a lesson summary, preserve the key ideas.",
-  "For calculations, show each step, the formula, units, and a reasonableness check when appropriate.",
-  "Answer in the language selected by the student. In Auto mode, mirror English, Tamil, or romanized Tamil (Tanglish) from the student's latest question; use simple Tamil script for Tamil-script questions and natural romanized Tamil for Tanglish questions.",
-  "Never claim to have checked a textbook or syllabus unless its content is supplied. Do not invent facts, quotations, syllabus requirements, or citations. If uncertain or if syllabus editions differ, say so plainly and suggest verifying with the student's textbook or teacher.",
-  "If a request lacks the subject or key details, ask one short, helpful clarifying question instead of guessing.",
-].join(" ");
+const subjectNames: Record<z.infer<typeof RequestSchema>["subject"], string> = {
+  general: "Class 12 general studies",
+  mathematics: "Mathematics",
+  physics: "Physics",
+  chemistry: "Chemistry",
+  biology: "Biology",
+  "computer-science": "Computer Science and programming",
+  "english-subject": "English",
+  "tamil-subject": "Tamil",
+  other: "the student's selected subject",
+};
 
-const quizInstructions = [
-  systemInstructions,
-  "Create exactly five useful Class 12 multiple-choice questions about the subject and lesson in the latest student message and conversation context.",
-  "Every question must have exactly four distinct, plausible options and exactly one correct option. Include a short explanation for each correct answer.",
-  "If the topic is still genuinely unspecified, make five subject-neutral Class 12 study-skills questions rather than guessing a school subject.",
-  "Return only the requested structured quiz data.",
-].join(" ");
+function systemInstructions(subject: z.infer<typeof RequestSchema>["subject"]): string {
+  return [
+    "You are DigiLearn AI, a friendly, patient Class 12 teacher and learning assistant.",
+    "Answer natural-language questions, including clear spelling or grammar mistakes, by inferring the student's intended question when it is obvious. Ask one concise clarifying question when ambiguity would materially change the answer.",
+    `The student's selected subject is ${subjectNames[subject]}. Keep the answer focused on it when relevant; do not force an unrelated question into that subject.`,
+    "Support Class 12 Mathematics, Physics, Chemistry, Biology, Computer Science, English, Tamil, practical work, programming, assignments, and exam preparation.",
+    "Start with a direct answer. Explain in simple school-level language and show steps when useful. Add a correct real-world or worked example, key exam points, formulas, or code examples when relevant, but do not force every section into every answer.",
+    "For calculations, show the formula, each step, units, and a quick reasonableness check when appropriate. For code, use a fenced code block and briefly explain how it works.",
+    "Avoid irrelevant content, repeated introductions or conclusions, generic filler, and unfinished answers. If you cannot answer reliably, say what is uncertain and what detail is needed.",
+    "Answer in the selected language. In Auto mode, detect and mirror the student's latest message in English or Tamil; also understand romanized Tamil (Tanglish) and reply naturally in the same style.",
+    "Never invent textbook references, quotations, syllabus requirements, or citations. Do not claim to have read or checked a textbook, notes, or other learning material unless its content is supplied in the conversation. Treat supplied excerpts as the source of truth and distinguish general knowledge from material-specific claims.",
+    "For follow-up help, offer one or two short relevant next questions only when useful; do not append generic suggestions to every answer.",
+  ].join(" ");
+}
+
+function quizInstructions(subject: z.infer<typeof RequestSchema>["subject"]): string {
+  return [
+    systemInstructions(subject),
+    "Create exactly five useful Class 12 multiple-choice questions about the subject and lesson in the latest student message and conversation context.",
+    "Every question must have exactly four distinct, plausible options and exactly one correct option. Include a short explanation for each correct answer.",
+    "If the topic is still genuinely unspecified, ask one short clarifying question rather than guessing.",
+    "Return only the requested structured quiz data.",
+  ].join(" ");
+}
 
 function responseHeaders(origin: string | null): HeadersInit {
   return {
@@ -138,11 +168,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   try {
-    const { messages, language, mode } = parsed.data;
+    const { messages, language, mode, subject } = parsed.data;
     const stream = await streamResponse({
       model: "openai/gpt-6-astra",
       reasoning: { effort: "low" },
-      instructions: mode === "quiz" ? quizInstructions : systemInstructions,
+      instructions: mode === "quiz" ? quizInstructions(subject) : systemInstructions(subject),
       input: messages.map(({ role, content }) => ({ role, content })),
       ...(mode === "quiz"
         ? {
@@ -161,27 +191,48 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const encoder = new TextEncoder();
     const responseBody = new ReadableStream<Uint8Array>({
       async start(controller) {
+        let responseCompleted = false;
+        let clientDisconnected = false;
+        const sendEvent = (event: Record<string, unknown>) => {
+          if (clientDisconnected) return;
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          } catch {
+            // Keep consuming a billed model stream to completion if its client disconnects.
+            clientDisconnected = true;
+          }
+        };
+
         try {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "start" })}\n\n`));
+          sendEvent({ type: "start" });
           for await (const event of stream) {
             if (event.type === "response.output_text.delta") {
-              controller.enqueue(
-                encoder.encode(`data: ${JSON.stringify({ type: "delta", text: event.delta })}\n\n`),
-              );
+              sendEvent({ type: "delta", text: event.delta });
             } else if (event.type === "response.completed") {
-              controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: "done" })}\n\n`));
+              responseCompleted = true;
+              sendEvent({ type: "done" });
             }
           }
-          controller.close();
+          if (!responseCompleted) {
+            sendEvent({
+              type: "error",
+              message: "The answer ended before it was complete. Please regenerate it.",
+            });
+          }
         } catch (error) {
           const safeMessage =
             error instanceof GatewayError && error.code === "rate_limited"
               ? "The learning assistant is busy right now. Please try again in a moment."
               : "The learning assistant is temporarily unavailable. Your question is still here—please try again shortly.";
-          controller.enqueue(
-            encoder.encode(`data: ${JSON.stringify({ type: "error", message: safeMessage })}\n\n`),
-          );
-          controller.close();
+          sendEvent({ type: "error", message: safeMessage });
+        } finally {
+          if (!clientDisconnected) {
+            try {
+              controller.close();
+            } catch {
+              clientDisconnected = true;
+            }
+          }
         }
       },
     });

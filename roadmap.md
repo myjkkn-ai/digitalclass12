@@ -1,7 +1,7 @@
-# DigiLearn AI integration
+# DigiLearn AI improvements
 
-- [x] Add a global bottom-left chat launcher and thread selector while preserving existing learning pages.
-- [x] Store separate conversations and message history in browser storage.
-- [x] Connect the chat to the secure server-side AI stream with English, Tamil, Tanglish, and error handling.
-- [x] Verify mobile chat interaction, successful AI replies, saved history, and the preview build.
-- [x] Record the durable integration structure in AGENTS.md.
+- [x] Fix preview-origin access and make streaming completion/error handling reliable.
+- [x] Improve tutoring instructions, full conversation context, and selected-subject responses.
+- [x] Add regenerate, voice input, spoken answers, follow-up suggestions, and accessible chat controls.
+- [x] Verify English/Tamil answers, duplicate-send protection, subject persistence, and mobile/desktop chat.
+- [ ] Prioritize real textbooks and study notes after the user provides them.
