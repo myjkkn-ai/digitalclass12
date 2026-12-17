@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import DigiLearnChat from "@/components/DigiLearnChat";
 import Index from "./pages/Index";
+import AdminLogin from "@/admin/AdminLogin";
+import AdminPortal from "@/admin/AdminPortal";
+import { AdminAuthProvider, AdminProtectedRoute } from "@/admin/AdminAuth";
 
 const queryClient = new QueryClient();
 
@@ -12,9 +15,15 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-        </Routes>
+        <AdminAuthProvider>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route element={<AdminProtectedRoute />}>
+              <Route path="/admin/*" element={<AdminPortal />} />
+            </Route>
+          </Routes>
+        </AdminAuthProvider>
         <DigiLearnChat />
       </BrowserRouter>
     </TooltipProvider>

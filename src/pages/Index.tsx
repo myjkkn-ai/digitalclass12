@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCareerData } from "@/hooks/useCareerData";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { PublicAnnouncements } from "@/components/PublicAnnouncements";
+import { Link } from "react-router-dom";
 
 const Index = () => {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
@@ -82,6 +84,7 @@ const Index = () => {
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-6xl mx-auto space-y-8">
         <h1 className="text-4xl font-bold text-center mb-8">Career Guidance Platform</h1>
+        <PublicAnnouncements />
         
         <Tabs defaultValue="assessment" className="w-full">
           <TabsList className="grid w-full grid-cols-3">
@@ -121,6 +124,9 @@ const Index = () => {
             )}
           </TabsContent>
         </Tabs>
+        <footer className="border-t pt-5 text-center text-xs text-muted-foreground">
+          <Link to="/admin/login" className="transition-colors hover:text-foreground">Administrator sign in</Link>
+        </footer>
       </div>
     </div>
   );

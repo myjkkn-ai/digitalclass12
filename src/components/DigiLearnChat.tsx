@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Copy,
+  Flag,
   Mic,
   MicOff,
   MessageCircle,
@@ -8,6 +10,8 @@ import {
   RotateCcw,
   Send,
   Trash2,
+  ThumbsDown,
+  ThumbsUp,
   Volume2,
   X,
 } from "lucide-react";
@@ -143,6 +147,9 @@ const DigiLearnChat = () => {
   const [isSending, setIsSending] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [reportingMessageId, setReportingMessageId] = useState<string | null>(null);
+  const [reportText, setReportText] = useState("");
+  const [ratedMessages, setRatedMessages] = useState<Record<string, number>>({});
   const isSendingRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseRef = useRef("");
@@ -150,6 +157,20 @@ const DigiLearnChat = () => {
     ?? chatState?.chats[0]
     ?? null;
   const lastMessage = activeChat?.messages[activeChat.messages.length - 1] ?? null;
+  const { data: managedQuestions = [] } = useQuery({
+    queryKey: ["student-suggested-questions"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("chatbot_suggested_questions")
+        .select("id,question")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return data;
+    },
+    staleTime: 60_000,
+  });
 
   useEffect(() => {
     if (typeof window !== "undefined") setChatState(loadChatState(window.localStorage));
@@ -211,8 +232,9 @@ const DigiLearnChat = () => {
 
   const requestAnswer = async (
     chatId: string,
+    conversationTitle: string,
     assistantMessageId: string,
-    messages: Array<{ role: ChatMessage["role"]; content: string }>,
+    messages: Array<{ id: string; role: ChatMessage["role"]; content: string; createdAt: string }>,
     language: ChatLanguage,
     subject: ChatSubject,
   ) => {
@@ -245,7 +267,15 @@ const DigiLearnChat = () => {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ messages, language, subject, mode: "chat" }),
+        body: JSON.stringify({
+          messages,
+          language,
+          subject,
+          mode: "chat",
+          conversationKey: chatId,
+          conversationTitle,
+          assistantMessageKey: assistantMessageId,
+        }),
       });
 
       if (!response.ok || !response.body) {
@@ -274,6 +304,7 @@ const DigiLearnChat = () => {
         if (event.type === "error") {
           streamError = event.message ?? "The learning assistant is temporarily unavailable. Please try again shortly.";
         }
+        if (event.type === "warning" && event.message) toast.warning(event.message);
       };
 
       while (true) {
@@ -317,7 +348,7 @@ const DigiLearnChat = () => {
     const assistantMessage = makeMessage("assistant", "");
     const history = activeChat.messages
       .filter((message) => messageText(message).trim().length > 0)
-      .map((message) => ({ role: message.role, content: messageText(message) }));
+      .map((message) => ({ id: message.id, role: message.role, content: messageText(message), createdAt: message.metadata.createdAt }));
     const chatId = activeChat.id;
 
     updateChat(chatId, (chat) => ({
@@ -329,8 +360,9 @@ const DigiLearnChat = () => {
     setPrompt("");
     await requestAnswer(
       chatId,
+      activeChat.messages.length === 0 ? text.slice(0, 48) : activeChat.title,
       assistantMessage.id,
-      [...history, { role: "user", content: text }],
+      [...history, { id: userMessage.id, role: "user", content: text, createdAt: userMessage.metadata.createdAt }],
       chatState?.language ?? "auto",
       activeChat.subject,
     );
@@ -345,11 +377,12 @@ const DigiLearnChat = () => {
     while (userIndex >= 0 && activeChat.messages[userIndex].role !== "user") userIndex -= 1;
     if (userIndex < 0) return;
 
-    const latestUserText = messageText(activeChat.messages[userIndex]);
+    const latestUser = activeChat.messages[userIndex];
+    const latestUserText = messageText(latestUser);
     const history = activeChat.messages
       .slice(0, userIndex)
       .filter((message) => messageText(message).trim().length > 0)
-      .map((message) => ({ role: message.role, content: messageText(message) }));
+      .map((message) => ({ id: message.id, role: message.role, content: messageText(message), createdAt: message.metadata.createdAt }));
     const answer = activeChat.messages[assistantIndex];
     updateMessage(activeChat.id, assistantMessageId, (message) => ({
       ...message,
@@ -358,13 +391,29 @@ const DigiLearnChat = () => {
     }));
     await requestAnswer(
       activeChat.id,
+      activeChat.title,
       assistantMessageId,
-      [...history, { role: "user", content: latestUserText }],
+      [...history, { id: latestUser.id, role: "user", content: latestUserText, createdAt: latestUser.metadata.createdAt }],
       chatState?.language ?? "auto",
       activeChat.subject,
     );
     window.requestAnimationFrame(() => document.getElementById("digilearn-question")?.focus());
     void answer;
+  };
+
+  const submitFeedback = async (messageId: string, rating: number, report = "") => {
+    if (!activeChat) return;
+    const { error } = await supabase.functions.invoke("chatbot-feedback", {
+      body: { conversationKey: activeChat.id, messageKey: messageId, rating, report },
+    });
+    if (error) {
+      toast.error("Feedback couldn’t be saved. Please try again.");
+      return;
+    }
+    setRatedMessages((current) => ({ ...current, [messageId]: rating }));
+    setReportingMessageId(null);
+    setReportText("");
+    toast.success(rating <= 2 ? "Thanks. The response was reported for review." : "Thanks for rating this answer.");
   };
 
   const selectSubject = (value: string) => {
@@ -562,7 +611,7 @@ const DigiLearnChat = () => {
                     </MessageContent>
                   </Message>
                   <div className="flex flex-wrap gap-2">
-                    {quickPrompts.map((item) => (
+                    {[...managedQuestions.map((item) => item.question), ...quickPrompts].slice(0, 8).map((item) => (
                       <Button key={item} type="button" variant="outline" size="sm" className="h-auto whitespace-normal py-1.5 text-left" onClick={() => setSuggestedPrompt(item)}>
                         {item}
                       </Button>
@@ -624,9 +673,28 @@ const DigiLearnChat = () => {
                               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                             </MessageAction>
                           )}
+                          {!isSending && (
+                            ratedMessages[message.id] ? (
+                              <span className="ml-1 inline-flex items-center gap-1 text-[10px] text-muted-foreground" aria-label="Your rating was saved">
+                                {ratedMessages[message.id] <= 2 ? <ThumbsDown className="size-3.5" /> : <ThumbsUp className="size-3.5" />} Feedback saved
+                              </span>
+                            ) : (
+                              <>
+                                <MessageAction aria-label="Rate answer helpful" className="h-7 w-7" tooltip="Helpful" onClick={() => void submitFeedback(message.id, 5)}><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></MessageAction>
+                                <MessageAction aria-label="Report answer" className="h-7 w-7" tooltip="Report this answer" onClick={() => { setReportingMessageId(message.id); setReportText(""); }}><ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" /></MessageAction>
+                              </>
+                            )
+                          )}
                         </>
                       )}
                     </MessageActions>
+                    {reportingMessageId === message.id && (
+                      <form className="space-y-2 rounded-lg border bg-muted/25 p-3" onSubmit={(event) => { event.preventDefault(); void submitFeedback(message.id, 1, reportText.trim()); }}>
+                        <label htmlFor={`report-${message.id}`} className="text-xs font-medium">What should we review about this answer?</label>
+                        <textarea id={`report-${message.id}`} value={reportText} onChange={(event) => setReportText(event.target.value)} maxLength={2000} rows={2} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Optional details help the teaching team investigate." />
+                        <div className="flex justify-end gap-2"><Button type="button" size="sm" variant="ghost" onClick={() => setReportingMessageId(null)}>Cancel</Button><Button type="submit" size="sm"><Flag className="mr-1 size-3.5" />Send report</Button></div>
+                      </form>
+                    )}
                     {isLatestAssistant && !isSending && text && (
                       <div className="flex flex-wrap gap-2 pt-1">
                         {followUpPrompts.map((item) => (
@@ -646,6 +714,7 @@ const DigiLearnChat = () => {
             className="border-t bg-background p-3"
             onSubmit={({ text }) => sendMessage(text)}
           >
+            <p className="mb-2 px-1 text-[10px] leading-4 text-muted-foreground">Conversations may be reviewed by authorized school administrators for learning quality and safety.</p>
             <PromptInputTextarea
               id="digilearn-question"
               aria-label="Your learning question"

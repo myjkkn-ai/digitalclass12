@@ -1,5 +1,41 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797490831504,
+      "tag": "0000_admin_portal_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797490943933,
+      "tag": "0001_admin_chat_review_bootstrap",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797491018909,
+      "tag": "0002_admin_security_performance",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797491196395,
+      "tag": "0003_admin_moderation_and_reporting",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797491549181,
+      "tag": "0004_chat_feedback_unique_response",
+      "breakpoints": true
+    }
+  ]
 }

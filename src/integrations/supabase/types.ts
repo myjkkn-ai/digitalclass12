@@ -14,16 +14,569 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      admin_bootstrap_settings: {
+        Row: {
+          allowed_email: string | null
+          claimed_at: string | null
+          created_at: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_email?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          id?: number
+        }
+        Update: {
+          allowed_email?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          id?: number
+        }
+        Relationships: []
+      }
+      announcements: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          is_published: boolean
+          starts_at: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_published?: boolean
+          starts_at?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          is_published?: boolean
+          starts_at?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      app_settings: {
+        Row: {
+          id: number
+          settings: NonNullable<Json>
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          settings?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          settings?: NonNullable<Json>
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      chatbot_conversations: {
+        Row: {
+          conversation_key: string
+          created_at: string
+          id: string
+          language: string
+          last_activity_at: string
+          subject_id: string | null
+          title: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_key: string
+          created_at?: string
+          id?: string
+          language?: string
+          last_activity_at?: string
+          subject_id?: string | null
+          title?: string
+          user_id?: string | null
+        }
+        Update: {
+          conversation_key?: string
+          created_at?: string
+          id?: string
+          language?: string
+          last_activity_at?: string
+          subject_id?: string | null
+          title?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_conversations_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chatbot_conversations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbot_knowledge: {
+        Row: {
+          content: string
+          created_at: string
+          file_path: string | null
+          id: string
+          is_published: boolean
+          source_name: string | null
+          subject_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content?: string
+          created_at?: string
+          file_path?: string | null
+          id?: string
+          is_published?: boolean
+          source_name?: string | null
+          subject_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          file_path?: string | null
+          id?: string
+          is_published?: boolean
+          source_name?: string | null
+          subject_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_knowledge_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbot_messages: {
+        Row: {
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          is_answered: boolean
+          message_key: string
+          position: number
+          role: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          is_answered?: boolean
+          message_key: string
+          position: number
+          role: string
+        }
+        Update: {
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          is_answered?: boolean
+          message_key?: string
+          position?: number
+          role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "chatbot_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbot_settings: {
+        Row: {
+          id: number
+          is_enabled: boolean
+          retention_days: number
+          system_prompt: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          is_enabled?: boolean
+          retention_days?: number
+          system_prompt?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          id?: number
+          is_enabled?: boolean
+          retention_days?: number
+          system_prompt?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      chatbot_suggested_questions: {
+        Row: {
+          created_at: string
+          id: string
+          is_published: boolean
+          question: string
+          subject_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          question: string
+          subject_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          question?: string
+          subject_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_suggested_questions_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chatbot_usage_events: {
+        Row: {
+          conversation_key: string
+          event_type: string
+          id: string
+          occurred_at: string
+          subject_id: string | null
+          subject_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_key: string
+          event_type?: string
+          id?: string
+          occurred_at?: string
+          subject_id?: string | null
+          subject_key?: string
+        }
+        Update: {
+          conversation_key?: string
+          event_type?: string
+          id?: string
+          occurred_at?: string
+          subject_id?: string | null
+          subject_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chatbot_usage_events_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback: {
+        Row: {
+          category: string
+          conversation_id: string | null
+          created_at: string
+          id: string
+          message: string
+          message_id: string | null
+          rating: number | null
+          resolution_note: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message?: string
+          message_id?: string | null
+          rating?: number | null
+          resolution_note?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          category?: string
+          conversation_id?: string | null
+          created_at?: string
+          id?: string
+          message?: string
+          message_id?: string | null
+          rating?: number | null
+          resolution_note?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "chatbot_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "feedback_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chatbot_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string
+          id: string
+          preferences: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string
+          id: string
+          preferences?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          preferences?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      student_activity_events: {
+        Row: {
+          activity_type: string
+          id: string
+          occurred_at: string
+          profile_id: string
+          subject_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity_type: string
+          id?: string
+          occurred_at?: string
+          profile_id: string
+          subject_id?: string | null
+        }
+        Update: {
+          activity_type?: string
+          id?: string
+          occurred_at?: string
+          profile_id?: string
+          subject_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_activity_events_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_activity_events_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_materials: {
+        Row: {
+          chapter: string
+          created_at: string
+          description: string
+          file_path: string
+          id: string
+          is_published: boolean
+          mime_type: string
+          subject_id: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter?: string
+          created_at?: string
+          description?: string
+          file_path: string
+          id?: string
+          is_published?: boolean
+          mime_type?: string
+          subject_id: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          chapter?: string
+          created_at?: string
+          description?: string
+          file_path?: string
+          id?: string
+          is_published?: boolean
+          mime_type?: string
+          subject_id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_materials_subject_id_fkey"
+            columns: ["subject_id"]
+            isOneToOne: false
+            referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subjects: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          image_path: string | null
+          is_published: boolean
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string | null
+          is_published?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string | null
+          is_published?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      try_assign_bootstrap_admin: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +703,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator"],
+    },
   },
 } as const
