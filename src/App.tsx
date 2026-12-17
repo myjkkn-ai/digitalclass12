@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import DigiLearnChat from "@/components/DigiLearnChat";
 import Index from "./pages/Index";
 import AdminLogin from "@/admin/AdminLogin";
@@ -19,6 +19,7 @@ const App = () => (
         <AdminAuthProvider>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/index" element={<Navigate to="/" replace />} />
             <Route path="/feedback/*" element={<StudentFeedbackPage />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route element={<AdminProtectedRoute />}>
