@@ -18,6 +18,7 @@ type StudentProfile = Tables<"profiles">;
 type StudentSkill = Tables<"student_skills">;
 type SkillHistory = Tables<"student_skill_progress">;
 type StudentDocument = Tables<"student_documents">;
+type StudentAssessment = Tables<"student_skill_assessments">;
 type SkillCategory = "technical" | "non_technical" | "domain";
 const DOCUMENT_BUCKET = "student-career-documents";
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
@@ -143,6 +144,15 @@ export default function StudentCareerProfilePage() {
       const { data, error } = await supabase.from("student_documents").select("*").eq("profile_id", user!.id).order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
+    },
+  });
+  const assessmentsQuery = useQuery({
+    queryKey: ["student-skill-assessment-results", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("student_skill_assessments").select("id,assessment_type,score_percent,question_count,correct_count,strengths,improvement_areas,completed_at,profile_id,created_at").eq("profile_id", user!.id).order("completed_at", { ascending: false }).limit(20);
+      if (error) throw error;
+      return (data ?? []) as StudentAssessment[];
     },
   });
 
@@ -347,6 +357,8 @@ export default function StudentCareerProfilePage() {
         <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6">
           <NavLink to="/student" end className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Student Dashboard</NavLink>
           <NavLink to="/student/profile" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Career Profile</NavLink>
+          <NavLink to="/student/assessment" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Skill Assessment</NavLink>
+          <NavLink to="/student/career-assistant" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Career AI</NavLink>
           <NavLink to="/student/jobs" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Find Jobs</NavLink>
           <NavLink to="/student/applications" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Applications</NavLink>
           <NavLink to="/student/saved-jobs" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Saved Jobs</NavLink>
@@ -360,11 +372,11 @@ export default function StudentCareerProfilePage() {
 
         {!user ? (
           <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in to your student account</CardTitle><CardDescription>Your career profile and skills are private to your account.</CardDescription></CardHeader><CardContent className="space-y-4"><form onSubmit={(event) => void signIn(event)} className="space-y-4"><div className="space-y-2"><Label htmlFor="career-signin-email">Email address</Label><Input id="career-signin-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></div><div className="space-y-2"><Label htmlFor="career-signin-password">Password</Label><Input id="career-signin-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>{signInError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signInError}</p>}<Button type="submit" className="w-full" disabled={signingIn}>{signingIn ? "Signing in…" : "Sign in"}</Button></form><p className="text-center text-sm text-muted-foreground">New to DigiLearn? <Link to="/student/register" className="font-medium text-primary underline-offset-4">Create a student account</Link></p><p className="text-center text-xs text-muted-foreground">Google sign-in is available from Student Registration.</p></CardContent></Card>
-        ) : profileQuery.isLoading ? <div className="h-48 animate-pulse rounded-2xl border bg-muted/40" /> : profileQuery.error || skillsQuery.error || historyQuery.error || documentsQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Your career profile could not be loaded. Refresh the page and try again.</p> : (
+        ) : profileQuery.isLoading || skillsQuery.isLoading || historyQuery.isLoading || documentsQuery.isLoading || assessmentsQuery.isLoading ? <div className="h-48 animate-pulse rounded-2xl border bg-muted/40" /> : profileQuery.error || skillsQuery.error || historyQuery.error || documentsQuery.error || assessmentsQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Your career profile could not be loaded. Refresh the page and try again.</p> : (
           <>
             <section className="grid gap-4 sm:grid-cols-3" aria-label="Career profile summary">
               <Card className="shadow-none"><CardContent className="flex items-center gap-3 p-4"><UserRound className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Skills added</p><p className="font-semibold">{skills.length}</p></div></CardContent></Card>
-              <Card className="shadow-none"><CardContent className="flex items-center gap-3 p-4"><ShieldCheck className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Verified assessment scores</p><p className="font-semibold">Not assessed yet</p></div></CardContent></Card>
+              <Card className="shadow-none"><CardContent className="flex items-center gap-3 p-4"><ShieldCheck className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Server-scored assessments</p><p className="font-semibold">{assessmentsQuery.data?.length ? `${assessmentsQuery.data.length} · latest ${assessmentsQuery.data[0].score_percent}%` : "None yet"}</p></div></CardContent></Card>
               <Card className="shadow-none"><CardContent className="flex items-center gap-3 p-4"><MapPin className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Preferred locations</p><p className="max-w-56 truncate font-semibold">{profileForm.preferredLocations || "Not set"}</p></div></CardContent></Card>
             </section>
 

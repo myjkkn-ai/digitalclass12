@@ -70,9 +70,11 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <Link to="/courses" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Courses &amp; Lessons</Link>
           <Link to="/student/profile" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Career Profile</Link>
+          <Link to="/student/assessment" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Skill Assessment</Link>
+          <Link to="/student/career-assistant" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">AI Career Assistant</Link>
           <Link to="/student/jobs" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Find Jobs</Link>
           <Link to="/student/applications" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Applications</Link>
           <Link to="/admin/login" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Administrator sign in</Link>

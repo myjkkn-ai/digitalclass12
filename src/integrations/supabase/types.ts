@@ -824,6 +824,54 @@ export type Database = {
           },
         ]
       }
+      student_skill_assessments: {
+        Row: {
+          assessment_type: string
+          completed_at: string
+          correct_count: number
+          created_at: string
+          id: string
+          improvement_areas: string[]
+          profile_id: string
+          question_count: number
+          score_percent: number
+          strengths: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_type: string
+          completed_at?: string
+          correct_count: number
+          created_at?: string
+          id?: string
+          improvement_areas?: string[]
+          profile_id: string
+          question_count: number
+          score_percent: number
+          strengths?: string[]
+        }
+        Update: {
+          assessment_type?: string
+          completed_at?: string
+          correct_count?: number
+          created_at?: string
+          id?: string
+          improvement_areas?: string[]
+          profile_id?: string
+          question_count?: number
+          score_percent?: number
+          strengths?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_skill_assessments_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_skill_progress: {
         Row: {
           current_percentage: number
