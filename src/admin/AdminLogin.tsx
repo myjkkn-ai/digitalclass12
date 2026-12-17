@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "./AdminAuth";
+import { canAccessAdminPortal } from "./access";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -13,10 +14,9 @@ export default function AdminLogin() {
   const { refresh } = useAdminAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState("");
-  const [setupMode, setSetupMode] = useState(false);
-  const [setupComplete, setSetupComplete] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [confirmationPending, setConfirmationPending] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -24,29 +24,81 @@ export default function AdminLogin() {
     if (busy) return;
     setBusy(true);
     setError("");
+    setNotice("");
+    setConfirmationPending(false);
+    let credentialsAccepted = false;
     try {
-      if (setupMode) {
-        const { data, error: setupError } = await supabase.functions.invoke("admin-bootstrap", {
-          body: { email: email.trim(), password, displayName: displayName.trim() },
-        });
-        if (setupError || data?.error) setError(data?.error ?? "Setup could not be started. Please try again later.");
-        else { setSetupComplete(true); setPassword(""); }
-        return;
-      }
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (signInError) {
         if (signInError.code === "email_not_confirmed" || signInError.message.toLowerCase().includes("email not confirmed")) {
-          setError("Email confirmation is required before administrator sign-in. Check your inbox for the setup confirmation link and follow it, then return here to sign in. If you can’t find the email, choose “Set up the first administrator” to request another link.");
+          setConfirmationPending(true);
+          setError("Email verification is required before administrator sign-in. Check your inbox for the confirmation link, or use the resend option below.");
           return;
         }
         setError("We couldn’t sign you in. Check the email and password, then try again.");
         return;
       }
+      credentialsAccepted = true;
+
+      const userId = data.user?.id;
+      if (!userId) {
+        await supabase.auth.signOut();
+        credentialsAccepted = false;
+        setError("We couldn’t verify administrator access. Please try again.");
+        return;
+      }
+
+      const [adminCheck, moderatorCheck] = await Promise.all([
+        supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+        supabase.rpc("has_role", { _user_id: userId, _role: "moderator" }),
+      ]);
+      const authorized = canAccessAdminPortal(
+        !adminCheck.error && adminCheck.data === true,
+        !moderatorCheck.error && moderatorCheck.data === true,
+      );
+      if (!authorized) {
+        await supabase.auth.signOut();
+        credentialsAccepted = false;
+        setError(adminCheck.error || moderatorCheck.error
+          ? "We couldn’t verify administrator access. Please try again."
+          : "This account is not authorized for the Admin Portal. Please use the student pages instead.");
+        return;
+      }
+
       await refresh();
       const target = (location.state as { from?: string } | null)?.from;
       navigate(target?.startsWith("/admin") ? target : "/admin/dashboard", { replace: true });
     } catch {
-      setError(setupMode ? "Setup could not be started. Please try again later." : "We couldn’t sign you in. Check the email and password, then try again.");
+      if (credentialsAccepted) await supabase.auth.signOut();
+      setError("We couldn’t sign you in or verify administrator access. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendVerification = async () => {
+    if (busy) return;
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      setError("Enter your administrator email address first.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error: resendError } = await supabase.auth.resend({
+        type: "signup",
+        email: normalizedEmail,
+        options: { emailRedirectTo: `${window.location.origin}/admin/login` },
+      });
+      if (resendError) {
+        setError("We couldn’t request another verification email. Check the address and try again later.");
+      } else {
+        setNotice("If verification is still pending for this address, a new email has been requested.");
+      }
+    } catch {
+      setError("We couldn’t request another verification email. Please try again later.");
     } finally {
       setBusy(false);
     }
@@ -75,36 +127,26 @@ export default function AdminLogin() {
           </Link>
           <div className="mb-8 space-y-3">
             <p className="text-sm font-medium uppercase tracking-[.18em] text-muted-foreground">Admin portal</p>
-            <h2 className="text-3xl font-semibold tracking-tight">{setupMode ? "First administrator setup" : "Welcome back"}</h2>
-            <p className="text-muted-foreground">{setupMode ? "Create the owner-approved account. Email confirmation is required before access is granted." : "Sign in with your authorized administrator account."}</p>
+            <h2 className="text-3xl font-semibold tracking-tight">Welcome back</h2>
+            <p className="text-muted-foreground">Sign in with your authorized administrator account.</p>
           </div>
-          {setupComplete ? (
-            <div role="status" className="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-5">
-              <p className="font-medium">Check the approved account’s inbox</p>
-              <p className="text-sm leading-6 text-muted-foreground">If this email was approved for the first administrator, follow its confirmation link, then return here to sign in. Access is granted only after confirmation.</p>
-              <Button type="button" variant="outline" onClick={() => { setSetupComplete(false); setSetupMode(false); }}>Return to sign in</Button>
-            </div>
-          ) : <form onSubmit={submit} className="space-y-5">
-            {setupMode && <div className="space-y-2"><Label htmlFor="admin-display-name">Display name</Label><Input id="admin-display-name" autoComplete="name" maxLength={100} value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder="Your name" /></div>}
+          <form onSubmit={submit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="admin-email">Email address</Label>
-              <Input id="admin-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@school.edu" />
+              <Input id="admin-email" type="email" autoComplete="username" required value={email} onChange={(event) => { setEmail(event.target.value); setConfirmationPending(false); setError(""); setNotice(""); }} placeholder="admin@school.edu" />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between"><Label htmlFor="admin-password">{setupMode ? "Create password" : "Password"}</Label><LockKeyhole className="size-4 text-muted-foreground" /></div>
-              <Input id="admin-password" type="password" minLength={setupMode ? 8 : undefined} autoComplete={setupMode ? "new-password" : "current-password"} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder={setupMode ? "At least 8 characters" : "Enter your password"} />
+              <div className="flex items-center justify-between"><Label htmlFor="admin-password">Password</Label><LockKeyhole className="size-4 text-muted-foreground" /></div>
+              <Input id="admin-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" />
             </div>
             {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? (setupMode ? "Starting setup…" : "Signing in…") : setupMode ? "Request first-admin setup" : "Sign in securely"}
-            </Button>
-          </form>}
-          {!setupComplete && <button type="button" className="mt-4 w-full text-center text-sm font-medium text-primary hover:underline" onClick={() => { setSetupMode((current) => !current); setError(""); setPassword(""); }}>
-            {setupMode ? "Already have an account? Sign in" : "Set up the first administrator"}
-          </button>}
+            {notice && <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">{notice}</p>}
+            <Button type="submit" className="w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in securely"}</Button>
+          </form>
+          {confirmationPending && <Button type="button" variant="outline" className="mt-3 w-full" disabled={busy} onClick={resendVerification}>{busy ? "Requesting email…" : "Resend Verification Email"}</Button>}
           <div className="mt-8 rounded-xl border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
             <p className="font-medium text-foreground">Protected access</p>
-            <p>Administrator permissions are verified by the server. Student accounts cannot access this portal. First-time setup only accepts the owner-approved email.</p>
+            <p>Administrator permissions are verified by the server. Student accounts cannot access this portal. Account creation is managed outside this sign-in page.</p>
           </div>
         </div>
       </section>

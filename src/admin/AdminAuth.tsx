@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
 
 interface AdminAuthValue {
   user: { id: string; email?: string } | null;
@@ -109,17 +108,6 @@ export function AdminProtectedRoute() {
     return <div className="grid min-h-screen place-items-center bg-background text-muted-foreground">Checking administrator access…</div>;
   }
   if (!user) return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
-  if (!role) {
-    return (
-      <div className="grid min-h-screen place-items-center bg-background p-6">
-        <div className="max-w-md space-y-4 rounded-2xl border bg-card p-8 text-center shadow-sm">
-          <div className="mx-auto grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">!</div>
-          <h1 className="text-xl font-semibold">Administrator access required</h1>
-          <p className="text-sm text-muted-foreground">This account does not have an administrator or moderator role. Student accounts cannot open this portal.</p>
-          <Button variant="outline" onClick={() => void supabase.auth.signOut()}>Sign out</Button>
-        </div>
-      </div>
-    );
-  }
+  if (!role) return <Navigate to="/" replace />;
   return <Outlet />;
 }
