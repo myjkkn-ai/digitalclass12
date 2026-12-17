@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, BookOpenCheck, LockKeyhole, ShieldCheck } from "lucide-react";
+import { ArrowLeft, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,28 +24,28 @@ export default function AdminLogin() {
     if (busy) return;
     setBusy(true);
     setError("");
-    if (setupMode) {
-      const { data, error: setupError } = await supabase.functions.invoke("admin-bootstrap", {
-        body: { email: email.trim(), password, displayName: displayName.trim() },
-      });
-      if (setupError || data?.error) setError(data?.error ?? "Setup could not be started. Please try again later.");
-      else { setSetupComplete(true); setPassword(""); }
+    try {
+      if (setupMode) {
+        const { data, error: setupError } = await supabase.functions.invoke("admin-bootstrap", {
+          body: { email: email.trim(), password, displayName: displayName.trim() },
+        });
+        if (setupError || data?.error) setError(data?.error ?? "Setup could not be started. Please try again later.");
+        else { setSetupComplete(true); setPassword(""); }
+        return;
+      }
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (signInError) {
+        setError("We couldn’t sign you in. Check the email and password, then try again.");
+        return;
+      }
+      await refresh();
+      const target = (location.state as { from?: string } | null)?.from;
+      navigate(target?.startsWith("/admin") ? target : "/admin", { replace: true });
+    } catch {
+      setError(setupMode ? "Setup could not be started. Please try again later." : "We couldn’t sign you in. Check the email and password, then try again.");
+    } finally {
       setBusy(false);
-      return;
     }
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    if (signInError) {
-      setError("We couldn’t sign you in. Check the email and password, then try again.");
-      setBusy(false);
-      return;
-    }
-    await refresh();
-    const target = (location.state as { from?: string } | null)?.from;
-    navigate(target?.startsWith("/admin") ? target : "/admin", { replace: true });
-    setBusy(false);
   };
 
   return (
@@ -54,7 +54,6 @@ export default function AdminLogin() {
         <div className="absolute -right-32 -top-32 size-[28rem] rounded-full border border-primary-foreground/10" />
         <div className="absolute -bottom-48 -left-24 size-[32rem] rounded-full border border-primary-foreground/10" />
         <Link to="/" className="relative inline-flex items-center gap-3 font-semibold tracking-wide text-primary-foreground">
-          <span className="grid size-11 place-items-center rounded-2xl bg-primary-foreground/10"><BookOpenCheck className="size-5" /></span>
           DigiLearn <span className="font-normal opacity-70">/ Admin</span>
         </Link>
         <div className="relative max-w-xl space-y-6">
@@ -71,7 +70,6 @@ export default function AdminLogin() {
             <ArrowLeft className="size-4" /> Back to learning
           </Link>
           <div className="mb-8 space-y-3">
-            <div className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary lg:hidden"><BookOpenCheck className="size-5" /></div>
             <p className="text-sm font-medium uppercase tracking-[.18em] text-muted-foreground">Admin portal</p>
             <h2 className="text-3xl font-semibold tracking-tight">{setupMode ? "First administrator setup" : "Welcome back"}</h2>
             <p className="text-muted-foreground">{setupMode ? "Create the owner-approved account. Email confirmation is required before access is granted." : "Sign in with your authorized administrator account."}</p>

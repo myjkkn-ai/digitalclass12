@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.6";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",

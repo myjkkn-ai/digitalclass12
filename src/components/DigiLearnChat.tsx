@@ -150,6 +150,10 @@ const DigiLearnChat = () => {
   const [reportingMessageId, setReportingMessageId] = useState<string | null>(null);
   const [reportText, setReportText] = useState("");
   const [ratedMessages, setRatedMessages] = useState<Record<string, number>>({});
+  const [showStudentFeedback, setShowStudentFeedback] = useState(false);
+  const [studentFeedbackCategory, setStudentFeedbackCategory] = useState<"suggestion" | "issue">("suggestion");
+  const [studentFeedbackText, setStudentFeedbackText] = useState("");
+  const [submittingStudentFeedback, setSubmittingStudentFeedback] = useState(false);
   const isSendingRef = useRef(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceBaseRef = useRef("");
@@ -404,7 +408,7 @@ const DigiLearnChat = () => {
   const submitFeedback = async (messageId: string, rating: number, report = "") => {
     if (!activeChat) return;
     const { error } = await supabase.functions.invoke("chatbot-feedback", {
-      body: { conversationKey: activeChat.id, messageKey: messageId, rating, report },
+      body: { kind: "response", conversationKey: activeChat.id, messageKey: messageId, rating, report },
     });
     if (error) {
       toast.error("Feedback couldn’t be saved. Please try again.");
@@ -414,6 +418,23 @@ const DigiLearnChat = () => {
     setReportingMessageId(null);
     setReportText("");
     toast.success(rating <= 2 ? "Thanks. The response was reported for review." : "Thanks for rating this answer.");
+  };
+
+  const submitStudentFeedback = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const message = studentFeedbackText.trim();
+    if (!message || submittingStudentFeedback) return;
+    setSubmittingStudentFeedback(true);
+    const { error } = await supabase.functions.invoke("chatbot-feedback", {
+      body: { kind: "general", category: studentFeedbackCategory, message },
+    });
+    if (error) toast.error("Your feedback couldn’t be saved. Please try again.");
+    else {
+      setShowStudentFeedback(false);
+      setStudentFeedbackText("");
+      toast.success("Thanks for helping improve DigiLearn AI.");
+    }
+    setSubmittingStudentFeedback(false);
   };
 
   const selectSubject = (value: string) => {
@@ -538,7 +559,7 @@ const DigiLearnChat = () => {
         <section
           aria-label="DigiLearn AI chat"
           aria-modal="false"
-          className="flex h-[min(40rem,calc(100dvh-6rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border bg-card text-card-foreground shadow-xl"
+          className="relative flex h-[min(44rem,calc(100dvh-5rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-lg border bg-card text-card-foreground shadow-xl"
           role="dialog"
         >
           <header className="flex items-center gap-3 border-b bg-background px-4 py-3">
@@ -714,7 +735,7 @@ const DigiLearnChat = () => {
             className="border-t bg-background p-3"
             onSubmit={({ text }) => sendMessage(text)}
           >
-            <p className="mb-2 px-1 text-[10px] leading-4 text-muted-foreground">Conversations may be reviewed by authorized school administrators for learning quality and safety.</p>
+            <p className="mb-2 px-1 text-[10px] leading-4 text-muted-foreground">Authorized school administrators may review saved chats. Archives stay until an administrator deletes them; clearing here removes your browser copy.</p>
             <PromptInputTextarea
               id="digilearn-question"
               aria-label="Your learning question"
@@ -748,7 +769,8 @@ const DigiLearnChat = () => {
               </PromptInputSubmit>
             </PromptInputFooter>
           </PromptInput>
-          <p className="bg-background px-3 pb-2 text-center text-[11px] text-muted-foreground">For textbook-specific answers, share the relevant page.</p>
+          <div className="flex items-center justify-between gap-2 bg-background px-3 pb-2 text-[11px] text-muted-foreground"><span>For textbook-specific answers, share the relevant page.</span><Button type="button" variant="link" size="sm" className="h-auto shrink-0 p-0 text-[11px]" onClick={() => setShowStudentFeedback((value) => !value)}>{showStudentFeedback ? "Close feedback" : "Share feedback"}</Button></div>
+          {showStudentFeedback && <form onSubmit={submitStudentFeedback} className="absolute inset-x-2 bottom-9 z-10 max-h-[55%] space-y-2 overflow-y-auto rounded-xl border bg-card p-3 shadow-lg"><div className="flex items-center justify-between gap-2"><label htmlFor="student-feedback-category" className="text-xs font-medium">Feedback type</label><Button type="button" size="sm" variant="ghost" onClick={() => setShowStudentFeedback(false)}>Close</Button></div><select id="student-feedback-category" value={studentFeedbackCategory} onChange={(event) => setStudentFeedbackCategory(event.target.value as "suggestion" | "issue")} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="suggestion">Suggestion</option><option value="issue">Report a problem</option></select><label htmlFor="student-feedback-message" className="text-xs font-medium">Your message</label><textarea id="student-feedback-message" required maxLength={2000} rows={3} value={studentFeedbackText} onChange={(event) => setStudentFeedbackText(event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Tell the learning team what could be better…" /><Button size="sm" type="submit" disabled={submittingStudentFeedback || !studentFeedbackText.trim()}>{submittingStudentFeedback ? "Sending…" : "Send feedback"}</Button></form>}
         </section>
       )}
 

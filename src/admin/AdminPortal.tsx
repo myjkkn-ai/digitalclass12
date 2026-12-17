@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, Megaphone, BookOpen, BookOpenCheck, Bot, ChevronRight,
+  Activity, Megaphone, BookOpen, Bot, ChevronRight,
   FileStack, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText,
   Moon, Settings2, ShieldCheck, Sun, Users, X,
 } from "lucide-react";
@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "./AdminAuth";
 import AdminDashboard from "./AdminDashboard";
-import { AdminAnnouncements, AdminMaterials, AdminStudents, AdminSubjects } from "./ContentAdmin";
-import { AdminChatbot, AdminConversations, AdminFeedback, AdminSettings } from "./AiAdmin";
+import { AdminAnnouncements, AdminMaterials, AdminSubjects } from "./ContentAdmin";
+import { AdminChatbot, AdminConversations, AdminFeedback, AdminSettings, AdminStudents } from "./AiAdmin";
 
 const navigation = [
   { title: "Overview", path: "/admin", icon: LayoutDashboard, roles: ["admin", "moderator"] },
@@ -40,7 +40,6 @@ const pageDetails: Record<string, { title: string; eyebrow: string }> = {
 function Brand() {
   return (
     <Link to="/admin" className="flex items-center gap-3 px-3 py-2">
-      <span className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground"><BookOpenCheck className="size-5" /></span>
       <span className="min-w-0"><span className="block text-sm font-semibold tracking-wide">DigiLearn</span><span className="block text-xs text-muted-foreground">Admin workspace</span></span>
     </Link>
   );
@@ -49,7 +48,7 @@ function Brand() {
 function NavigationItems({ role, onNavigate }: { role: "admin" | "moderator"; onNavigate?: () => void }) {
   return (
     <nav className="space-y-1" aria-label="Admin navigation">
-      {navigation.filter((item) => item.roles.includes(role)).map(({ title, path, icon: Icon }) => (
+      {navigation.filter((item) => item.roles.some((allowedRole) => allowedRole === role)).map(({ title, path, icon: Icon }) => (
         <NavLink
           key={path}
           to={path}

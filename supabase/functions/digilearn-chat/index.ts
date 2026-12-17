@@ -2,7 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { GatewayError, streamResponse } from "npm:@lovable.dev/ai-gateway@0.2.1";
 import type {} from "../_shared/ai-gateway/models.d.ts";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.6";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
@@ -148,7 +148,7 @@ async function archiveConversation(
     role: message.role,
     content: message.content,
     created_at: message.createdAt ?? new Date().toISOString(),
-    is_answered: message.role === "user" && position < latestUserIndex,
+    is_answered: message.role === "user" && values.messages.slice(position + 1).some((later) => later.role === "assistant"),
   }));
   const { error: messagesError } = await service
     .from("chatbot_messages")
@@ -269,14 +269,16 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const service = createClient(cloudUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: settings, error: settingsError } = await service
       .from("chatbot_settings")
-      .select("is_enabled,system_prompt,retention_days")
+      .select("is_enabled,system_prompt,retention_days,retain_until_deleted")
       .eq("id", 1)
       .single();
     if (settingsError || !settings) throw new Error("DigiLearn AI settings could not be loaded.");
     if (!settings.is_enabled) return jsonResponse({ error: "DigiLearn AI is temporarily paused by the school administrator." }, 503, headers);
 
-    const cutoff = new Date(Date.now() - settings.retention_days * 24 * 60 * 60 * 1000).toISOString();
-    await service.from("chatbot_conversations").delete().lt("last_activity_at", cutoff);
+    if (!settings.retain_until_deleted) {
+      const cutoff = new Date(Date.now() - settings.retention_days * 24 * 60 * 60 * 1000).toISOString();
+      await service.from("chatbot_conversations").delete().lt("last_activity_at", cutoff);
+    }
     const { subjectId, text: studyContext } = await getStudyContext(service, subject);
     const archiveInput = { conversationKey, conversationTitle, assistantMessageKey, userId: authenticatedUserId, subjectId, language, subjectKey: subject, messages };
     const { conversationId, latestUserIndex } = await archiveConversation(service, archiveInput);

@@ -1,6 +1,6 @@
 import { createClient, type User } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.6";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
@@ -12,7 +12,7 @@ const allowedOrigins = new Set([
 ]);
 
 const RequestSchema = z.object({
-  action: z.enum(["stats", "list-users", "update-user", "roles-list", "set-role"]),
+  action: z.enum(["stats", "cleanup-history", "list-users", "update-user", "roles-list", "set-role"]),
   search: z.string().trim().max(200).optional(),
   status: z.enum(["all", "active", "inactive"]).optional(),
   sort: z.enum(["newest", "oldest", "name", "recent"]).optional(),
@@ -20,6 +20,7 @@ const RequestSchema = z.object({
   pageSize: z.number().int().min(1).max(100).optional(),
   userId: z.string().uuid().optional(),
   displayName: z.string().trim().max(100).optional(),
+  avatarUrl: z.string().trim().url().max(2048).nullable().optional(),
   email: z.string().trim().email().max(320).optional(),
   isActive: z.boolean().optional(),
   role: z.enum(["admin", "moderator"]).nullable().optional(),
@@ -77,7 +78,7 @@ function lastMonths(count: number) {
 }
 
 async function readAllRows<T>(
-  queryPage: (from: number, to: number) => Promise<{ data: T[] | null; error: { message: string } | null }>,
+  queryPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
   maxPages = 100,
 ): Promise<T[]> {
   const rows: T[] = [];
@@ -130,8 +131,26 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   const service = createClient(cloudUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   try {
+    if (action === "cleanup-history") {
+      const { data: settings, error } = await service.from("chatbot_settings").select("retention_days,retain_until_deleted").eq("id", 1).single();
+      if (error || !settings) throw new Error("Unable to load transcript retention settings.");
+      if (!settings.retain_until_deleted) {
+        const cutoff = new Date(Date.now() - settings.retention_days * 24 * 60 * 60 * 1000).toISOString();
+        const { error: deleteError } = await service.from("chatbot_conversations").delete().lt("last_activity_at", cutoff);
+        if (deleteError) throw new Error("Expired transcripts could not be removed.");
+      }
+      return jsonResponse({ success: true }, 200, origin);
+    }
+
     if (action === "stats") {
       const allUsers = await allAuthUsers(service);
+      const { data: retention, error: retentionError } = await service.from("chatbot_settings").select("retention_days,retain_until_deleted").eq("id", 1).single();
+      if (retentionError || !retention) throw new Error("Unable to load transcript retention settings.");
+      if (!retention.retain_until_deleted) {
+        const transcriptCutoff = new Date(Date.now() - retention.retention_days * 24 * 60 * 60 * 1000).toISOString();
+        const { error: cleanupError } = await service.from("chatbot_conversations").delete().lt("last_activity_at", transcriptCutoff);
+        if (cleanupError) throw new Error("Expired transcripts could not be removed.");
+      }
       const { data: assignedRoles, error: roleError } = await service.from("user_roles").select("user_id,role");
       if (roleError) throw roleError;
       const privilegedIds = new Set((assignedRoles ?? []).map((row) => row.user_id));
@@ -145,8 +164,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
       const start = new Date();
       start.setUTCMonth(start.getUTCMonth() - 12);
-      const activities = await readAllRows<{ profile_id: string; activity_type: string; subject_id: string | null; occurred_at: string }>((from, to) =>
-        service.from("student_activity_events").select("profile_id,activity_type,subject_id,occurred_at").gte("occurred_at", start.toISOString()).order("occurred_at", { ascending: true }).range(from, to));
+      const activities = await readAllRows<{ profile_id: string; occurred_at: string }>((from, to) =>
+        service.from("student_activity_events").select("profile_id,occurred_at").gte("occurred_at", start.toISOString()).order("occurred_at", { ascending: true }).range(from, to));
       const usage = await readAllRows<{ conversation_key: string; subject_key: string; occurred_at: string }>((from, to) =>
         service.from("chatbot_usage_events").select("conversation_key,subject_key,occurred_at").gte("occurred_at", start.toISOString()).order("occurred_at", { ascending: true }).range(from, to));
 
@@ -160,7 +179,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const monthActive = new Map(registrations.map((item) => [item.key, new Set<string>()]));
       const activeCutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
       const activeRecently = new Set<string>();
-      const subjectCounts = new Map<string, Set<string>>();
       for (const event of activities) {
         const at = new Date(event.occurred_at);
         const day = dayActive.get(dayKey(at));
@@ -168,11 +186,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
         const month = monthActive.get(monthKey(at));
         month?.add(event.profile_id);
         if (at.getTime() >= activeCutoff) activeRecently.add(event.profile_id);
-        if (event.subject_id) {
-          const set = subjectCounts.get(event.subject_id) ?? new Set<string>();
-          set.add(event.profile_id);
-          subjectCounts.set(event.subject_id, set);
-        }
       }
       const usageByDay = new Map(dayStarts.map((item) => [item.key, 0]));
       const chatSubjectCounts = new Map<string, number>();
@@ -181,25 +194,16 @@ Deno.serve(async (request: Request): Promise<Response> => {
         if (usageByDay.has(key)) usageByDay.set(key, (usageByDay.get(key) ?? 0) + 1);
         chatSubjectCounts.set(event.subject_key, (chatSubjectCounts.get(event.subject_key) ?? 0) + 1);
       }
-      const [subjectRows, subjectCount, materialCount, conversationCount, questionCount] = await Promise.all([
-        service.from("subjects").select("id,name"),
+      const [subjectCount, materialCount, conversationCount, questionCount] = await Promise.all([
         service.from("subjects").select("id", { count: "exact", head: true }),
         service.from("study_materials").select("id", { count: "exact", head: true }),
         service.from("chatbot_conversations").select("id", { count: "exact", head: true }),
         service.from("chatbot_messages").select("id", { count: "exact", head: true }).eq("role", "user"),
       ]);
-      for (const [name, result] of [["subjects", subjectRows], ["subject count", subjectCount], ["material count", materialCount], ["conversation count", conversationCount], ["question count", questionCount]] as const) {
+      for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["conversation count", conversationCount], ["question count", questionCount]] as const) {
         if (result.error) throw new Error(`Unable to read ${name}.`);
       }
-      const labels = new Map((subjectRows.data ?? []).map((row) => [row.id, row.name]));
-      const subjectActivity = new Map<string, Set<string>>();
-      for (const [id, users] of subjectCounts) subjectActivity.set(labels.get(id) ?? "Other subject", users);
-      const subjectChart = [
-        ...Array.from(subjectActivity.entries()).map(([label, users]) => ({ label, value: users.size })),
-        ...Array.from(chatSubjectCounts.entries()).map(([label, value]) => ({ label: label.replace(/-/g, " "), value })),
-      ];
-      const uniqueSubjectActivity = new Map<string, number>();
-      for (const item of subjectChart) uniqueSubjectActivity.set(item.label, (uniqueSubjectActivity.get(item.label) ?? 0) + item.value);
+      const subjectActivity = Array.from(chatSubjectCounts.entries()).map(([label, value]) => ({ label: label.replace(/-/g, " "), value }));
       const activeUsers = students.filter((user) => {
         const lastSignIn = user.last_sign_in_at ? new Date(user.last_sign_in_at).getTime() : 0;
         return lastSignIn >= activeCutoff || activeRecently.has(user.id);
@@ -215,7 +219,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         registrationsByMonth: registrations.map((item) => ({ label: item.label, value: registrationCounts.get(item.key) ?? 0 })),
         activeByDay: dayStarts.map((item) => ({ label: item.label, value: dayActive.get(item.key)?.size ?? 0 })),
         activeByMonth: registrations.map((item) => ({ label: item.label, value: monthActive.get(item.key)?.size ?? 0 })),
-        subjectActivity: Array.from(uniqueSubjectActivity.entries()).map(([label, value]) => ({ label, value })),
+        subjectActivity,
         chatbotUsageByDay: dayStarts.map((item) => ({ label: item.label, value: usageByDay.get(item.key) ?? 0 })),
       }, 200, origin);
     }
@@ -223,14 +227,21 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (action === "list-users") {
       const allUsers = await allAuthUsers(service);
       const userIds = allUsers.map((user) => user.id);
-      const [roleResult, profileResult] = userIds.length ? await Promise.all([
-        service.from("user_roles").select("user_id,role").in("user_id", userIds),
-        service.from("profiles").select("id,display_name,avatar_url").in("id", userIds),
-      ]) : [{ data: [], error: null }, { data: [], error: null }];
-      if (roleResult.error || profileResult.error) throw new Error("Student details could not be loaded.");
+      const roleRows: Array<{ user_id: string; role: string }> = [];
+      const profileRows: Array<{ id: string; display_name: string; avatar_url: string | null }> = [];
+      for (let offset = 0; offset < userIds.length; offset += 400) {
+        const batch = userIds.slice(offset, offset + 400);
+        const [roleResult, profileResult] = await Promise.all([
+          service.from("user_roles").select("user_id,role").in("user_id", batch),
+          service.from("profiles").select("id,display_name,avatar_url").in("id", batch),
+        ]);
+        if (roleResult.error || profileResult.error) throw new Error("Student details could not be loaded.");
+        roleRows.push(...(roleResult.data ?? []));
+        profileRows.push(...(profileResult.data ?? []));
+      }
       const rolesByUser = new Map<string, string[]>();
-      for (const row of roleResult.data ?? []) rolesByUser.set(row.user_id, [...(rolesByUser.get(row.user_id) ?? []), row.role]);
-      const profilesByUser = new Map((profileResult.data ?? []).map((profile) => [profile.id, profile]));
+      for (const row of roleRows) rolesByUser.set(row.user_id, [...(rolesByUser.get(row.user_id) ?? []), row.role]);
+      const profilesByUser = new Map(profileRows.map((profile) => [profile.id, profile]));
       let students = allUsers.map((user) => {
         const profile = profilesByUser.get(user.id);
         return {
@@ -260,12 +271,17 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     if (action === "update-user") {
-      const { userId, displayName, email, isActive } = parsed.data;
+      const { userId, displayName, avatarUrl, email, isActive } = parsed.data;
       if (!userId) return jsonResponse({ error: "Choose a student account first." }, 400, origin);
       const target = await service.auth.admin.getUserById(userId);
       if (target.error || !target.data.user) return jsonResponse({ error: "That account could not be found." }, 404, origin);
-      if (displayName !== undefined) {
-        const { error } = await service.from("profiles").upsert({ id: userId, display_name: displayName, updated_at: new Date().toISOString() });
+      if (displayName !== undefined || avatarUrl !== undefined) {
+        const { error } = await service.from("profiles").upsert({
+          id: userId,
+          ...(displayName !== undefined ? { display_name: displayName } : {}),
+          ...(avatarUrl !== undefined ? { avatar_url: avatarUrl } : {}),
+          updated_at: new Date().toISOString(),
+        });
         if (error) throw new Error("Student profile could not be saved.");
       }
       if (email !== undefined && email.toLowerCase() !== target.data.user.email?.toLowerCase()) {

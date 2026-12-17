@@ -235,6 +235,7 @@ export type Database = {
         Row: {
           id: number
           is_enabled: boolean
+          retain_until_deleted: boolean
           retention_days: number
           system_prompt: string
           updated_at: string
@@ -244,6 +245,7 @@ export type Database = {
         Insert: {
           id?: number
           is_enabled?: boolean
+          retain_until_deleted?: boolean
           retention_days?: number
           system_prompt?: string
           updated_at?: string
@@ -252,6 +254,7 @@ export type Database = {
         Update: {
           id?: number
           is_enabled?: boolean
+          retain_until_deleted?: boolean
           retention_days?: number
           system_prompt?: string
           updated_at?: string

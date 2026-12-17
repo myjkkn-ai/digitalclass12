@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { z } from "npm:zod@3.24.2";
+import { z } from "npm:zod@4.6.6";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
@@ -11,12 +11,20 @@ const allowedOrigins = new Set([
   "http://127.0.0.1:8080",
 ]);
 
-const BodySchema = z.object({
-  conversationKey: z.string().min(1).max(128).regex(/^[A-Za-z0-9._-]+$/),
-  messageKey: z.string().min(1).max(128).regex(/^[A-Za-z0-9._-]+$/),
-  rating: z.number().int().min(1).max(5),
-  report: z.string().trim().max(2000).default(""),
-});
+const BodySchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("response"),
+    conversationKey: z.string().min(1).max(128).regex(/^[A-Za-z0-9._-]+$/),
+    messageKey: z.string().min(1).max(128).regex(/^[A-Za-z0-9._-]+$/),
+    rating: z.number().int().min(1).max(5),
+    report: z.string().trim().max(2000).default(""),
+  }).strict(),
+  z.object({
+    kind: z.literal("general"),
+    category: z.enum(["suggestion", "issue"]),
+    message: z.string().trim().min(1).max(2000),
+  }).strict(),
+]);
 
 function response(body: Record<string, unknown>, status: number, origin: string | null) {
   return new Response(JSON.stringify(body), {
@@ -64,6 +72,17 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   const service = createClient(cloudUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   try {
+    if (parsed.data.kind === "general") {
+      const { error } = await service.from("feedback").insert({
+        user_id: userId,
+        category: parsed.data.category,
+        message: parsed.data.message,
+        status: "open",
+      });
+      if (error) throw error;
+      return response({ success: true }, 200, origin);
+    }
+
     const { data: conversation, error: conversationError } = await service
       .from("chatbot_conversations")
       .select("id")
