@@ -71,6 +71,27 @@
       "when": 1797504820567,
       "tag": "0009_remove_public_learning_file_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797514599978,
+      "tag": "0010_add_student_profile_age",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797514666941,
+      "tag": "0011_support_google_student_profile_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797514714508,
+      "tag": "0012_validate_student_profile_age",
+      "breakpoints": true
     }
   ]
 }

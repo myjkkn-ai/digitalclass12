@@ -218,7 +218,7 @@ export default function AdminLogin() {
           </form>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <Button type="button" variant="link" className="h-auto px-0 text-sm" onClick={() => { if (forgotMode || setupMode) { setForgotMode(false); setSetupMode(false); } else { setForgotMode(true); } setConfirmationPending(false); setError(""); setNotice(""); }}>{forgotMode || setupMode ? "Back to sign in" : "Forgot Password?"}</Button>
-            {!forgotMode && !setupMode && <Link to="/student" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Student Learning Access</Link>}
+            {!forgotMode && !setupMode && <Link to="/student/register" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Student Register</Link>}
           </div>
           {confirmationPending && !setupMode && <Button type="button" variant="outline" className="mt-3 w-full" disabled={busy} onClick={resendVerification}>{busy ? "Requesting email…" : "Resend Verification Email"}</Button>}
           {!forgotMode && !setupMode && firstAdminSetupQuery.data === true && <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => { setSetupMode(true); setError(""); setNotice(""); }}>Set Up First Administrator</Button>}

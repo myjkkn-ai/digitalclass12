@@ -47,6 +47,7 @@ export interface AdminStudent {
   email: string;
   displayName: string;
   avatarUrl: string | null;
+  age: number | null;
   createdAt: string;
   lastSignInAt: string | null;
   isActive: boolean;

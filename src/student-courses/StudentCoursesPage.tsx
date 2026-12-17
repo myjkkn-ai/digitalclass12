@@ -195,13 +195,14 @@ export default function StudentCoursesPage() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-24 sm:px-6 sm:py-10">
         <div><p className="text-sm text-muted-foreground">Published learning resources from your school</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Courses &amp; Lessons</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Browse published courses and open lesson notes or videos. Sign in with your school account so lesson views appear in activity reports.</p></div>
         {sessionLoading ? <div className="h-48 animate-pulse rounded-2xl border bg-muted/40" /> : !user ? (
-          <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in with your school account</CardTitle><CardDescription>Student access uses school-issued accounts only. Self-registration isn’t available in this app.</CardDescription></CardHeader><CardContent>
+          <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in to your student account</CardTitle><CardDescription>Sign in to browse your school’s published courses and lessons.</CardDescription></CardHeader><CardContent>
             <form onSubmit={signIn} className="space-y-4">
               <div className="space-y-2"><Label htmlFor="courses-student-email">School email</Label><Input id="courses-student-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="student@school.edu" /></div>
               <div className="space-y-2"><Label htmlFor="courses-student-password">Password</Label><Input id="courses-student-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
               {signInError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signInError}</p>}
               <Button type="submit" disabled={signingIn} className="w-full">{signingIn ? "Signing in…" : "Sign in"}</Button>
             </form>
+            <p className="mt-4 text-center text-sm text-muted-foreground">New to DigiLearn? <NavLink to="/student/register" className="font-medium text-primary underline-offset-4 hover:underline">Create a student account</NavLink></p>
           </CardContent></Card>
         ) : (
           <div className="space-y-6">

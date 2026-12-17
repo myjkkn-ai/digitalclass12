@@ -394,6 +394,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          age: number | null
           avatar_url: string | null
           created_at: string
           display_name: string
@@ -403,6 +404,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          age?: number | null
           avatar_url?: string | null
           created_at?: string
           display_name?: string
@@ -411,6 +413,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          age?: number | null
           avatar_url?: string | null
           created_at?: string
           display_name?: string

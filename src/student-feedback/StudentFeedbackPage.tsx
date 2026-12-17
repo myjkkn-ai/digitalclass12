@@ -184,13 +184,14 @@ export default function StudentFeedbackPage() {
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
         <div><p className="text-sm text-muted-foreground">Your voice helps improve learning</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">{section === "submit" ? "Share feedback" : section === "mine" ? "My feedback" : "Replies from the school"}</h1></div>
         {sessionLoading ? <div className="h-48 animate-pulse rounded-2xl border bg-muted/40" /> : !user ? (
-          <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in with your school account</CardTitle><CardDescription>Student access uses school-issued accounts only. Self-registration isn’t available in this app.</CardDescription></CardHeader><CardContent>
+          <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in to your student account</CardTitle><CardDescription>Sign in to submit feedback and view your own submissions and school replies.</CardDescription></CardHeader><CardContent>
             <form onSubmit={signIn} className="space-y-4">
               <div className="space-y-2"><Label htmlFor="student-email">School email</Label><Input id="student-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="student@school.edu" /></div>
               <div className="space-y-2"><Label htmlFor="student-password">Password</Label><Input id="student-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
               {signInError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signInError}</p>}
               <Button type="submit" disabled={signingIn} className="w-full">{signingIn ? "Signing in…" : "Sign in"}</Button>
             </form>
+            <p className="mt-4 text-center text-sm text-muted-foreground">New to DigiLearn? <Link to="/student/register" className="font-medium text-primary underline-offset-4 hover:underline">Create a student account</Link></p>
           </CardContent></Card>
         ) : section === "submit" ? (
           <Card className="border-border/70 shadow-none"><CardHeader><CardTitle>Tell us how we can improve</CardTitle><CardDescription>Your submission is private to you and the school administrators reviewing feedback.</CardDescription></CardHeader><CardContent>

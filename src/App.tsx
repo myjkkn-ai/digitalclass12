@@ -11,6 +11,7 @@ import StudentFeedbackPage from "@/student-feedback/StudentFeedbackPage";
 import StudentCoursesPage from "@/student-courses/StudentCoursesPage";
 import ResetPassword from "@/pages/ResetPassword";
 import AdminSetupComplete from "@/admin/AdminSetupComplete";
+import StudentRegistrationPage from "@/student-registration/StudentRegistrationPage";
 
 const queryClient = new QueryClient();
 
@@ -23,6 +24,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Navigate to="/admin/login" replace />} />
             <Route path="/student" element={<Index />} />
+            <Route path="/student/register" element={<StudentRegistrationPage />} />
             <Route path="/index" element={<Navigate to="/admin/login" replace />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />

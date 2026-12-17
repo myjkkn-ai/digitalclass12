@@ -293,12 +293,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const allUsers = await allAuthUsers(service);
       const userIds = allUsers.map((user) => user.id);
       const roleRows: Array<{ user_id: string; role: string }> = [];
-      const profileRows: Array<{ id: string; display_name: string; avatar_url: string | null }> = [];
+      const profileRows: Array<{ id: string; display_name: string; avatar_url: string | null; age: number | null }> = [];
       for (let offset = 0; offset < userIds.length; offset += 400) {
         const batch = userIds.slice(offset, offset + 400);
         const [roleResult, profileResult] = await Promise.all([
           service.from("user_roles").select("user_id,role").in("user_id", batch),
-          service.from("profiles").select("id,display_name,avatar_url").in("id", batch),
+          service.from("profiles").select("id,display_name,avatar_url,age").in("id", batch),
         ]);
         if (roleResult.error || profileResult.error) throw new Error("Student details could not be loaded.");
         roleRows.push(...(roleResult.data ?? []));
@@ -314,6 +314,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
           email: user.email ?? "",
           displayName: profile?.display_name ?? "",
           avatarUrl: profile?.avatar_url ?? null,
+          age: profile?.age ?? null,
           createdAt: user.created_at,
           lastSignInAt: user.last_sign_in_at ?? null,
           isActive: userIsActive(user),
