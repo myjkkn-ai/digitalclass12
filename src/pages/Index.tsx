@@ -83,7 +83,10 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-6xl mx-auto space-y-8">
-        <div className="flex justify-end"><Link to="/feedback" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Student Feedback</Link></div>
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/admin/login" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Administrator sign in</Link>
+          <Link to="/feedback" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Student Feedback</Link>
+        </div>
         <h1 className="text-4xl font-bold text-center mb-8">Career Guidance Platform</h1>
         <PublicAnnouncements />
         
@@ -125,9 +128,6 @@ const Index = () => {
             )}
           </TabsContent>
         </Tabs>
-        <footer className="border-t pt-5 text-center text-xs text-muted-foreground">
-          <Link to="/admin/login" className="transition-colors hover:text-foreground">Administrator sign in</Link>
-        </footer>
       </div>
     </div>
   );
