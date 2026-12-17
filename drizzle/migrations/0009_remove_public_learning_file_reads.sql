@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Public can read published learning resources" ON storage.objects;

@@ -64,6 +64,13 @@
       "when": 1797501167300,
       "tag": "0008_student_feedback_field_access",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797504820567,
+      "tag": "0009_remove_public_learning_file_reads",
+      "breakpoints": true
     }
   ]
 }
