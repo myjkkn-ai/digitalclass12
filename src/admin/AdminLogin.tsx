@@ -40,7 +40,7 @@ export default function AdminLogin() {
       }
       await refresh();
       const target = (location.state as { from?: string } | null)?.from;
-      navigate(target?.startsWith("/admin") ? target : "/admin", { replace: true });
+      navigate(target?.startsWith("/admin") ? target : "/admin/dashboard", { replace: true });
     } catch {
       setError(setupMode ? "Setup could not be started. Please try again later." : "We couldn’t sign you in. Check the email and password, then try again.");
     } finally {

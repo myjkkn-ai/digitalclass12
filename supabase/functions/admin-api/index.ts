@@ -12,7 +12,7 @@ const allowedOrigins = new Set([
 ]);
 
 const RequestSchema = z.object({
-  action: z.enum(["stats", "cleanup-history", "list-users", "update-user", "roles-list", "set-role"]),
+  action: z.enum(["stats", "cleanup-history", "list-users", "update-user", "roles-list", "set-role", "student-feedback-metrics"]),
   search: z.string().trim().max(200).optional(),
   status: z.enum(["all", "active", "inactive"]).optional(),
   sort: z.enum(["newest", "oldest", "name", "recent"]).optional(),
@@ -126,11 +126,17 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (!callerRole) return jsonResponse({ error: "Administrator or moderator access is required." }, 403, origin);
 
   const { action } = parsed.data;
-  const adminOnlyActions = new Set(["list-users", "update-user", "roles-list", "set-role"]);
+  const adminOnlyActions = new Set(["stats", "list-users", "update-user", "roles-list", "set-role", "student-feedback-metrics"]);
   if (callerRole !== "admin" && adminOnlyActions.has(action)) return jsonResponse({ error: "Administrator access is required for this action." }, 403, origin);
 
   const service = createClient(cloudUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
   try {
+    if (action === "student-feedback-metrics") {
+      const { data, error } = await service.rpc("student_feedback_admin_metrics");
+      if (error || !data) throw new Error("Student feedback evidence could not be loaded.");
+      return jsonResponse(data as Record<string, unknown>, 200, origin);
+    }
+
     if (action === "cleanup-history") {
       const { data: settings, error } = await service.from("chatbot_settings").select("retention_days,retain_until_deleted").eq("id", 1).single();
       if (error || !settings) throw new Error("Unable to load transcript retention settings.");
@@ -154,7 +160,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const { data: assignedRoles, error: roleError } = await service.from("user_roles").select("user_id,role");
       if (roleError) throw roleError;
       const privilegedIds = new Set((assignedRoles ?? []).map((row) => row.user_id));
-      const students = allUsers.filter((user) => !privilegedIds.has(user.id));
+      const students = allUsers.filter((user) => Boolean(user.email_confirmed_at) && !privilegedIds.has(user.id));
       const registrations = lastMonths(12);
       const registrationCounts = new Map(registrations.map((item) => [item.key, 0]));
       for (const user of students) {

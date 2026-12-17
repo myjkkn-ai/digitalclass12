@@ -12,21 +12,28 @@ import { useAdminAuth } from "./AdminAuth";
 import AdminDashboard from "./AdminDashboard";
 import { AdminAnnouncements, AdminMaterials, AdminSubjects } from "./ContentAdmin";
 import { AdminChatbot, AdminConversations, AdminFeedback, AdminSettings, AdminStudents } from "./AiAdmin";
+import { AdminFeedbackEvidence, AdminStudentFeedback, AdminStudentReplies } from "./StudentFeedbackAdmin";
 
 const navigation = [
-  { title: "Overview", path: "/admin", icon: LayoutDashboard, roles: ["admin", "moderator"] },
+  { title: "Admin dashboard", path: "/admin/dashboard", icon: LayoutDashboard, roles: ["admin"] },
+  { title: "Manage feedback", path: "/admin/student-feedback", icon: MessageSquareText, roles: ["admin"] },
+  { title: "Admin replies", path: "/admin/replies", icon: MessageSquareText, roles: ["admin"] },
+  { title: "Evidence", path: "/admin/evidence", icon: Activity, roles: ["admin"] },
   { title: "Students", path: "/admin/students", icon: Users, roles: ["admin"] },
   { title: "Subjects", path: "/admin/subjects", icon: BookOpen, roles: ["admin"] },
   { title: "Study materials", path: "/admin/materials", icon: FileStack, roles: ["admin"] },
   { title: "DigiLearn AI", path: "/admin/ai", icon: Bot, roles: ["admin"] },
   { title: "Conversations", path: "/admin/conversations", icon: MessageSquareText, roles: ["admin", "moderator"] },
-  { title: "Feedback", path: "/admin/feedback", icon: Activity, roles: ["admin", "moderator"] },
+  { title: "AI feedback & reports", path: "/admin/feedback", icon: Activity, roles: ["admin", "moderator"] },
   { title: "Announcements", path: "/admin/announcements", icon: Megaphone, roles: ["admin"] },
-  { title: "Settings", path: "/admin/settings", icon: Settings2, roles: ["admin"] },
+  { title: "Admin profile", path: "/admin/settings", icon: Settings2, roles: ["admin"] },
 ] as const;
 
 const pageDetails: Record<string, { title: string; eyebrow: string }> = {
-  dashboard: { title: "Dashboard overview", eyebrow: "Platform health" },
+  dashboard: { title: "Admin dashboard", eyebrow: "Platform overview" },
+  "student-feedback": { title: "Manage student feedback", eyebrow: "Student voice" },
+  replies: { title: "Admin replies", eyebrow: "Student voice" },
+  evidence: { title: "Feedback evidence", eyebrow: "Feedback analytics" },
   students: { title: "Student management", eyebrow: "People" },
   subjects: { title: "Subject management", eyebrow: "Learning library" },
   materials: { title: "Study materials", eyebrow: "Learning library" },
@@ -39,7 +46,7 @@ const pageDetails: Record<string, { title: string; eyebrow: string }> = {
 
 function Brand() {
   return (
-    <Link to="/admin" className="flex items-center gap-3 px-3 py-2">
+    <Link to="/admin/dashboard" className="flex items-center gap-3 px-3 py-2">
       <span className="min-w-0"><span className="block text-sm font-semibold tracking-wide">DigiLearn</span><span className="block text-xs text-muted-foreground">Admin workspace</span></span>
     </Link>
   );
@@ -52,7 +59,7 @@ function NavigationItems({ role, onNavigate }: { role: "admin" | "moderator"; on
         <NavLink
           key={path}
           to={path}
-          end={path === "/admin"}
+          end={path === "/admin/dashboard"}
           onClick={onNavigate}
           className={({ isActive }) => cn(
             "group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors",
@@ -83,7 +90,8 @@ export default function AdminPortal() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(() => window.localStorage.getItem("digilearn-admin-theme") === "dark");
-  const slug = location.pathname.replace(/^\/admin\/?/, "").split("/")[0] || "dashboard";
+  const rawSlug = location.pathname.replace(/^\/admin\/?/, "").split("/")[0];
+  const slug = rawSlug || "dashboard";
   const details = pageDetails[slug];
 
   useEffect(() => {
@@ -94,8 +102,10 @@ export default function AdminPortal() {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  if (!details || !role || (role === "moderator" && !["dashboard", "conversations", "feedback"].includes(slug))) {
-    return <Navigate to="/admin" replace />;
+  if (!rawSlug) return <Navigate to={role === "moderator" ? "/admin/conversations" : "/admin/dashboard"} replace />;
+  if (!details || !role) return <Navigate to="/admin/dashboard" replace />;
+  if (role === "moderator" && !["conversations", "feedback"].includes(slug)) {
+    return <Navigate to="/admin/conversations" replace />;
   }
 
   const signOut = async () => {
@@ -106,6 +116,9 @@ export default function AdminPortal() {
   const page = (() => {
     switch (slug) {
       case "dashboard": return <AdminDashboard />;
+      case "student-feedback": return <AdminStudentFeedback />;
+      case "replies": return <AdminStudentReplies />;
+      case "evidence": return <AdminFeedbackEvidence />;
       case "students": return <AdminStudents />;
       case "subjects": return <AdminSubjects />;
       case "materials": return <AdminMaterials />;
@@ -147,7 +160,7 @@ export default function AdminPortal() {
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <Button size="icon" variant="ghost" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setDark((value) => !value)}>{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</Button>
                 <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground md:block">{user?.email}</span>
-                <Button size="sm" variant="outline" onClick={signOut}><LogOut className="mr-2 size-4" /><span className="hidden sm:inline">Sign out</span></Button>
+                <Button size="sm" variant="outline" onClick={signOut}><LogOut className="mr-2 size-4" /><span className="hidden sm:inline">Logout</span></Button>
               </div>
             </div>
           </header>

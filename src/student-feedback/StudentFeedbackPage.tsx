@@ -1,0 +1,214 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { LogOut, MessageSquareText, Send, Star } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { cn } from "@/lib/utils";
+
+type StudentFeedbackRow = Tables<"student_feedback">;
+type StudentUser = { id: string; email: string | null };
+const PAGE_SIZE = 10;
+
+function statusLabel(status: StudentFeedbackRow["status"]) {
+  if (status === "reviewed") return "Reviewed";
+  if (status === "resolved") return "Resolved";
+  return "Pending";
+}
+
+function StudentFeedbackCard({ row }: { row: StudentFeedbackRow }) {
+  return (
+    <article className="rounded-xl border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-sm font-medium"><Star className="size-4 fill-amber-400 text-amber-500" />{row.rating}/5</span>
+            <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", row.status === "resolved" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{statusLabel(row.status)}</span>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">{row.student_class} · {new Date(row.created_at).toLocaleString()}</p>
+        </div>
+      </div>
+      <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6">{row.message}</p>
+      {row.admin_reply && <div className="mt-4 rounded-xl border border-primary/15 bg-primary/[.035] p-4"><p className="text-xs font-semibold uppercase tracking-wide text-primary">Reply from the school</p><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{row.admin_reply}</p></div>}
+    </article>
+  );
+}
+
+export default function StudentFeedbackPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState<StudentUser | null>(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [signInError, setSignInError] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
+  const [studentName, setStudentName] = useState("");
+  const [studentClass, setStudentClass] = useState("");
+  const [rating, setRating] = useState(5);
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const section = location.pathname.endsWith("/mine") ? "mine" : location.pathname.endsWith("/replies") ? "replies" : "submit";
+  const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
+
+  useEffect(() => {
+    let active = true;
+    const syncUser = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (!active) return;
+      setUser(!error && data.user ? { id: data.user.id, email: data.user.email ?? null } : null);
+      setSessionLoading(false);
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setUser(null);
+        setSessionLoading(false);
+      } else {
+        queueMicrotask(() => { if (active) void syncUser(); });
+      }
+    });
+    void syncUser();
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  const { data: profileName } = useQuery({
+    queryKey: ["student-feedback-profile", user?.id],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles").select("display_name").eq("id", user!.id).maybeSingle();
+      if (error) throw error;
+      return data?.display_name ?? "";
+    },
+  });
+  useEffect(() => { if (profileName && !studentName) setStudentName(profileName); }, [profileName, studentName]);
+
+  const feedbackQuery = useQuery({
+    queryKey: ["student-feedback-list", user?.id, section, page],
+    enabled: !!user?.id && section !== "submit",
+    queryFn: async () => {
+      let query = supabase.from("student_feedback").select("*", { count: "exact" }).order("created_at", { ascending: false });
+      if (section === "replies") query = query.not("admin_reply", "eq", "");
+      const from = (page - 1) * PAGE_SIZE;
+      const { data, error, count } = await query.range(from, from + PAGE_SIZE - 1);
+      if (error) throw error;
+      return { rows: data ?? [], total: count ?? 0 };
+    },
+  });
+
+  const signIn = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (signingIn) return;
+    setSigningIn(true);
+    setSignInError("");
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw error;
+      setPassword("");
+      toast.success("You’re signed in to student feedback.");
+    } catch {
+      setSignInError("We couldn’t sign you in. Check your school email and password, or contact your school administrator.");
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) toast.error("You could not be signed out. Please try again.");
+    else {
+      setStudentName("");
+      setStudentClass("");
+      setMessage("");
+      toast.success("Signed out.");
+    }
+  };
+
+  const submitFeedback = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitting || !user) return;
+    if (!studentName.trim() || !studentClass.trim() || !message.trim()) {
+      toast.error("Complete your name, class, and feedback message.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { data: identity, error: identityError } = await supabase.auth.getUser();
+      if (identityError || !identity.user) throw new Error("Your session has expired. Sign in again to submit feedback.");
+      const { error } = await supabase.from("student_feedback").insert({
+        student_id: identity.user.id,
+        student_name: studentName.trim(),
+        student_class: studentClass.trim(),
+        rating,
+        message: message.trim(),
+      });
+      if (error) throw error;
+      setMessage("");
+      setRating(5);
+      await queryClient.invalidateQueries({ queryKey: ["student-feedback-list", user.id] });
+      toast.success("Your feedback was submitted.");
+      navigate("/feedback/mine");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Your feedback could not be submitted. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil((feedbackQuery.data?.total ?? 0) / PAGE_SIZE));
+  const navClass = ({ isActive }: { isActive: boolean }) => cn("inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium transition-colors", isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground");
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b bg-card/80">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><MessageSquareText className="size-5" /></span><div><p className="font-semibold">Digital Class 12</p><p className="text-xs text-muted-foreground">Student feedback</p></div></div>
+          <div className="flex items-center gap-2">{user && <><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></>}</div>
+        </div>
+        <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6">
+          <NavLink to="/" end className={navClass}>Student Dashboard</NavLink>
+          <NavLink to="/feedback" end className={navClass}>Feedback</NavLink>
+          <NavLink to="/feedback/mine" className={navClass}>My Feedback</NavLink>
+          <NavLink to="/feedback/replies" className={navClass}>Admin Replies</NavLink>
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
+        <div><p className="text-sm text-muted-foreground">Your voice helps improve learning</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">{section === "submit" ? "Share feedback" : section === "mine" ? "My feedback" : "Replies from the school"}</h1></div>
+        {sessionLoading ? <div className="h-48 animate-pulse rounded-2xl border bg-muted/40" /> : !user ? (
+          <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in with your school account</CardTitle><CardDescription>Student access uses school-issued accounts only. Self-registration isn’t available in this app.</CardDescription></CardHeader><CardContent>
+            <form onSubmit={signIn} className="space-y-4">
+              <div className="space-y-2"><Label htmlFor="student-email">School email</Label><Input id="student-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="student@school.edu" /></div>
+              <div className="space-y-2"><Label htmlFor="student-password">Password</Label><Input id="student-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
+              {signInError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signInError}</p>}
+              <Button type="submit" disabled={signingIn} className="w-full">{signingIn ? "Signing in…" : "Sign in"}</Button>
+            </form>
+          </CardContent></Card>
+        ) : section === "submit" ? (
+          <Card className="border-border/70 shadow-none"><CardHeader><CardTitle>Tell us how we can improve</CardTitle><CardDescription>Your submission is private to you and the school administrators reviewing feedback.</CardDescription></CardHeader><CardContent>
+            <form onSubmit={submitFeedback} className="grid gap-5 md:grid-cols-2">
+              <div className="space-y-2"><Label htmlFor="student-name">Your name</Label><Input id="student-name" required maxLength={100} value={studentName} onChange={(event) => setStudentName(event.target.value)} placeholder="Full name" /></div>
+              <div className="space-y-2"><Label htmlFor="student-class">Class / section</Label><Input id="student-class" required maxLength={40} value={studentClass} onChange={(event) => setStudentClass(event.target.value)} placeholder="Class 12 · Section A" /></div>
+              <fieldset className="space-y-2 md:col-span-2"><legend className="text-sm font-medium">Your rating</legend><div className="flex items-center gap-2" role="radiogroup" aria-label="Rating from 1 to 5 stars">{[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" role="radio" aria-checked={rating === value} aria-label={`Rate ${value} star${value === 1 ? "" : "s"}`} onClick={() => setRating(value)} className="rounded-md p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Star className={cn("size-7", rating >= value ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} /></button>)}</div></fieldset>
+              <div className="space-y-2 md:col-span-2"><Label htmlFor="student-feedback-message">Feedback message</Label><Textarea id="student-feedback-message" required rows={6} maxLength={5000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Share what is working well or what could be better…" /><p className="text-right text-xs text-muted-foreground">{message.length}/5,000</p></div>
+              <div className="md:col-span-2"><Button type="submit" disabled={submitting}>{submitting ? "Submitting…" : <><Send className="mr-2 size-4" />Submit feedback</>}</Button></div>
+            </form>
+          </CardContent></Card>
+        ) : (
+          <Card className="border-border/70 shadow-none"><CardHeader><CardTitle>{section === "replies" ? "Admin replies" : "Your submissions"}</CardTitle><CardDescription>{section === "replies" ? "Replies to your feedback appear here." : "Only you can see your feedback and its review status."}</CardDescription></CardHeader><CardContent className="space-y-4">
+            {feedbackQuery.isLoading ? <div className="h-36 animate-pulse rounded-xl bg-muted/50" /> : feedbackQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Your feedback could not be loaded. Please try again.</p> : !feedbackQuery.data?.rows.length ? <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">{section === "replies" ? "There are no administrator replies yet." : "You haven’t submitted feedback yet."}<div className="mt-4"><Button asChild variant="outline"><Link to="/feedback">Share feedback</Link></Button></div></div> : <div className="space-y-3">{feedbackQuery.data.rows.map((row) => <StudentFeedbackCard key={row.id} row={row} />)}</div>}
+            {feedbackQuery.data && totalPages > 1 && <div className="flex items-center justify-between border-t pt-4"><p className="text-xs text-muted-foreground">Page {page} of {totalPages}</p><div className="flex gap-2"><Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setSearchParams({ page: String(page - 1) })}>Previous</Button><Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setSearchParams({ page: String(page + 1) })}>Next</Button></div></div>}
+          </CardContent></Card>
+        )}
+        <div className="text-sm text-muted-foreground"><Link className="hover:text-foreground" to="/">Return to Student Dashboard</Link></div>
+      </main>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { Activity, BookOpen, Bot, GraduationCap, MessageSquareText, NotebookTabs, UserRoundCheck, Users } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Activity, BookOpen, Bot, Check, Clock3, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminAction, messageForError, type AdminStats } from "./api";
@@ -11,11 +12,11 @@ const chartTooltip = {
   labelStyle: { color: "hsl(var(--muted-foreground))" },
 };
 
-function MetricCard({ label, value, detail, icon: Icon }: { label: string; value: number; detail: string; icon: React.ComponentType<{ className?: string }> }) {
+function MetricCard({ label, value, detail, icon: Icon }: { label: string; value: number | string; detail: string; icon: React.ComponentType<{ className?: string }> }) {
   return (
     <Card className="border-border/70 shadow-none">
       <CardContent className="flex items-start justify-between gap-4 p-5">
-        <div className="min-w-0"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-3xl font-semibold tracking-tight">{numberFormatter.format(value)}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div>
+        <div className="min-w-0"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-2 text-3xl font-semibold tracking-tight">{typeof value === "number" ? numberFormatter.format(value) : value}</p><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div>
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span>
       </CardContent>
     </Card>
@@ -59,9 +60,15 @@ export default function AdminDashboard() {
     queryFn: () => adminAction<AdminStats>("stats"),
     refetchInterval: 60_000,
   });
+  const { data: feedback, isLoading: feedbackLoading, error: feedbackError } = useQuery({
+    queryKey: ["student-feedback-metrics"],
+    queryFn: () => adminAction<{ totalFeedback: number; averageRating: number; pending: number; reviewed: number; resolved: number }>("student-feedback-metrics"),
+    refetchInterval: 60_000,
+  });
 
   if (error) return <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">Dashboard data could not be loaded: {messageForError(error)}</div>;
-  if (isLoading || !data) return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 7 }, (_, index) => <div key={index} className="h-28 animate-pulse rounded-xl border bg-muted/50" />)}</div>;
+  if (feedbackError) return <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">Student feedback metrics could not be loaded: {messageForError(feedbackError)}</div>;
+  if (isLoading || !data || feedbackLoading || !feedback) return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 12 }, (_, index) => <div key={index} className="h-28 animate-pulse rounded-xl border bg-muted/50" />)}</div>;
 
   return (
     <div className="space-y-7">
@@ -70,7 +77,7 @@ export default function AdminDashboard() {
         <p className="text-xs text-muted-foreground">Refreshes every minute · no sample data</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Total students" value={data.totalStudents} detail="Accounts without admin roles" icon={GraduationCap} />
+        <MetricCard label="Total students" value={data.totalStudents} detail="Confirmed accounts without admin roles" icon={GraduationCap} />
         <MetricCard label="Registered users" value={data.totalUsers} detail="All authenticated accounts" icon={Users} />
         <MetricCard label="Subjects" value={data.totalSubjects} detail="Published and draft subjects" icon={BookOpen} />
         <MetricCard label="Study materials" value={data.totalMaterials} detail="Uploaded learning resources" icon={NotebookTabs} />
@@ -78,6 +85,16 @@ export default function AdminDashboard() {
         <MetricCard label="Chat conversations" value={data.totalConversations} detail="Admin-reviewable conversation records" icon={Bot} />
         <MetricCard label="Active students" value={data.activeStudents} detail="Student accounts active in the last 30 days" icon={UserRoundCheck} />
       </div>
+      <section className="space-y-4" aria-labelledby="feedback-summary-title">
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="feedback-summary-title" className="text-lg font-semibold">Student feedback</h2><p className="text-sm text-muted-foreground">Live counts and average rating from student submissions.</p></div><div className="flex gap-2"><Link to="/admin/student-feedback" className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent">Manage feedback</Link><Link to="/admin/evidence" className="rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent">View evidence</Link></div></div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <MetricCard label="Total feedback" value={feedback.totalFeedback} detail="All student submissions" icon={MessageSquareText} />
+          <MetricCard label="Average rating" value={`${Number(feedback.averageRating).toFixed(2)} / 5`} detail="Across all student ratings" icon={Star} />
+          <MetricCard label="Pending" value={feedback.pending} detail="Awaiting review" icon={Clock3} />
+          <MetricCard label="Reviewed" value={feedback.reviewed} detail="Reviewed by administrators" icon={Check} />
+          <MetricCard label="Resolved" value={feedback.resolved} detail="Marked as resolved" icon={Check} />
+        </div>
+      </section>
       <div className="grid gap-5 xl:grid-cols-2">
         <ChartCard title="Student registrations" description="New authenticated accounts by month" data={data.registrationsByMonth} />
         <ChartCard title="Daily active students" description="Unique signed-in students with recorded activity" data={data.activeByDay} />

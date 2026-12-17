@@ -43,6 +43,27 @@
       "when": 1797495926364,
       "tag": "0005_indefinite_admin_transcript_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797500879436,
+      "tag": "0006_student_feedback_module",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797500992735,
+      "tag": "0007_student_feedback_evidence_metrics",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797501167300,
+      "tag": "0008_student_feedback_field_access",
+      "breakpoints": true
     }
   ]
 }

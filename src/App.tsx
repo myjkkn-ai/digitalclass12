@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import AdminLogin from "@/admin/AdminLogin";
 import AdminPortal from "@/admin/AdminPortal";
 import { AdminAuthProvider, AdminProtectedRoute } from "@/admin/AdminAuth";
+import StudentFeedbackPage from "@/student-feedback/StudentFeedbackPage";
 
 const queryClient = new QueryClient();
 
@@ -18,6 +19,7 @@ const App = () => (
         <AdminAuthProvider>
           <Routes>
             <Route path="/" element={<Index />} />
+            <Route path="/feedback/*" element={<StudentFeedbackPage />} />
             <Route path="/admin/login" element={<AdminLogin />} />
             <Route element={<AdminProtectedRoute />}>
               <Route path="/admin/*" element={<AdminPortal />} />

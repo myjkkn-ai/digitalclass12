@@ -460,6 +460,54 @@ export type Database = {
           },
         ]
       }
+      student_feedback: {
+        Row: {
+          admin_reply: string
+          created_at: string
+          id: string
+          message: string
+          rating: number
+          status: string
+          student_class: string
+          student_id: string
+          student_name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_reply?: string
+          created_at?: string
+          id?: string
+          message: string
+          rating: number
+          status?: string
+          student_class: string
+          student_id: string
+          student_name: string
+          updated_at?: string
+        }
+        Update: {
+          admin_reply?: string
+          created_at?: string
+          id?: string
+          message?: string
+          rating?: number
+          status?: string
+          student_class?: string
+          student_id?: string
+          student_name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_feedback_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_materials: {
         Row: {
           chapter: string
@@ -572,6 +620,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      student_feedback_admin_metrics: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       try_assign_bootstrap_admin: {
         Args: { _user_id: string }
