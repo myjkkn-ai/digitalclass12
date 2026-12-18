@@ -1347,7 +1347,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
             aria-label={isSending ? "Stop generating" : "Send message"}
             status={isSending ? "submitted" : "ready"}
             onStop={stopGeneration}
-            disabled={isUploading || (!prompt.trim() && pendingAttachments.length === 0) || !activeChat}
+            disabled={!isSending && (isUploading || (!prompt.trim() && pendingAttachments.length === 0) || !activeChat)}
           >
             {isSending ? <Square className="size-4" aria-hidden="true" /> : <Send className="size-4" aria-hidden="true" />}
           </PromptInputSubmit>
