@@ -169,6 +169,27 @@
       "when": 1797569284504,
       "tag": "0023_student_profile_semester_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797570378210,
+      "tag": "0024_student_owned_chat_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797570527867,
+      "tag": "0025_chat_history_study_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797570562774,
+      "tag": "0026_secure_chat_attachment_storage",
+      "breakpoints": true
     }
   ]
 }

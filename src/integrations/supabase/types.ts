@@ -97,33 +97,42 @@ export type Database = {
       }
       chatbot_conversations: {
         Row: {
+          client_conversation_key: string | null
           conversation_key: string
           created_at: string
           id: string
           language: string
           last_activity_at: string
+          study_mode: string
           subject_id: string | null
+          subject_key: string
           title: string
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          client_conversation_key?: string | null
           conversation_key: string
           created_at?: string
           id?: string
           language?: string
           last_activity_at?: string
+          study_mode?: string
           subject_id?: string | null
+          subject_key?: string
           title?: string
           user_id?: string | null
         }
         Update: {
+          client_conversation_key?: string | null
           conversation_key?: string
           created_at?: string
           id?: string
           language?: string
           last_activity_at?: string
+          study_mode?: string
           subject_id?: string | null
+          subject_key?: string
           title?: string
           user_id?: string | null
         }
@@ -197,6 +206,7 @@ export type Database = {
           id: string
           is_answered: boolean
           message_key: string
+          metadata: NonNullable<Json>
           position: number
           role: string
         }
@@ -208,6 +218,7 @@ export type Database = {
           id?: string
           is_answered?: boolean
           message_key: string
+          metadata?: NonNullable<Json>
           position: number
           role: string
         }
@@ -218,6 +229,7 @@ export type Database = {
           id?: string
           is_answered?: boolean
           message_key?: string
+          metadata?: NonNullable<Json>
           position?: number
           role?: string
         }

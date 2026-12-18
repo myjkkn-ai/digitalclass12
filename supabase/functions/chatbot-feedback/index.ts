@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4.6.6";
+import { createArchiveConversationKey } from "../_shared/chat-archive.ts";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
@@ -83,12 +84,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return response({ success: true }, 200, origin);
     }
 
+    const archiveKey = await createArchiveConversationKey(userId, parsed.data.conversationKey, serviceKey);
     const { data: conversation, error: conversationError } = await service
       .from("chatbot_conversations")
-      .select("id")
-      .eq("conversation_key", parsed.data.conversationKey)
+      .select("id,user_id,client_conversation_key")
+      .eq("conversation_key", archiveKey)
       .maybeSingle();
-    if (conversationError || !conversation) return response({ error: "That conversation is no longer available for feedback." }, 404, origin);
+    if (conversationError || !conversation || conversation.user_id !== userId || conversation.client_conversation_key !== parsed.data.conversationKey) {
+      return response({ error: "That conversation is no longer available for feedback." }, 404, origin);
+    }
 
     const { data: message, error: messageError } = await service
       .from("chatbot_messages")

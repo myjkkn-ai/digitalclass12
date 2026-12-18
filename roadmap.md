@@ -1,5 +1,8 @@
 # Digital Class 12 Admin Portal
 
+## DigiLearn AI
+- [x] Fix and verify the existing DigiLearn AI chatbot’s conversation flow, controls, supported attachments, and secure persistent history.
+
 - [x] Add secure email/password admin access, admin-only routing, role management, profile-backed student management, and logout.
 - [x] Allow student self-registration while keeping one-time first-admin setup restricted to the approved email and rejecting student accounts from admin navigation.
 - [x] Make Admin Portal Login the root landing page, keep student learning separately at `/student`, and preserve protected admin routes.

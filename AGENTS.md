@@ -1,6 +1,6 @@
 # Project architecture rules
 
-- Keep DigiLearn AI's interactive chat state in its versioned browser store, mirror transcripts to an admin-only Lovable Cloud archive with the configured retention period, and keep model calls in its edge function.
+- Keep DigiLearn AI conversation state in the versioned browser store, sync signed-in threads to owner-only Lovable Cloud history, preserve the separate admin-only archive and its retention rules, and make all model calls in the edge function; this retains immediate browser continuity while enabling private account restore.
 - Keep the Admin Portal isolated under `src/admin/` so management screens and access checks do not disturb the student experience.
 - Keep routing declarative under the existing `BrowserRouter` and keep Zod's resolver aligned with its major version; major dependency updates require checks of existing student and admin flows because they affect the whole app.
 - Keep the Student Feedback module isolated under `src/student-feedback/` so student submission and history stay separate from `src/admin/`.
