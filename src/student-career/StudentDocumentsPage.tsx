@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, Eye, FileText, Trash2, Upload } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -26,6 +26,10 @@ export default function StudentDocumentsPage() {
   const [file, setFile] = useState<File | null>(null);
   const [formError, setFormError] = useState("");
   const [preview, setPreview] = useState<{ url: string; title: string; mimeType: string } | null>(null);
+
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview.url);
+  }, [preview]);
 
   const documentsQuery = useQuery({
     queryKey: ["student-career-documents", account?.id],
@@ -94,10 +98,23 @@ export default function StudentDocumentsPage() {
   const prepareFileUrl = async (row: StudentDocument, download: boolean) => {
     const isWordDocument = row.mime_type === "application/msword" || row.mime_type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     const shouldDownload = download || isWordDocument;
-    const { data, error } = await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(row.storage_path, 60, shouldDownload ? { download: row.original_filename } : undefined);
-    if (error || !data?.signedUrl) { toast.error("This private document could not be opened."); return; }
-    if (shouldDownload) window.open(data.signedUrl, "_blank", "noopener,noreferrer");
-    else setPreview({ url: data.signedUrl, title: row.title, mimeType: row.mime_type });
+    const { data, error } = await supabase.functions.invoke("student-career-document", {
+      body: { documentId: row.id, download: shouldDownload },
+    });
+    if (error || !(data instanceof Blob)) { toast.error("This private document could not be opened."); return; }
+    const objectUrl = URL.createObjectURL(data);
+    if (shouldDownload) {
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = row.original_filename;
+      link.rel = "noopener";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } else {
+      setPreview({ url: objectUrl, title: row.title, mimeType: row.mime_type });
+    }
   };
 
   const typeCaption = useMemo(() => typeLabels[documentType], [documentType]);
@@ -117,7 +134,7 @@ export default function StudentDocumentsPage() {
         {documentsQuery.isLoading ? <div className="h-28 animate-pulse rounded-xl border bg-muted/40" /> : documentsQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Your documents could not be loaded. Refresh and try again.</p> : !documentsQuery.data?.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center text-sm text-muted-foreground">No documents uploaded yet. Choose a type above to add your first file.</CardContent></Card> : <div className="grid gap-3 sm:grid-cols-2">{documentsQuery.data.map((row) => <Card key={row.id} className="border-border/70 shadow-none"><CardContent className="flex flex-wrap items-start justify-between gap-3 p-4"><div className="min-w-0"><p className="break-words font-medium">{row.title}</p><p className="mt-1 text-sm text-muted-foreground">{typeLabels[row.document_type as DocumentType] ?? row.document_type} · {row.original_filename}</p><p className="mt-1 text-xs text-muted-foreground">{row.mime_type.split("/").pop()?.replace("vnd.openxmlformats-officedocument.wordprocessingml.document", "DOCX").toUpperCase()} · {(row.file_size_bytes / (1024 * 1024)).toFixed(2)} MB · {new Date(row.created_at).toLocaleDateString()}</p></div><div className="flex gap-1"><Button type="button" size="sm" variant="outline" onClick={() => void prepareFileUrl(row, false)}><Eye className="mr-2 size-4" />{row.mime_type.includes("wordprocessingml") || row.mime_type === "application/msword" ? "Open / download" : "View"}</Button><Button type="button" size="icon" variant="ghost" aria-label={`Download ${row.title}`} onClick={() => void prepareFileUrl(row, true)}><Download className="size-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label={`Delete ${row.title}`} disabled={deleteMutation.isPending} onClick={() => { if (window.confirm(`Delete “${row.title}”?`)) deleteMutation.mutate(row); }}><Trash2 className="size-4" /></Button></div></CardContent></Card>)}</div>}
       </section>
       <ProjectsCertificationsTab profileId={account.id} mode="certificates" />
-      <Dialog open={!!preview} onOpenChange={(open) => { if (!open) setPreview(null); }}><DialogContent className="max-w-4xl"><DialogHeader><DialogTitle>{preview?.title}</DialogTitle><DialogDescription>Private preview; only you can access this signed file link.</DialogDescription></DialogHeader>{preview && (preview.mimeType === "application/pdf" ? <iframe title={`PDF preview: ${preview.title}`} src={preview.url} className="h-[70vh] w-full rounded-md border" /> : <img src={preview.url} alt={`Preview of ${preview.title}`} className="mx-auto max-h-[70vh] max-w-full rounded-md object-contain" />)}</DialogContent></Dialog>
+      <Dialog open={!!preview} onOpenChange={(open) => { if (!open) setPreview(null); }}><DialogContent className="max-w-4xl"><DialogHeader><DialogTitle>{preview?.title}</DialogTitle><DialogDescription>Private preview; account access is checked whenever a file is opened.</DialogDescription></DialogHeader>{preview && (preview.mimeType === "application/pdf" ? <iframe title={`PDF preview: ${preview.title}`} src={preview.url} className="h-[70vh] w-full rounded-md border" /> : <img src={preview.url} alt={`Preview of ${preview.title}`} className="mx-auto max-h-[70vh] max-w-full rounded-md object-contain" />)}</DialogContent></Dialog>
     </>}
   </StudentCareerPage>;
 }
