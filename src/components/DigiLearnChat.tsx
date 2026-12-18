@@ -104,7 +104,7 @@ import {
 } from "@/lib/digilearn-chat-storage";
 
 const CHAT_ATTACHMENT_BUCKET = "digilearn-chat-attachments";
-const CHAT_MODEL_NAME = "GPT-6 Astra";
+const CHAT_MODEL_NAME = "Gemini 3.8 Flash";
 const MAX_ATTACHMENTS = 5;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
@@ -116,7 +116,7 @@ interface PendingAttachment {
 
 interface ArchivedConversationRow {
   id: string;
-  client_conversation_key: string;
+  client_conversation_key: string | null;
   title: string;
   subject_key: string;
   study_mode: string;
@@ -133,6 +133,25 @@ interface ArchivedMessageRow {
   content: string;
   created_at: string;
   metadata: unknown;
+}
+
+interface ChatGenerationRequest {
+  message: string;
+  messageKey: string;
+  language: ChatLanguage;
+  subject: ChatSubject;
+  mode: "chat" | "quiz";
+  studyMode: "normal" | "awaiting_quiz_topic";
+  attachments: ChatAttachment[];
+  replaceMessageKey?: string;
+  regenerateMessageKey?: string;
+}
+
+interface FailedChatRequest {
+  chatId: string;
+  conversationTitle: string;
+  assistantMessageId: string;
+  request: ChatGenerationRequest;
 }
 
 const subjects: Array<{ value: ChatSubject; label: string }> = [
@@ -200,7 +219,9 @@ async function loadArchivedChats(userId: string): Promise<SavedChat[]> {
       .range(from, from + pageSize - 1);
     if (error) throw error;
     const page = (data ?? []) as ArchivedConversationRow[];
-    conversations.push(...page);
+    conversations.push(...page.filter((conversation) =>
+      typeof conversation.client_conversation_key === "string" && conversation.client_conversation_key.trim().length > 0,
+    ));
     if (page.length < pageSize) break;
   }
   if (!conversations.length) return [];
@@ -338,6 +359,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
   const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [retryRequest, setRetryRequest] = useState<FailedChatRequest | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [pendingAttachments, setPendingAttachments] = useState<PendingAttachment[]>([]);
   const [attachmentError, setAttachmentError] = useState("");
@@ -424,7 +446,12 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
   }, [chatState, loadedStorageKey, storageKey]);
 
   useEffect(() => {
-    if (!fullPage || !threadId || !chatState || loadedStorageKey !== storageKey) return;
+    if (!fullPage || !threadId) return;
+    if (threadId === "null") {
+      navigate("/student", { replace: true });
+      return;
+    }
+    if (!chatState || loadedStorageKey !== storageKey) return;
     setChatState((current) => {
       if (!current || current.selectedChatId === threadId) return current;
       const existing = current.chats.find((chat) => chat.id === threadId);
@@ -432,7 +459,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
       const restored = createChat(new Date(), threadId);
       return { ...current, chats: [restored, ...current.chats], selectedChatId: threadId };
     });
-  }, [chatState, fullPage, loadedStorageKey, storageKey, threadId]);
+  }, [chatState, fullPage, loadedStorageKey, navigate, storageKey, threadId]);
 
   useEffect(() => {
     if (!archivedChatsQuery.data || loadedStorageKey !== storageKey) return;
@@ -516,7 +543,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
     if (!activeChat || !activeChat.messages.length || isClearingChat) return;
     setIsClearingChat(true);
     try {
-      const { error } = await supabase.functions.invoke("digilearn-chat", { body: { action: "clear", conversationKey: activeChat.id } });
+      const { error } = await supabase.functions.invoke("chat", { body: { action: "clear", conversationKey: activeChat.id } });
       if (error) throw error;
       updateChat(activeChat.id, (chat) => ({
         ...chat,
@@ -562,17 +589,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
     chatId: string,
     conversationTitle: string,
     assistantMessageId: string,
-    request: {
-      message: string;
-      messageKey: string;
-      language: ChatLanguage;
-      subject: ChatSubject;
-      mode: "chat" | "quiz";
-      studyMode: "normal" | "awaiting_quiz_topic";
-      attachments: ChatAttachment[];
-      replaceMessageKey?: string;
-      regenerateMessageKey?: string;
-    },
+    request: ChatGenerationRequest,
   ) => {
     if (isSendingRef.current) return;
     isSendingRef.current = true;
@@ -595,7 +612,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
       if (!endpoint || !publishableKey) throw new Error("The learning assistant is unavailable right now. Please try again later.");
       const { data: sessionData } = await supabase.auth.getSession();
       const accessToken = sessionData.session?.access_token ?? publishableKey;
-      const response = await fetch(`${endpoint}/functions/v1/digilearn-chat`, {
+      const response = await fetch(`${endpoint}/functions/v1/chat`, {
         method: "POST",
         signal: controller.signal,
         headers: {
@@ -665,14 +682,17 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
         const quiz = parseQuizResponse(answer);
         if (!quiz) {
           updateMessage(chatId, assistantMessageId, (message) => ({ ...message, parts: [{ type: "text", text: "The quiz could not be formatted reliably. Please regenerate it." }] }));
+          setRetryRequest({ chatId, conversationTitle, assistantMessageId, request });
           toast.error("The quiz could not be formatted reliably. Please regenerate it.");
           return;
         }
         updateMessage(chatId, assistantMessageId, (message) => ({ ...message, metadata: { ...message.metadata, quiz } }));
       }
+      setRetryRequest((current) => current?.assistantMessageId === assistantMessageId ? null : current);
       await queryClient.invalidateQueries({ queryKey: ["digilearn-chat-archive", userId] });
     } catch (error) {
       if (controller.signal.aborted) {
+        setRetryRequest((current) => current?.assistantMessageId === assistantMessageId ? null : current);
         updateMessage(chatId, assistantMessageId, (message) => ({
           ...message,
           parts: [{ type: "text", text: answer.trim() || "Generation stopped." }],
@@ -685,11 +705,23 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
         ? "The quiz could not be formatted reliably. Please regenerate it."
         : answer.trim() ? `${answer}\n\n> ${detail}` : detail;
       updateMessage(chatId, assistantMessageId, (message) => ({ ...message, parts: [{ type: "text", text: safeText }] }));
+      setRetryRequest({ chatId, conversationTitle, assistantMessageId, request });
+      toast.error("Your answer could not be completed. Your question is saved—please try again.");
     } finally {
       abortControllerRef.current = null;
       isSendingRef.current = false;
       setIsSending(false);
     }
+  };
+
+  const retryFailedAnswer = async () => {
+    const failed = retryRequest;
+    if (!failed || isSendingRef.current) return;
+    updateMessage(failed.chatId, failed.assistantMessageId, (message) => ({
+      ...message,
+      parts: [{ type: "text", text: "" }],
+    }));
+    await requestAnswer(failed.chatId, failed.conversationTitle, failed.assistantMessageId, failed.request);
   };
 
   const stopGeneration = () => abortControllerRef.current?.abort();
@@ -698,6 +730,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
     const text = rawPrompt.trim();
     if ((!text && !pendingAttachments.length) || !activeChat || isSendingRef.current || isUploadingRef.current) return;
     setAttachmentError("");
+    setRetryRequest(null);
     const chatId = activeChat.id;
     const messageContent = text || `Please review the attached file${pendingAttachments.length === 1 ? "" : "s"}.`;
     const userMessage = makeMessage("user", messageContent);
@@ -883,7 +916,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
     const submittedQuiz: ChatQuiz = { ...quiz, submitted: true };
     updateMessage(activeChat.id, messageId, (message) => ({ ...message, metadata: { ...message.metadata, quiz: submittedQuiz } }));
     try {
-      const { error } = await supabase.functions.invoke("digilearn-chat", {
+      const { error } = await supabase.functions.invoke("chat", {
         body: { action: "quiz-state", conversationKey: activeChat.id, messageKey: messageId, quiz: submittedQuiz },
       });
       if (error) throw error;
@@ -897,7 +930,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
     if (!id || isDeletingChat) return;
     setIsDeletingChat(true);
     try {
-      const { error } = await supabase.functions.invoke("digilearn-chat", { body: { action: "delete", conversationKey: id } });
+      const { error } = await supabase.functions.invoke("chat", { body: { action: "delete", conversationKey: id } });
       if (error) throw error;
       const remaining = (scopedChatState?.chats ?? []).filter((chat) => chat.id !== id);
       const fallback = remaining[0] ?? createChat();
@@ -1294,6 +1327,7 @@ const DigiLearnChat = ({ fullPage = false }: { fullPage?: boolean }) => {
                 )}
                 {isLatestAssistant && !isSending && message.metadata.quiz === undefined && displayText && (
                   <div className="flex flex-wrap gap-2 pt-1">
+                    {retryRequest?.assistantMessageId === message.id && <Button type="button" variant="outline" size="sm" className="h-auto px-2 py-1 text-xs" onClick={() => void retryFailedAnswer()}><RotateCcw className="mr-1 size-3.5" aria-hidden="true" />Retry</Button>}
                     {followUpPrompts.map((item) => <Button key={item} type="button" variant="outline" size="sm" className="h-auto whitespace-normal px-2 py-1 text-xs" onClick={() => setSuggestedPrompt(item)}>{item}</Button>)}
                   </div>
                 )}
