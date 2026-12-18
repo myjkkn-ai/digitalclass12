@@ -22,6 +22,8 @@ function notifyError(error: unknown) {
   toast.error(messageForError(error));
 }
 
+type AdminRoleUser = { id: string; email: string; displayName: string; phoneNumber: string; role: "admin" | "moderator"; isActive: boolean };
+
 export function AdminSettings() {
   const queryClient = useQueryClient();
   const { user } = useAdminAuth();
@@ -29,12 +31,16 @@ export function AdminSettings() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [roleEmail, setRoleEmail] = useState("");
-  const [newRole, setNewRole] = useState<"admin">("admin");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [editingAdmin, setEditingAdmin] = useState<AdminRoleUser | null>(null);
+  const [adminDisplayName, setAdminDisplayName] = useState("");
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminPhone, setAdminPhone] = useState("");
+  const [savingAdmin, setSavingAdmin] = useState(false);
   const [notifications, setNotifications] = useState({ announcements: true, reports: true, weeklySummary: false });
   const { data: profile } = useQuery({ queryKey: ["admin-profile", user?.id], enabled: !!user?.id, queryFn: async () => { const { data, error } = await supabase.from("profiles").select("*").eq("id", user!.id).maybeSingle(); if (error) throw error; return data; } });
   const { data: appSettings } = useQuery({ queryKey: ["admin-app-settings"], queryFn: async () => { const { data, error } = await supabase.from("app_settings").select("settings").eq("id", 1).single(); if (error) throw error; return data.settings as Record<string, unknown>; } });
-  const { data: roleUsers = [], isLoading: rolesLoading } = useQuery({ queryKey: ["admin-role-users"], queryFn: async () => { const result = await adminAction<{ users: Array<{ id: string; email: string; displayName: string; role: "admin" | "moderator" }> }>("roles-list"); return result.users; } });
+  const { data: roleUsers = [], isLoading: rolesLoading } = useQuery({ queryKey: ["admin-role-users"], queryFn: async () => { const result = await adminAction<{ users: AdminRoleUser[] }>("roles-list"); return result.users; } });
   useEffect(() => { if (profile) setDisplayName(profile.display_name); }, [profile]);
   useEffect(() => { if (appSettings?.notifications && typeof appSettings.notifications === "object") setNotifications({ announcements: Boolean((appSettings.notifications as unknown as Record<string, unknown>).announcements), reports: Boolean((appSettings.notifications as unknown as Record<string, unknown>).reports), weeklySummary: Boolean((appSettings.notifications as unknown as Record<string, unknown>).weeklySummary) }); }, [appSettings]);
 
@@ -56,15 +62,46 @@ export function AdminSettings() {
     const { error } = await supabase.from("app_settings").update({ settings: { ...(appSettings ?? {}), notifications }, updated_by: user?.id ?? null, updated_at: new Date().toISOString() }).eq("id", 1);
     if (error) notifyError(error); else toast.success("Notification preferences saved.");
   };
-  const assignRole = async (event: FormEvent) => {
-    event.preventDefault();
-    try { await adminAction("set-role", { email: roleEmail.trim(), role: newRole }); setRoleEmail(""); toast.success(`${newRole === "admin" ? "Administrator" : "Moderator"} role assigned.`); await queryClient.invalidateQueries({ queryKey: ["admin-role-users"] }); }
-    catch (error) { notifyError(error); }
-  };
   const removeRole = async (email: string) => {
     if (!window.confirm(`Remove portal access from ${email}?`)) return;
     try { await adminAction("set-role", { email, role: null }); toast.success("Portal role removed."); await queryClient.invalidateQueries({ queryKey: ["admin-role-users"] }); }
     catch (error) { notifyError(error); }
+  };
+  const removeRoleFromForm = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!roleEmail.trim()) return;
+    await removeRole(roleEmail.trim());
+    setRoleEmail("");
+  };
+  const editAdmin = (item: AdminRoleUser) => {
+    setEditingAdmin(item);
+    setAdminDisplayName(item.displayName);
+    setAdminEmail(item.email);
+    setAdminPhone(item.phoneNumber);
+  };
+  const saveAdminDetails = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editingAdmin || savingAdmin) return;
+    setSavingAdmin(true);
+    try {
+      await adminAction("update-user", { userId: editingAdmin.id, displayName: adminDisplayName.trim(), email: adminEmail.trim(), phoneNumber: adminPhone.trim() || null });
+      toast.success("Administrator details saved. A changed email may require confirmation.");
+      setEditingAdmin(null);
+      await queryClient.invalidateQueries({ queryKey: ["admin-role-users"] });
+    } catch (error) {
+      notifyError(error);
+    } finally {
+      setSavingAdmin(false);
+    }
+  };
+  const toggleAdminStatus = async (item: AdminRoleUser) => {
+    try {
+      await adminAction("update-user", { userId: item.id, isActive: !item.isActive });
+      toast.success(item.isActive ? "Administrator account deactivated." : "Administrator account activated.");
+      await queryClient.invalidateQueries({ queryKey: ["admin-role-users"] });
+    } catch (error) {
+      notifyError(error);
+    }
   };
 
   return (
@@ -76,9 +113,12 @@ export function AdminSettings() {
       </div>
 
       <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Shield className="size-4 text-primary" />Admin roles and permissions</CardTitle><CardDescription>Administrator access is required for all remaining management pages.</CardDescription></CardHeader><CardContent className="space-y-5">
-        <form onSubmit={assignRole} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_auto]"><Input type="email" required value={roleEmail} onChange={(event) => setRoleEmail(event.target.value)} placeholder="Existing account email" aria-label="Account email to assign a role" /><select value={newRole} onChange={(event) => setNewRole(event.target.value as "admin")} aria-label="New account role" className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="admin">Administrator</option></select><Button type="submit">Assign role</Button></form>
-        {rolesLoading ? <div className="h-16 animate-pulse rounded-lg bg-muted/60" /> : roleUsers.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">No admin or moderator accounts are assigned.</p> : <div className="divide-y rounded-xl border">{roleUsers.map((item) => <div key={`${item.id}-${item.role}`} className="flex items-center justify-between gap-3 p-3"><div><p className="text-sm font-medium">{item.displayName || item.email}</p><p className="text-xs text-muted-foreground">{item.email} · {item.role}</p></div>{item.id === user?.id ? <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Current account</span> : <Button size="sm" variant="outline" onClick={() => void removeRole(item.email)}>Remove access</Button>}</div>)}</div>}
+        <form onSubmit={(event) => void removeRoleFromForm(event)} className="flex flex-col gap-3 sm:flex-row"><Input type="email" required value={roleEmail} onChange={(event) => setRoleEmail(event.target.value)} placeholder="Existing account email" aria-label="Account email to remove portal access from" /><Button type="submit" variant="outline">Remove portal access</Button></form>
+        <p className="text-xs leading-5 text-muted-foreground">New administrators must use an approved email invitation; direct role assignment is disabled.</p>
+        {rolesLoading ? <div className="h-16 animate-pulse rounded-lg bg-muted/60" /> : roleUsers.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">No admin or moderator accounts are assigned.</p> : <div className="divide-y rounded-xl border">{roleUsers.map((item) => <div key={`${item.id}-${item.role}`} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-medium">{item.displayName || item.email}</p><p className="break-all text-xs text-muted-foreground">{item.email} · {item.role}</p><span className={`mt-1 inline-block rounded-full px-2.5 py-1 text-xs ${item.isActive ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"}`}>{item.isActive ? "Active" : "Deactivated"}</span></div><div className="flex flex-wrap gap-2">{item.role === "admin" && <><Button size="sm" variant="outline" onClick={() => editAdmin(item)}>Edit details</Button><Button size="sm" variant="outline" disabled={item.id === user?.id} onClick={() => void toggleAdminStatus(item)}>{item.isActive ? "Deactivate" : "Activate"}</Button></>}<Button size="sm" variant="ghost" disabled={item.id === user?.id} onClick={() => void removeRole(item.email)}>Remove access</Button>{item.id === user?.id && <span className="self-center text-xs text-muted-foreground">Current account</span>}</div></div>)}</div>}
       </CardContent></Card>
+
+      {editingAdmin && <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-base">Edit administrator details</CardTitle><CardDescription>Changes are saved to the administrator’s profile and Auth account. Email updates may need confirmation.</CardDescription></CardHeader><CardContent><form onSubmit={(event) => void saveAdminDetails(event)} className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="managed-admin-name">Full Name</Label><Input id="managed-admin-name" required minLength={2} maxLength={100} value={adminDisplayName} onChange={(event) => setAdminDisplayName(event.target.value)} /></div><div className="space-y-2"><Label htmlFor="managed-admin-email">Email Address</Label><Input id="managed-admin-email" type="email" required maxLength={254} value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} /></div><div className="space-y-2 sm:col-span-2"><Label htmlFor="managed-admin-phone">Mobile Number</Label><Input id="managed-admin-phone" type="tel" inputMode="tel" maxLength={40} value={adminPhone} onChange={(event) => setAdminPhone(event.target.value)} /></div><div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={savingAdmin}>{savingAdmin ? "Saving…" : "Save administrator details"}</Button><Button type="button" variant="outline" onClick={() => setEditingAdmin(null)}>Cancel</Button></div></form></CardContent></Card>}
 
       <AdminRegistrationApprovals />
 

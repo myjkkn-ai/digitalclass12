@@ -295,6 +295,13 @@
       "when": 1797590640832,
       "tag": "0041_claim_first_admin_with_setup_code",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797591731411,
+      "tag": "0042_secure_multi_admin_invitations",
+      "breakpoints": true
     }
   ]
 }

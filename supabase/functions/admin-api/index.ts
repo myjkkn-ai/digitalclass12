@@ -1,6 +1,7 @@
 import { createClient, type User } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4.6.6";
+import { canDeactivateAdministrator, canManuallyAssignRole, canRemoveAdministrator } from "./authorization.ts";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
@@ -22,6 +23,7 @@ const RequestSchema = z.object({
   displayName: z.string().trim().max(100).optional(),
   avatarUrl: z.string().trim().url().max(2048).nullable().optional(),
   email: z.string().trim().email().max(320).optional(),
+  phoneNumber: z.string().trim().max(40).regex(/^\+?[0-9][0-9 ()-]*$/).refine((value) => value.replace(/\D/g, "").length >= 7 && value.replace(/\D/g, "").length <= 15).nullable().optional(),
   isActive: z.boolean().optional(),
   role: z.enum(["admin", "moderator"]).nullable().optional(),
 }).strict();
@@ -44,7 +46,7 @@ function jsonResponse(body: Record<string, unknown>, status: number, origin: str
   });
 }
 
-async function allAuthUsers(client: ReturnType<typeof createClient>): Promise<AuthUser[]> {
+async function allAuthUsers(client: any): Promise<AuthUser[]> {
   const users: AuthUser[] = [];
   for (let page = 1; page <= 100; page += 1) {
     const { data, error } = await client.auth.admin.listUsers({ page, perPage: 1000 });
@@ -322,24 +324,42 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     if (action === "update-user") {
-      const { userId, displayName, avatarUrl, email, isActive } = parsed.data;
-      if (!userId) return jsonResponse({ error: "Choose a student account first." }, 400, origin);
+      const { userId, displayName, avatarUrl, email, phoneNumber, isActive } = parsed.data;
+      if (!userId) return jsonResponse({ error: "Choose an account first." }, 400, origin);
       const target = await service.auth.admin.getUserById(userId);
       if (target.error || !target.data.user) return jsonResponse({ error: "That account could not be found." }, 404, origin);
-      if (displayName !== undefined || avatarUrl !== undefined) {
+      if (displayName !== undefined || avatarUrl !== undefined || phoneNumber !== undefined) {
         const { error } = await service.from("profiles").upsert({
           id: userId,
           ...(displayName !== undefined ? { display_name: displayName } : {}),
           ...(avatarUrl !== undefined ? { avatar_url: avatarUrl } : {}),
+          ...(phoneNumber !== undefined ? { phone_number: phoneNumber } : {}),
           updated_at: new Date().toISOString(),
         });
-        if (error) throw new Error("Student profile could not be saved.");
+        if (error) throw new Error("The account profile could not be saved.");
       }
       if (email !== undefined && email.toLowerCase() !== target.data.user.email?.toLowerCase()) {
         const { error } = await service.auth.admin.updateUserById(userId, { email });
         if (error) throw new Error("The email could not be updated. Verify the new address and try again.");
       }
       if (isActive !== undefined) {
+        if (!isActive) {
+          const { data: targetRoles, error: targetRoleError } = await service.from("user_roles").select("role").eq("user_id", userId);
+          if (targetRoleError) throw new Error("Account permissions could not be checked.");
+          const targetIsAdmin = (targetRoles ?? []).some((item) => item.role === "admin");
+          if (targetIsAdmin) {
+            const { data: adminRows, error: adminsError } = await service.from("user_roles").select("user_id").eq("role", "admin");
+            if (adminsError) throw new Error("Administrator accounts could not be checked.");
+            const allUsers = await allAuthUsers(service);
+            const activeAdminIds = new Set((adminRows ?? []).filter((admin) => {
+              const adminUser = allUsers.find((item) => item.id === admin.user_id);
+              return adminUser && userIsActive(adminUser);
+            }).map((admin) => admin.user_id));
+            if (!canDeactivateAdministrator({ targetUserId: userId, actorUserId: identity.user.id, isActiveTarget: activeAdminIds.has(userId), activeAdministratorCount: activeAdminIds.size })) {
+              return jsonResponse({ error: userId === identity.user.id ? "You cannot deactivate your own administrator account while signed in." : "The last active administrator cannot be deactivated." }, 400, origin);
+            }
+          }
+        }
         const { error } = await service.auth.admin.updateUserById(userId, { ban_duration: isActive ? "none" : "876000h" });
         if (error) throw new Error("The account status could not be updated.");
       }
@@ -352,13 +372,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
       const allUsers = await allAuthUsers(service);
       const authById = new Map(allUsers.map((user) => [user.id, user]));
       const ids = (assignments ?? []).map((item) => item.user_id);
-      const { data: profiles, error: profileError } = ids.length ? await service.from("profiles").select("id,display_name").in("id", ids) : { data: [], error: null };
+      const { data: profiles, error: profileError } = ids.length ? await service.from("profiles").select("id,display_name,phone_number").in("id", ids) : { data: [], error: null };
       if (profileError) throw profileError;
       const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
       const users = (assignments ?? []).map((item) => ({
         id: item.user_id,
         email: authById.get(item.user_id)?.email ?? "",
         displayName: profileById.get(item.user_id)?.display_name ?? "",
+        phoneNumber: profileById.get(item.user_id)?.phone_number ?? "",
+        isActive: authById.has(item.user_id) ? userIsActive(authById.get(item.user_id)!) : false,
         role: item.role as PortalRole,
       })).filter((item) => item.email);
       return jsonResponse({ users }, 200, origin);
@@ -375,10 +397,21 @@ Deno.serve(async (request: Request): Promise<Response> => {
         const { data: admins, error } = await service.from("user_roles").select("user_id").eq("role", "admin");
         if (error) throw error;
         const isAdminTarget = (admins ?? []).some((item) => item.user_id === target.id);
-        if (isAdminTarget && (admins ?? []).length <= 1) return jsonResponse({ error: "The last administrator cannot be removed." }, 400, origin);
+        const authUsers = await allAuthUsers(service);
+        const authById = new Map(authUsers.map((item) => [item.id, item]));
+        const activeAdministratorIds = new Set((admins ?? []).filter((item) => {
+          const adminUser = authById.get(item.user_id);
+          return adminUser && userIsActive(adminUser);
+        }).map((item) => item.user_id));
+        if (!canRemoveAdministrator({ isAdministrator: isAdminTarget, isActiveTarget: activeAdministratorIds.has(target.id), administratorCount: (admins ?? []).length, activeAdministratorCount: activeAdministratorIds.size })) {
+          return jsonResponse({ error: activeAdministratorIds.size <= 1 && activeAdministratorIds.has(target.id) ? "The last active administrator cannot be removed." : "The last administrator cannot be removed." }, 400, origin);
+        }
         const { error: deleteError } = await service.from("user_roles").delete().eq("user_id", target.id);
         if (deleteError) throw new Error("Portal access could not be removed.");
       } else {
+        if (!canManuallyAssignRole(parsed.data.role)) {
+          return jsonResponse({ error: "New administrator access must be completed through the secure invitation flow." }, 403, origin);
+        }
         const { error } = await service.from("user_roles").upsert({ user_id: target.id, role: parsed.data.role }, { onConflict: "user_id,role" });
         if (error) throw new Error("That role could not be assigned.");
       }

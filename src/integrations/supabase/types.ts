@@ -42,6 +42,8 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          invited_at: string | null
+          invited_by: string | null
           registered_at: string | null
           registered_user_id: string | null
           status: string
@@ -52,6 +54,8 @@ export type Database = {
           created_at?: string
           email: string
           id?: string
+          invited_at?: string | null
+          invited_by?: string | null
           registered_at?: string | null
           registered_user_id?: string | null
           status?: string
@@ -61,6 +65,8 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          invited_at?: string | null
+          invited_by?: string | null
           registered_at?: string | null
           registered_user_id?: string | null
           status?: string
@@ -1542,6 +1548,15 @@ export type Database = {
     Functions: {
       claim_first_admin_role: {
         Args: { p_email: string; p_user_id: string }
+        Returns: boolean
+      }
+      complete_invited_admin_registration: {
+        Args: {
+          p_email: string
+          p_full_name: string
+          p_phone_number: string
+          p_user_id: string
+        }
         Returns: boolean
       }
       has_role: {

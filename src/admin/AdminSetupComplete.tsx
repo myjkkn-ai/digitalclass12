@@ -22,7 +22,7 @@ export default function AdminSetupComplete() {
 
   useEffect(() => {
     let active = true;
-    const verifyAdmin = async (user: { id: string; email?: string | null } | null) => {
+    const verifyInvitation = async (user: { id: string; email?: string | null } | null) => {
       if (!user) {
         if (active) {
           setAccessChecked(true);
@@ -31,10 +31,10 @@ export default function AdminSetupComplete() {
         return;
       }
 
-      const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
+      const { data: invitation, error: invitationError } = await supabase.functions.invoke("admin-complete-invitation", { body: { action: "status" } });
       if (!active) return;
       setAccessChecked(true);
-      if (roleError || isAdmin !== true || !user.email) {
+      if (invitationError || invitation?.valid !== true || !user.email) {
         setInviteReady(false);
         return;
       }
@@ -50,7 +50,7 @@ export default function AdminSetupComplete() {
         setAccessChecked(true);
         setInviteReady(false);
       } else if (session?.user && (event === "INITIAL_SESSION" || event === "SIGNED_IN")) {
-        void verifyAdmin(session.user);
+        void verifyInvitation(session.user);
       }
     });
 
@@ -59,7 +59,7 @@ export default function AdminSetupComplete() {
         if (active) setAccessChecked(true);
         return;
       }
-      void verifyAdmin(data.user);
+      void verifyInvitation(data.user);
     }).catch(() => {
       if (active) setAccessChecked(true);
     });
@@ -89,28 +89,17 @@ export default function AdminSetupComplete() {
     setBusy(true);
     setError("");
     try {
-      const { data: identity, error: identityError } = await supabase.auth.getUser();
-      if (identityError || !identity.user || identity.user.email !== email || !identity.user.email_confirmed_at) {
-        throw new Error("Your approved administrator invitation could not be verified.");
-      }
-      const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", { _user_id: identity.user.id, _role: "admin" });
-      if (roleError || isAdmin !== true) throw new Error("This account is not authorized for administrator setup.");
-
       const normalizedName = validated.data.fullName;
       const normalizedPhone = normalizeAdminPhone(validated.data.phoneNumber);
-      const { error: profileError } = await supabase.from("profiles").update({ display_name: normalizedName, phone_number: normalizedPhone }).eq("id", identity.user.id);
-      if (profileError) throw new Error("Your account could not be completed.");
-      const { error: updateError } = await supabase.auth.updateUser({ password: validated.data.password, data: { display_name: normalizedName, phone_number: normalizedPhone } });
-      if (updateError) {
-        setError("Your account could not be completed. Reopen the invitation email or request a new setup email.");
-        return;
-      }
-      await supabase.auth.signOut();
+      const { data: result, error: completionError } = await supabase.functions.invoke("admin-complete-invitation", {
+        body: { action: "complete", fullName: normalizedName, phoneNumber: normalizedPhone, password: validated.data.password, confirmation: validated.data.confirmation },
+      });
+      if (completionError || result?.success !== true) throw new Error(result?.error ?? "Your account could not be completed. Reopen the invitation email or ask an administrator for help.");
+      const { error: signOutError } = await supabase.auth.signOut();
       setComplete(true);
+      if (signOutError) setError("Registration completed, but sign-out did not finish. Continue to Admin Login; if the session remains open, use the Admin Dashboard menu to sign out first.");
     } catch (submitError) {
-      setError(submitError instanceof Error && submitError.message !== "Your account could not be completed."
-        ? submitError.message
-        : "Your account could not be completed. Reopen the invitation email or request a new setup email.");
+      setError(submitError instanceof Error ? submitError.message : "Your account could not be completed. Reopen the invitation email or ask an administrator for help.");
     } finally {
       setBusy(false);
     }
@@ -121,13 +110,13 @@ export default function AdminSetupComplete() {
       <section className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
         <Link to="/admin/login" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Admin Portal Login</Link>
         <div className="mt-8 flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="size-5" /></span><div><p className="text-sm font-semibold">DigiLearn AI</p><p className="text-xs text-muted-foreground">Administrator setup</p></div></div>
-        <div className="mt-7 space-y-2"><h1 className="text-2xl font-semibold tracking-tight">Administrator registration</h1><p className="text-sm leading-6 text-muted-foreground">Complete your approved invitation with your name, mobile number, and password.</p></div>
+        <div className="mt-7 space-y-2"><h1 className="text-2xl font-semibold tracking-tight">Administrator registration</h1><p className="text-sm leading-6 text-muted-foreground">Complete your confirmed administrator invitation with your name, mobile number, and password.</p></div>
         {complete ? (
-          <div className="mt-6 space-y-4"><p role="status" className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm">Registration is complete. Redirecting you to Admin Login…</p><Button asChild className="w-full"><Link to="/admin/login" state={{ adminRegistrationComplete: true }}>Continue to Admin Login</Link></Button></div>
+          <div className="mt-6 space-y-4"><p role="status" className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm">Registration is complete. Redirecting you to Admin Login…</p>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}<Button asChild className="w-full"><Link to="/admin/login" state={{ adminRegistrationComplete: true }}>Continue to Admin Login</Link></Button></div>
         ) : !accessChecked ? (
           <p role="status" className="mt-6 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Verifying your administrator invitation…</p>
         ) : !inviteReady ? (
-          <div className="mt-6 space-y-4"><p role="alert" className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm leading-6">First administrator setup has already been claimed for this project. Additional administrators can register only after an existing administrator approves your email and sends a secure invitation.</p><Button asChild variant="outline" className="w-full"><Link to="/admin/login">Go to Admin Login</Link></Button></div>
+          <div className="mt-6 space-y-4"><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm leading-6">A valid, confirmed administrator invitation was not found for this account. Open the latest invitation email from the same address, or ask an administrator to approve and invite you.</p><div className="grid gap-3 sm:grid-cols-2"><Button asChild variant="outline"><Link to="/admin/access">Admin Access</Link></Button><Button asChild><Link to="/admin/login">Admin Login</Link></Button></div></div>
         ) : (
           <form onSubmit={submit} className="mt-6 space-y-4">
             <div className="space-y-2"><Label htmlFor="setup-full-name">Full Name</Label><Input id="setup-full-name" autoComplete="name" minLength={2} maxLength={100} required value={fullName} onChange={(event) => setFullName(event.target.value)} /></div>

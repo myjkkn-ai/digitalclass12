@@ -70,15 +70,32 @@ Deno.serve(async (request: Request): Promise<Response> => {
       .eq("email", invite.email)
       .maybeSingle();
     if (approvalError) return jsonResponse({ error: "Administrator invitations are temporarily unavailable." }, 503, origin);
-    if (!canSendAdminInvite({ userId: callerId, isAdmin: true, approval })) {
+    if (!approval || !canSendAdminInvite({ userId: callerId, isAdmin: true, approval })) {
       return jsonResponse({ error: "No pending administrator approval is available for that address." }, 404, origin);
     }
 
+    const { data: invitation, error: invitationError } = await service
+      .from("admin_registration_approvals")
+      .update({ status: "invited", invited_at: new Date().toISOString(), invited_by: callerId })
+      .eq("id", approval.id)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (invitationError) return jsonResponse({ error: "The approved address could not be prepared for invitation." }, 503, origin);
+    if (!invitation) return jsonResponse({ error: "This approval has already been invited or used. Refresh the administrator list." }, 409, origin);
+
     const { error: inviteError } = await service.auth.admin.inviteUserByEmail(invite.email, {
-      redirectTo: `${origin ?? "https://skilltrack-journey-guy.gptengineer.run"}/admin/complete-setup`,
+      redirectTo: `${origin ?? "https://skilltrack-journey-guy.gptengineer.run"}/admin/register`,
       data: { display_name: invite.email.split("@")[0].slice(0, 100) || "Administrator" },
     });
-    if (inviteError) return jsonResponse({ error: "The invitation could not be sent. Check for an existing account and try again." }, 409, origin);
+    if (inviteError) {
+      await service.from("admin_registration_approvals")
+        .update({ status: "pending", invited_at: null, invited_by: null })
+        .eq("id", invitation.id)
+        .eq("status", "invited")
+        .eq("invited_by", callerId);
+      return jsonResponse({ error: "The invitation could not be sent. That email may already have an Auth account, or email delivery is unavailable." }, 409, origin);
+    }
 
     return jsonResponse({ success: true, message: "A secure administrator invitation has been sent." }, 200, origin);
   } catch {

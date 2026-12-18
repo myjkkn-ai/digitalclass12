@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
+  getSession: vi.fn(),
+  onAuthStateChange: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   rpc: vi.fn(),
@@ -11,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    auth: { signInWithPassword: mocks.signInWithPassword, signOut: mocks.signOut },
+    auth: { getSession: mocks.getSession, onAuthStateChange: mocks.onAuthStateChange, signInWithPassword: mocks.signInWithPassword, signOut: mocks.signOut },
     functions: { invoke: mocks.invoke },
     rpc: mocks.rpc,
   },
@@ -25,6 +27,7 @@ function renderRegistrationPage() {
       <Routes>
         <Route path="/admin/register" element={<AdminRegistrationPage />} />
         <Route path="/admin/dashboard" element={<p>Admin Dashboard Page</p>} />
+        <Route path="/admin/complete-setup" element={<p>Invitation Setup Page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -32,9 +35,13 @@ function renderRegistrationPage() {
 
 describe("one-time first-admin registration page", () => {
   beforeEach(() => {
-    mocks.invoke.mockImplementation((_name, options) => Promise.resolve(options.body.action === "status"
-      ? { data: { available: true, hasAdministrator: false, bootstrapClaimed: false, bootstrapReserved: false, setupCodeConfigured: true }, error: null }
-      : { data: { success: true }, error: null }));
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    mocks.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
+    mocks.invoke.mockImplementation((name, options) => Promise.resolve(name === "admin-complete-invitation"
+      ? { data: { valid: false, completed: false }, error: null }
+      : options.body.action === "status"
+        ? { data: { available: true, hasAdministrator: false, bootstrapClaimed: false, bootstrapReserved: false, setupCodeConfigured: true }, error: null }
+        : { data: { success: true }, error: null }));
     mocks.signInWithPassword.mockResolvedValue({ data: { user: { id: "first-admin-id" } }, error: null });
     mocks.rpc.mockResolvedValue({ data: true, error: null });
     mocks.signOut.mockResolvedValue({ error: null });
@@ -88,5 +95,17 @@ describe("one-time first-admin registration page", () => {
     renderRegistrationPage();
 
     expect(await screen.findByText(/ADMIN_FIRST_SETUP_CODE in Project Settings/)).toBeInTheDocument();
+  });
+
+  it("routes a confirmed invited administrator to invitation completion instead of the claimed-bootstrap message", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { user: { id: "invited-admin-id" } } }, error: null });
+    mocks.invoke.mockImplementation((name) => Promise.resolve(name === "admin-complete-invitation"
+      ? { data: { valid: true, completed: false }, error: null }
+      : { data: { available: false, hasAdministrator: true, bootstrapClaimed: true, bootstrapReserved: false, setupCodeConfigured: false }, error: null }));
+    renderRegistrationPage();
+
+    expect(await screen.findByText("Invitation Setup Page")).toBeInTheDocument();
+    expect(mocks.invoke).toHaveBeenCalledWith("admin-complete-invitation", { body: { action: "status" } });
+    expect(mocks.invoke).not.toHaveBeenCalledWith("admin-first-setup", expect.anything());
   });
 });

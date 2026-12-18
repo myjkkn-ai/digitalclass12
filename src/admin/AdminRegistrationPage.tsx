@@ -33,6 +33,19 @@ export default function AdminRegistrationPage() {
     setChecking(true);
     setError("");
     try {
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (session) {
+        const { data: invitation, error: invitationError } = await supabase.functions.invoke("admin-complete-invitation", { body: { action: "status" } });
+        if (!invitationError && invitation?.valid === true) {
+          navigate("/admin/complete-setup", { replace: true });
+          return;
+        }
+        if (!invitationError && invitation?.completed === true) {
+          navigate("/admin/dashboard", { replace: true });
+          return;
+        }
+      }
       const { data, error: statusError } = await supabase.functions.invoke("admin-first-setup", { body: { action: "status" } });
       if (statusError || !data || typeof data.available !== "boolean") {
         setStatus(null);
@@ -46,10 +59,16 @@ export default function AdminRegistrationPage() {
     } finally {
       setChecking(false);
     }
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user && (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
+        queueMicrotask(() => void loadStatus());
+      }
+    });
     void loadStatus();
+    return () => subscription.unsubscribe();
   }, [loadStatus]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
