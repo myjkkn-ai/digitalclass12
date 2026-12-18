@@ -67,3 +67,8 @@
 - [ ] Add student notifications, report/fake-job review, and global location-aware search only when trusted data sources support them.
 - [x] Browser-test the main student flow using a temporary student account and real feed listings: document upload/view/download/delete, skills/targets, scored quiz and saved-answer review, recommendations, location filters, company pages, and application tracking.
 - [ ] Complete the broader platform security/performance audit and verify profile-field edits with an owner-provided student account.
+
+# Selected Security Findings
+
+- [x] Remove the obsolete chat-history endpoint that allowed caller-chosen conversation keys to overwrite saved conversations.
+- [ ] After the owner publishes the updated Courses page, restrict direct student file reads and keep published lessons available through verified short-lived links; waits for confirmation because removing the old rule beforehand could interrupt the currently published page.

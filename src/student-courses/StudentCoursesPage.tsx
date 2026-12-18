@@ -16,7 +16,6 @@ type Course = Pick<Tables<"subjects">, "id" | "name" | "description">;
 type Lesson = Pick<Tables<"study_materials">, "id" | "subject_id" | "title" | "chapter" | "description" | "file_path" | "mime_type">;
 type StudentIdentity = { id: string; email: string | null };
 type PreparedLesson = { lesson: Lesson; url: string };
-const RESOURCE_BUCKET = "admin-learning-resources";
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Please try again.";
@@ -160,8 +159,10 @@ export default function StudentCoursesPage() {
     try {
       const { data: identity, error: identityError } = await supabase.auth.getUser();
       if (identityError || !identity.user) throw new Error("Your school session has ended. Sign in again to open this lesson.");
-      const { data: signedFile, error: fileError } = await supabase.storage.from(RESOURCE_BUCKET).createSignedUrl(lesson.file_path, 300);
-      if (fileError) throw new Error("This lesson file isn’t available. Please contact your teacher.");
+      const { data: signedFile, error: fileError } = await supabase.functions.invoke("student-learning-resource", {
+        body: { filePath: lesson.file_path },
+      });
+      if (fileError || typeof signedFile?.signedUrl !== "string") throw new Error("This lesson file isn’t available. Please contact your teacher.");
 
       if (openedWindow) {
         const recorded = await recordLessonView(lesson, identity.user.id);
