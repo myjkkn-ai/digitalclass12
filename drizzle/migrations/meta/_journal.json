@@ -162,6 +162,13 @@
       "when": 1797568319257,
       "tag": "0022_index_learning_roadmap_step_owner_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797569284504,
+      "tag": "0023_student_profile_semester_labels",
+      "breakpoints": true
     }
   ]
 }

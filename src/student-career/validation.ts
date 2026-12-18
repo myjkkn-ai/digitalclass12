@@ -28,32 +28,20 @@ export const careerProfileSchema = z.object({
     const parsed = new Date(`${value}T00:00:00.000Z`);
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && value <= new Date().toISOString().slice(0, 10);
   }, "Enter a valid date of birth that is not in the future."),
-  gender: z.string().trim().max(60, "Gender must be 60 characters or fewer."),
+  gender: z.enum(["Male", "Female", "Third Gender"]).or(z.literal("")),
   collegeName: z.string().trim().max(180, "College name must be 180 characters or fewer."),
   degree: z.string().trim().max(120, "Degree must be 120 characters or fewer."),
   department: z.string().trim().max(160, "Department must be 160 characters or fewer."),
   graduationYear: optionalInteger(1970, 2200, "Enter a valid graduation year."),
-  currentAcademicYear: optionalInteger(1, 12, "Academic year must be from 1 to 12."),
-  currentSemester: optionalInteger(1, 20, "Semester must be from 1 to 20."),
-  gpaValue: optionalDecimal(0, 100, "Enter a valid GPA or CGPA."),
-  gpaScale: optionalDecimal(0.01, 100, "Enter the scale used for your GPA or CGPA."),
-  percentage: optionalDecimal(0, 100, "Percentage must be from 0 to 100."),
-  backlogs: optionalInteger(0, 999, "Backlogs cannot be negative."),
+  currentSemester: z.enum(["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "Completed"]).or(z.literal("")),
+  gpaValue: optionalDecimal(0, 10, "CGPA must be between 0 and 10."),
   currentLocation: z.string().trim().max(200, "Location must be 200 characters or fewer."),
   careerObjective: z.string().trim().max(2000, "Career objective must be 2,000 characters or fewer."),
   linkedinUrl: optionalUrl,
-  githubUrl: optionalUrl,
-  portfolioUrl: optionalUrl,
   careerInterests: z.string().trim().max(500, "Career interests are too long."),
   preferredLocations: z.string().trim().max(500, "Preferred locations are too long."),
   locationRecommendationsEnabled: z.boolean(),
-}).superRefine((values, context) => {
-  if (Boolean(values.gpaValue) !== Boolean(values.gpaScale)) {
-    context.addIssue({ code: "custom", path: ["gpaScale"], message: "Enter both your GPA and its grading scale." });
-  } else if (values.gpaValue && values.gpaScale && Number(values.gpaValue) > Number(values.gpaScale)) {
-    context.addIssue({ code: "custom", path: ["gpaValue"], message: "GPA cannot exceed its grading scale." });
-  }
-});
+}).strict();
 
 export type CareerProfileFormValues = z.infer<typeof careerProfileSchema>;
 

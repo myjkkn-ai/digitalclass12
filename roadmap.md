@@ -12,6 +12,7 @@
 - [ ] Verify lesson opens and most-viewed reports with a registered student account and a published lesson; the current database has no course or lesson records to exercise.
 - [x] Upgrade approved React Router and Zod major versions, update validation compatibility, and clear remaining high-severity dependency findings.
 - [ ] Complete the approved administrator’s email confirmation, then verify real admin sign-in and privileged actions; waits on the confirmation link in the owner’s inbox.
+- [x] Apply the uploaded Admin Workspace and student profile changes: remove the dedicated AI page and update profile fields with the requested choices.
 
 # Student Feedback Modules
 

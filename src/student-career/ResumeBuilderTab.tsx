@@ -78,7 +78,7 @@ export default function ResumeBuilderTab({ profileId, email }: { profileId: stri
   const profileQuery = useQuery({
     queryKey: ["student-resume-profile", profileId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("display_name,phone_number,current_location,linkedin_url,github_url,portfolio_url,career_objective,college_name,degree,department,graduation_year,gpa_value,gpa_scale").eq("id", profileId).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select("display_name,phone_number,current_location,linkedin_url,github_url,portfolio_url,career_objective,college_name,degree,department,graduation_year,gpa_value").eq("id", profileId).maybeSingle();
       if (error) throw error;
       if (!data) throw new Error("Your saved profile could not be found.");
       return data;

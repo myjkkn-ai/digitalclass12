@@ -21,7 +21,7 @@ describe("resume snapshots", () => {
       profile: {
         display_name: "Ari Student", phone_number: null, current_location: "Erode", linkedin_url: null,
         github_url: "https://github.com/ari", portfolio_url: null, career_objective: null, college_name: "Example College",
-        degree: "B.Sc", department: "Computer Science", graduation_year: 2027, gpa_value: null, gpa_scale: null,
+        degree: "B.Sc", department: "Computer Science", graduation_year: 2027, gpa_value: 8.1,
       },
       email: "ari@example.com",
       skills: [{ skill_name: "Python" }],
@@ -29,7 +29,7 @@ describe("resume snapshots", () => {
       certifications: [],
     });
     expect(content).toMatchObject({ fullName: "Ari Student", email: "ari@example.com", location: "Erode", summary: "", skills: ["Python"] });
-    expect(content.education).toEqual(["B.Sc · Computer Science", "Example College · Graduation 2027"]);
+    expect(content.education).toEqual(["B.Sc · Computer Science", "Example College · Graduation 2027", "CGPA 8.1"]);
   });
 
   it("rejects invalid project URLs and reversed project dates", () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, Megaphone, BookOpen, Bot, ChevronRight,
+  Activity, Megaphone, BookOpen, ChevronRight,
   FileStack, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText,
   Moon, Settings2, ShieldCheck, Sun, Users, X,
 } from "lucide-react";
@@ -12,7 +12,7 @@ import { useAdminAuth } from "./AdminAuth";
 import AdminDashboard from "./AdminDashboard";
 import AdminAnalytics from "./AdminAnalytics";
 import { AdminAnnouncements, AdminMaterials, AdminSubjects } from "./ContentAdmin";
-import { AdminChatbot, AdminConversations, AdminFeedback, AdminSettings, AdminStudents } from "./AiAdmin";
+import { AdminConversations, AdminFeedback, AdminSettings, AdminStudents } from "./AiAdmin";
 import { AdminFeedbackEvidence, AdminStudentFeedback, AdminStudentReplies } from "./StudentFeedbackAdmin";
 
 const navigation = [
@@ -24,7 +24,6 @@ const navigation = [
   { title: "Students", path: "/admin/students", icon: Users, roles: ["admin"] },
   { title: "Courses", path: "/admin/courses", icon: BookOpen, roles: ["admin"] },
   { title: "Lessons", path: "/admin/lessons", icon: FileStack, roles: ["admin"] },
-  { title: "DigiLearn AI", path: "/admin/ai", icon: Bot, roles: ["admin"] },
   { title: "Conversations", path: "/admin/conversations", icon: MessageSquareText, roles: ["admin", "moderator"] },
   { title: "AI feedback & reports", path: "/admin/feedback", icon: Activity, roles: ["admin", "moderator"] },
   { title: "Announcements", path: "/admin/announcements", icon: Megaphone, roles: ["admin"] },
@@ -42,7 +41,6 @@ const pageDetails: Record<string, { title: string; eyebrow: string }> = {
   lessons: { title: "Lesson management", eyebrow: "Learning library" },
   subjects: { title: "Course management", eyebrow: "Learning library" },
   materials: { title: "Lesson management", eyebrow: "Learning library" },
-  ai: { title: "DigiLearn AI", eyebrow: "Learning assistant" },
   conversations: { title: "Chat conversations", eyebrow: "Learning assistant" },
   feedback: { title: "Feedback & reports", eyebrow: "Student voice" },
   announcements: { title: "Announcements", eyebrow: "Student communication" },
@@ -130,7 +128,6 @@ export default function AdminPortal() {
       case "subjects": return <AdminSubjects />;
       case "lessons":
       case "materials": return <AdminMaterials />;
-      case "ai": return <AdminChatbot />;
       case "conversations": return <AdminConversations />;
       case "feedback": return <AdminFeedback />;
       case "announcements": return <AdminAnnouncements />;

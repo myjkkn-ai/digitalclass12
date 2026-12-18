@@ -191,7 +191,7 @@ export default function AdminLogin() {
         <div className="relative max-w-xl space-y-6">
           <span className="inline-flex items-center gap-2 rounded-full border border-primary-foreground/20 px-3 py-1 text-xs uppercase tracking-[.18em] text-primary-foreground/75"><ShieldCheck className="size-3.5" /> Secure workspace</span>
           <h1 className="text-5xl font-semibold leading-[1.08] tracking-tight">Learning is stronger when it’s well supported.</h1>
-          <p className="max-w-lg text-lg leading-8 text-primary-foreground/70">Manage students, learning resources, announcements, and DigiLearn AI from one calm, focused workspace.</p>
+          <p className="max-w-lg text-lg leading-8 text-primary-foreground/70">Manage students, learning resources, feedback, and announcements from one calm, focused workspace.</p>
         </div>
         <p className="relative text-sm text-primary-foreground/55">Authorized administrators only · Digital Class 12</p>
       </section>

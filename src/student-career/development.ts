@@ -129,7 +129,6 @@ export function makeResumeContent(input: {
     department: string | null;
     graduation_year: number | null;
     gpa_value: number | null;
-    gpa_scale: number | null;
   };
   email: string;
   skills: Array<{ skill_name: string }>;
@@ -140,7 +139,7 @@ export function makeResumeContent(input: {
   const education = [
     [profile.degree, profile.department].filter(Boolean).join(" · "),
     [profile.college_name, profile.graduation_year ? `Graduation ${profile.graduation_year}` : ""].filter(Boolean).join(" · "),
-    profile.gpa_value !== null && profile.gpa_scale !== null ? `GPA ${profile.gpa_value}/${profile.gpa_scale}` : "",
+    profile.gpa_value !== null ? `CGPA ${profile.gpa_value}` : "",
   ].filter(Boolean);
   return {
     fullName: profile.display_name,

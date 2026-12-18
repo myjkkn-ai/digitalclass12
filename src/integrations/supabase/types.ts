@@ -569,6 +569,7 @@ export type Database = {
           current_academic_year: number | null
           current_location: string | null
           current_semester: number | null
+          current_semester_label: string | null
           date_of_birth: string | null
           degree: string | null
           department: string | null
@@ -600,6 +601,7 @@ export type Database = {
           current_academic_year?: number | null
           current_location?: string | null
           current_semester?: number | null
+          current_semester_label?: string | null
           date_of_birth?: string | null
           degree?: string | null
           department?: string | null
@@ -630,6 +632,7 @@ export type Database = {
           current_academic_year?: number | null
           current_location?: string | null
           current_semester?: number | null
+          current_semester_label?: string | null
           date_of_birth?: string | null
           degree?: string | null
           department?: string | null
