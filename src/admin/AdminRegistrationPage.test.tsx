@@ -3,60 +3,40 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getUser: vi.fn(),
-  onAuthStateChange: vi.fn(),
-  updateUser: vi.fn(),
+  invoke: vi.fn(),
+  signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   rpc: vi.fn(),
-  profileSelect: vi.fn(),
-  profileUpdate: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
-    auth: {
-      getUser: mocks.getUser,
-      onAuthStateChange: mocks.onAuthStateChange,
-      updateUser: mocks.updateUser,
-      signOut: mocks.signOut,
-    },
+    auth: { signInWithPassword: mocks.signInWithPassword, signOut: mocks.signOut },
+    functions: { invoke: mocks.invoke },
     rpc: mocks.rpc,
-    from: vi.fn(() => ({
-      select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle: mocks.profileSelect })) })),
-      update: vi.fn((values) => {
-        mocks.profileUpdate(values);
-        return { eq: vi.fn().mockResolvedValue({ error: null }) };
-      }),
-    })),
   },
 }));
 
 import AdminRegistrationPage from "./AdminRegistrationPage";
-
-const invitedAdmin = {
-  id: "invited-admin-id",
-  email: "approved.admin@example.org",
-  email_confirmed_at: "2026-12-18T10:00:00.000Z",
-};
 
 function renderRegistrationPage() {
   return render(
     <MemoryRouter initialEntries={["/admin/register"]}>
       <Routes>
         <Route path="/admin/register" element={<AdminRegistrationPage />} />
-        <Route path="/admin/login" element={<p>Admin Login Page</p>} />
+        <Route path="/admin/dashboard" element={<p>Admin Dashboard Page</p>} />
       </Routes>
     </MemoryRouter>,
   );
 }
 
-describe("invitation-only Admin Register page", () => {
+describe("one-time first-admin registration page", () => {
   beforeEach(() => {
-    mocks.getUser.mockResolvedValue({ data: { user: invitedAdmin }, error: null });
-    mocks.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } });
+    mocks.invoke.mockImplementation((_name, options) => Promise.resolve(options.body.action === "status"
+      ? { data: { available: true, hasAdministrator: false, bootstrapClaimed: false, bootstrapReserved: false, setupCodeConfigured: true }, error: null }
+      : { data: { success: true }, error: null }));
+    mocks.signInWithPassword.mockResolvedValue({ data: { user: { id: "first-admin-id" } }, error: null });
     mocks.rpc.mockResolvedValue({ data: true, error: null });
-    mocks.profileSelect.mockResolvedValue({ data: { phone_number: null }, error: null });
-    mocks.updateUser.mockResolvedValue({ error: null });
     mocks.signOut.mockResolvedValue({ error: null });
   });
 
@@ -64,42 +44,49 @@ describe("invitation-only Admin Register page", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the requested fields for a signed-in, confirmed administrator", async () => {
+  it("shows the requested fields only while first-admin setup is available", async () => {
     renderRegistrationPage();
 
     expect(await screen.findByLabelText("Full Name")).toBeInTheDocument();
-    expect(screen.getByLabelText("Email Address")).toHaveValue(invitedAdmin.email);
+    expect(screen.getByLabelText("Email Address")).toBeInTheDocument();
     expect(screen.getByLabelText("Mobile Number")).toBeInTheDocument();
     expect(screen.getByLabelText("Create Password")).toBeInTheDocument();
     expect(screen.getByLabelText("Confirm Password")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Register" })).toBeInTheDocument();
+    expect(screen.getByLabelText("One-time setup code")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create First Admin" })).toBeInTheDocument();
   });
 
-  it("saves valid setup details and redirects to Admin Login", async () => {
+  it("creates the first admin and redirects to the Admin Dashboard", async () => {
     renderRegistrationPage();
 
     fireEvent.change(await screen.findByLabelText("Full Name"), { target: { value: "Jordan Lee" } });
+    fireEvent.change(screen.getByLabelText("Email Address"), { target: { value: "OWNER@EXAMPLE.ORG" } });
     fireEvent.change(screen.getByLabelText("Mobile Number"), { target: { value: "+1 (555) 123-4567" } });
     fireEvent.change(screen.getByLabelText("Create Password"), { target: { value: "StrongPassword123" } });
     fireEvent.change(screen.getByLabelText("Confirm Password"), { target: { value: "StrongPassword123" } });
-    fireEvent.click(screen.getByRole("button", { name: "Register" }));
+    fireEvent.change(screen.getByLabelText("One-time setup code"), { target: { value: "owner-held-code" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create First Admin" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Registration is complete.");
-    await waitFor(() => expect(screen.getByText("Admin Login Page")).toBeInTheDocument(), { timeout: 2500 });
-    expect(mocks.profileUpdate).toHaveBeenCalledWith({ display_name: "Jordan Lee", phone_number: "+15551234567" });
-    expect(mocks.updateUser).toHaveBeenCalledWith({
-      password: "StrongPassword123",
-      data: { display_name: "Jordan Lee", phone_number: "+15551234567" },
-    });
+    await waitFor(() => expect(screen.getByText("Admin Dashboard Page")).toBeInTheDocument());
+    expect(mocks.invoke).toHaveBeenCalledWith("admin-first-setup", expect.objectContaining({
+      body: expect.objectContaining({ action: "register", email: "owner@example.org", fullName: "Jordan Lee", phoneNumber: "+15551234567" }),
+    }));
+    expect(mocks.signInWithPassword).toHaveBeenCalledWith({ email: "owner@example.org", password: "StrongPassword123" });
   });
 
-  it("does not reveal registration fields for an uninvited student", async () => {
-    mocks.getUser.mockResolvedValue({ data: { user: { id: "student-id", email: "student@example.org" } }, error: null });
-    mocks.rpc.mockResolvedValue({ data: false, error: null });
+  it("keeps first-admin registration closed when an administrator already exists", async () => {
+    mocks.invoke.mockResolvedValue({ data: { available: false, hasAdministrator: true, bootstrapClaimed: true, bootstrapReserved: false, setupCodeConfigured: false }, error: null });
     renderRegistrationPage();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("A valid invitation for an authorized administrator is required");
+    expect(await screen.findByText(/First administrator setup has already been claimed/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Create Password")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Register" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Create First Admin" })).not.toBeInTheDocument();
+  });
+
+  it("explains when the owner has not configured the setup code", async () => {
+    mocks.invoke.mockResolvedValue({ data: { available: false, hasAdministrator: false, bootstrapClaimed: false, bootstrapReserved: false, setupCodeConfigured: false }, error: null });
+    renderRegistrationPage();
+
+    expect(await screen.findByText(/ADMIN_FIRST_SETUP_CODE in Project Settings/)).toBeInTheDocument();
   });
 });

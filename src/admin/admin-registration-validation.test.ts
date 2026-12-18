@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminSetupSchema, normalizeAdminPhone } from "./admin-registration-validation";
+import { adminSetupSchema, firstAdminRegistrationSchema, normalizeAdminPhone } from "./admin-registration-validation";
 
 const validSetup = {
   fullName: "Jordan Lee",
@@ -22,5 +22,20 @@ describe("administrator registration validation", () => {
 
   it("rejects mismatched passwords", () => {
     expect(adminSetupSchema.safeParse({ ...validSetup, confirmation: "DifferentPassword123" }).success).toBe(false);
+  });
+
+  it("validates and normalizes first-admin identity details", () => {
+    const result = firstAdminRegistrationSchema.safeParse({
+      ...validSetup,
+      email: "  OWNER@EXAMPLE.ORG ",
+      setupCode: "one-time-owner-code",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.email).toBe("owner@example.org");
+  });
+
+  it("rejects invalid first-admin email or missing setup code", () => {
+    expect(firstAdminRegistrationSchema.safeParse({ ...validSetup, email: "not-an-email", setupCode: "code" }).success).toBe(false);
+    expect(firstAdminRegistrationSchema.safeParse({ ...validSetup, email: "owner@example.org", setupCode: " " }).success).toBe(false);
   });
 });

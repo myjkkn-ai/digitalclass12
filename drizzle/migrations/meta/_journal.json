@@ -288,6 +288,13 @@
       "when": 1797590012384,
       "tag": "0040_correct_admin_setup_phone_validation_pattern",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797590640832,
+      "tag": "0041_claim_first_admin_with_setup_code",
+      "breakpoints": true
     }
   ]
 }
