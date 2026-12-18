@@ -37,12 +37,20 @@
 - [x] Add real-data job search filters and transparent self-assessed skill matching; label source coverage gaps and never show sample jobs.
 - [ ] Add India-local and broader global sources after a suitable provider is connected; add distance, visa, eligibility, and internship filters as source data permits.
 - [x] Add the private profile-aware AI Career Assistant with real active job-listing context and location-sharing preference respected.
-- [ ] Add a saved skill-gap learning roadmap with recommended resources and tracked milestones.
-- [ ] Add student-owned project, certification, and experience records for richer matching.
+- [x] Add saved, job-specific skill-gap learning plans with curated resources and tracked steps from current verified listings.
+- [x] Complete the owner-selected Resume & learning milestone: private project/certificate records, multi-version resume builder, AI feedback, and job-focused learning plans.
+- [x] Add student-owned project and self-reported certification records for richer matching; keep them unverified until a review flow exists.
+- [ ] Add structured student-owned work and internship experience records.
 - [x] Add private saved-job lists and student-owned application tracking with status, interview dates, and notes.
 - [ ] Add dedicated internship/fresher discovery and student notifications when feed data supports them.
 - [ ] Verify profile edits, skill updates, assessment results, AI answers, document uploads/downloads, saved jobs, and application edits with a confirmed student account.
-- [ ] Add a resume builder and resume text extraction/analysis.
+- [x] Add multiple editable resume versions, three layouts, on-demand AI feedback, and browser print-to-PDF.
+- [ ] Extract text from uploaded resume files for review; current AI feedback reviews content entered in the builder.
 - [ ] Add geolocation permission, reverse geocoding, and manual location editing for nearby-job recommendations.
 - [x] Extend protected Admin Portal student records and real dashboard totals for active job listings and tracked applications.
 - [ ] Add company/recruiter profiles, recruiter verification, job moderation, and corresponding protected Admin Portal management.
+- [ ] Add a student career dashboard with real readiness, profile, assessment, saved-job, application, and interview summaries.
+- [ ] Add a dedicated Career Intelligence page with evidence-grounded eligibility, resume, interview, and skill-gap guidance.
+- [ ] Add secure recruiter invitations, candidate search, interview scheduling, application updates, and authorized messaging.
+- [ ] Add student notifications, report/fake-job review, and global location-aware search only when trusted data sources support them.
+- [ ] Complete the broader platform security/performance and end-to-end audit after a signed-in student test account and usable sample records are available.

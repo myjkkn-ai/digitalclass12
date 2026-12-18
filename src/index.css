@@ -75,3 +75,28 @@
     @apply bg-background text-foreground;
   }
 }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body * { visibility: hidden !important; }
+  .resume-print,
+  .resume-print * { visibility: visible !important; }
+  .resume-print {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    color: #111 !important;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .resume-print .text-muted-foreground { color: #444 !important; }
+  .resume-print .text-primary { color: #17365d !important; }
+  .resume-print .resume-skill-badge { border: 1px solid #aaa !important; background: white !important; color: #222 !important; }
+  .resume-section { break-inside: avoid-page; page-break-inside: avoid; }
+  .resume-print a { color: #222 !important; text-decoration: none !important; }
+}

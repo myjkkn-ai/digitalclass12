@@ -180,6 +180,7 @@ export default function StudentJobSearchPage() {
           <NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink>
           <NavLink to="/student/applications" className={navClass}>Applications</NavLink>
           <NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink>
+          <NavLink to="/student/development" className={navClass}>Career Toolkit</NavLink>
           <NavLink to="/courses" className={navClass}>Courses &amp; Lessons</NavLink>
           <NavLink to="/feedback" className={navClass}>Feedback</NavLink>
         </nav>

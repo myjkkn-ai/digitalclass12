@@ -77,6 +77,7 @@ const Index = () => {
           <Link to="/student/career-assistant" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">AI Career Assistant</Link>
           <Link to="/student/jobs" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Find Jobs</Link>
           <Link to="/student/applications" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Applications</Link>
+          <Link to="/student/development" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Career Toolkit</Link>
           <Link to="/admin/login" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Administrator sign in</Link>
           <Link to="/feedback" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Student Feedback</Link>
         </div>

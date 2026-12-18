@@ -148,6 +148,20 @@
       "when": 1797517612557,
       "tag": "0020_restrict_student_assessment_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797568301569,
+      "tag": "0021_career_resume_learning_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797568319257,
+      "tag": "0022_index_learning_roadmap_step_owner_fk",
+      "breakpoints": true
     }
   ]
 }

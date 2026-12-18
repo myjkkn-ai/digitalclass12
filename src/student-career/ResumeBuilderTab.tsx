@@ -1,0 +1,244 @@
+import { useEffect, useMemo, useState } from "react";
+import { ExternalLink, FileText, LoaderCircle, Plus, Printer, Save, Sparkles, Trash2 } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { makeResumeContent, resumeContentSchema, type ResumeContent } from "./development";
+
+type ResumeRow = Tables<"student_resumes">;
+type ResumeReview = {
+  overall: string;
+  strengths: string[];
+  improvements: string[];
+  evidenceGaps: string[];
+  suggestedBullets: string[];
+  atsChecks: Array<{ label: string; passed: boolean; detail: string }>;
+};
+type ResumeDraft = { title: string; targetRole: string; templateKey: "classic" | "modern" | "compact"; content: ResumeContent };
+const templateLabels = { classic: "Classic ATS", modern: "Modern", compact: "Compact" } as const;
+const emptyDraft: ResumeDraft = { title: "", targetRole: "", templateKey: "classic", content: { fullName: "", email: "", phone: "", location: "", linkedinUrl: "", githubUrl: "", portfolioUrl: "", summary: "", education: [], skills: [], experience: "", projects: [], certifications: [] } };
+const resumeReviewSchema = z.object({
+  overall: z.string(),
+  strengths: z.array(z.string()),
+  improvements: z.array(z.string()),
+  evidenceGaps: z.array(z.string()),
+  suggestedBullets: z.array(z.string()),
+  atsChecks: z.array(z.object({ label: z.string(), passed: z.boolean(), detail: z.string() })),
+});
+
+function contentFromRow(value: unknown): ResumeContent {
+  const parsed = resumeContentSchema.safeParse(value);
+  return parsed.success ? parsed.data : emptyDraft.content;
+}
+
+function reviewFromRow(value: unknown): ResumeReview | null {
+  const parsed = resumeReviewSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+function resumeJson(row: ResumeRow): ResumeDraft {
+  return {
+    title: row.title,
+    targetRole: row.target_role,
+    templateKey: row.template_key === "modern" || row.template_key === "compact" ? row.template_key : "classic",
+    content: contentFromRow(row.content),
+  };
+}
+
+function safeLink(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : "";
+  } catch { return ""; }
+}
+
+export default function ResumeBuilderTab({ profileId, email }: { profileId: string; email: string }) {
+  const queryClient = useQueryClient();
+  const [selectedId, setSelectedId] = useState("");
+  const [draft, setDraft] = useState<ResumeDraft>(emptyDraft);
+  const [isDirty, setIsDirty] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const resumesQuery = useQuery({
+    queryKey: ["student-resume-versions", profileId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("student_resumes").select("*").eq("profile_id", profileId).order("updated_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as ResumeRow[];
+    },
+  });
+  const profileQuery = useQuery({
+    queryKey: ["student-resume-profile", profileId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles").select("display_name,phone_number,current_location,linkedin_url,github_url,portfolio_url,career_objective,college_name,degree,department,graduation_year,gpa_value,gpa_scale").eq("id", profileId).maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Your saved profile could not be found.");
+      return data;
+    },
+  });
+  const skillsQuery = useQuery({ queryKey: ["student-resume-skills", profileId], queryFn: async () => {
+    const { data, error } = await supabase.from("student_skills").select("skill_name").eq("profile_id", profileId).order("skill_name");
+    if (error) throw error;
+    return data ?? [];
+  } });
+  const projectsQuery = useQuery({ queryKey: ["student-resume-projects", profileId], queryFn: async () => {
+    const { data, error } = await supabase.from("student_projects").select("title,role,description,technologies,repository_url,demo_url").eq("profile_id", profileId).order("updated_at", { ascending: false }).limit(30);
+    if (error) throw error;
+    return data ?? [];
+  } });
+  const certificationsQuery = useQuery({ queryKey: ["student-resume-certifications", profileId], queryFn: async () => {
+    const { data, error } = await supabase.from("student_certifications").select("title,issuing_organization,issued_on,credential_url").eq("profile_id", profileId).order("updated_at", { ascending: false }).limit(30);
+    if (error) throw error;
+    return data ?? [];
+  } });
+
+  const rows = resumesQuery.data ?? [];
+  const selectedResume = useMemo(() => rows.find((row) => row.id === selectedId) ?? rows[0] ?? null, [rows, selectedId]);
+  useEffect(() => {
+    if (!selectedResume || isDirty) return;
+    setSelectedId(selectedResume.id);
+    setDraft(resumeJson(selectedResume));
+  }, [selectedResume, isDirty]);
+
+  const createResumeMutation = useMutation({
+    mutationFn: async () => {
+      if (!profileQuery.data || skillsQuery.data === undefined || projectsQuery.data === undefined || certificationsQuery.data === undefined) throw new Error("Wait for your profile details to finish loading.");
+      const content = makeResumeContent({ profile: profileQuery.data, email, skills: skillsQuery.data, projects: projectsQuery.data, certifications: certificationsQuery.data });
+      const { data, error } = await supabase.from("student_resumes").insert({
+        profile_id: profileId,
+        title: `${profileQuery.data.display_name || "Resume"} · version ${rows.length + 1}`,
+        target_role: "",
+        template_key: "classic",
+        content,
+      }).select("*").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("The resume version was not created. Please try again.");
+      return data as ResumeRow;
+    },
+    onSuccess: async (row) => {
+      setSelectedId(row.id); setDraft(resumeJson(row)); setIsDirty(false); setFormError("");
+      await queryClient.invalidateQueries({ queryKey: ["student-resume-versions", profileId] });
+      toast.success("A new resume version is ready to edit.");
+    },
+    onError: (error) => setFormError(error instanceof Error ? error.message : "A resume version could not be created."),
+  });
+  const saveResumeMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedResume) throw new Error("Create or choose a resume version first.");
+      const title = draft.title.trim();
+      if (!title || title.length > 160) throw new Error("Enter a resume title between 1 and 160 characters.");
+      if (draft.targetRole.length > 160) throw new Error("Target role must be 160 characters or fewer.");
+      const content = resumeContentSchema.safeParse(draft.content);
+      if (!content.success) throw new Error(content.error.issues[0]?.message ?? "Check your resume details.");
+      const { data, error } = await supabase.from("student_resumes").update({ title, target_role: draft.targetRole.trim(), template_key: draft.templateKey, content: content.data, updated_at: new Date().toISOString() }).eq("id", selectedResume.id).eq("profile_id", profileId).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("The resume was not saved. Please try again.");
+    },
+    onSuccess: async () => {
+      setIsDirty(false); setFormError("");
+      await queryClient.invalidateQueries({ queryKey: ["student-resume-versions", profileId] });
+      toast.success("Resume version saved.");
+    },
+    onError: (error) => setFormError(error instanceof Error ? error.message : "The resume could not be saved."),
+  });
+  const deleteResumeMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedResume) return;
+      const { error } = await supabase.from("student_resumes").delete().eq("id", selectedResume.id).eq("profile_id", profileId);
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      setSelectedId(""); setDraft(emptyDraft); setIsDirty(false);
+      await queryClient.invalidateQueries({ queryKey: ["student-resume-versions", profileId] });
+      toast.success("Resume version deleted.");
+    },
+    onError: () => toast.error("The resume version could not be deleted."),
+  });
+  const reviewMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedResume || isDirty) throw new Error("Save this resume version before requesting feedback.");
+      const { data, error } = await supabase.functions.invoke("student-resume-review", { body: { resumeId: selectedResume.id } });
+      if (error) throw error;
+      const parsed = resumeReviewSchema.safeParse(data?.analysis);
+      if (!parsed.success) throw new Error("Resume feedback could not be validated. Please try again later.");
+      return parsed.data;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["student-resume-versions", profileId] });
+      toast.success("Resume feedback is ready.");
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Resume feedback is temporarily unavailable."),
+  });
+
+  const updateDraft = (patch: Partial<ResumeDraft>) => { setDraft((current) => ({ ...current, ...patch })); setIsDirty(true); };
+  const updateContent = (patch: Partial<ResumeContent>) => { setDraft((current) => ({ ...current, content: { ...current.content, ...patch } })); setIsDirty(true); };
+  const switchResume = (id: string) => {
+    if (isDirty && !window.confirm("Discard unsaved changes before switching resume versions?")) return;
+    setIsDirty(false); setSelectedId(id);
+    const next = rows.find((row) => row.id === id);
+    setDraft(next ? resumeJson(next) : emptyDraft);
+  };
+  const savedAnalysis = selectedResume ? reviewFromRow(selectedResume.analysis) : null;
+  const format = draft.templateKey;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-sm text-muted-foreground">Build multiple role-specific versions from your real profile and records.</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Resume Builder</h2></div><Button type="button" onClick={() => createResumeMutation.mutate()} disabled={createResumeMutation.isPending || profileQuery.isLoading || skillsQuery.isLoading || projectsQuery.isLoading || certificationsQuery.isLoading}><Plus className="mr-2 size-4" />{createResumeMutation.isPending ? "Creating…" : "Start from my profile"}</Button></div>
+      <Card className="border-border/70 shadow-none"><CardContent className="grid gap-3 p-4 md:grid-cols-[minmax(0,1fr)_220px_auto_auto] md:items-end">
+        <div className="space-y-2"><Label htmlFor="resume-version">Saved versions</Label><select id="resume-version" aria-label="Saved resume versions" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={selectedResume?.id ?? ""} onChange={(event) => switchResume(event.target.value)} disabled={!rows.length}><option value="">{rows.length ? "Choose a resume" : "No saved versions yet"}</option>{rows.map((row) => <option key={row.id} value={row.id}>{row.title}{row.target_role ? ` · ${row.target_role}` : ""}</option>)}</select></div>
+        <div className="space-y-2"><Label htmlFor="resume-template">Template</Label><select id="resume-template" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={draft.templateKey} disabled={!selectedResume} onChange={(event) => updateDraft({ templateKey: event.target.value as ResumeDraft["templateKey"] })}><option value="classic">Classic ATS</option><option value="modern">Modern</option><option value="compact">Compact</option></select></div>
+        <Button type="button" variant="outline" disabled={!selectedResume || saveResumeMutation.isPending} onClick={() => saveResumeMutation.mutate()}><Save className="mr-2 size-4" />{saveResumeMutation.isPending ? "Saving…" : isDirty ? "Save changes" : "Saved"}</Button>
+        <Button type="button" variant="outline" disabled={!selectedResume || deleteResumeMutation.isPending} onClick={() => { if (window.confirm(`Delete the resume version “${draft.title}”?`)) deleteResumeMutation.mutate(); }}><Trash2 className="mr-2 size-4" />Delete</Button>
+      </CardContent></Card>
+
+      {!selectedResume ? <Card className="border-dashed shadow-none"><CardContent className="p-10 text-center"><FileText className="mx-auto size-7 text-muted-foreground" /><p className="mt-3 font-medium">No resume versions yet</p><p className="mt-1 text-sm text-muted-foreground">Start with your saved profile, then edit the version for a specific role.</p></CardContent></Card> : (
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.9fr)]">
+          <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-base">Resume details</CardTitle><CardDescription>Your version is private. Save edits before asking for AI feedback or printing.</CardDescription></CardHeader><CardContent className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="resume-title">Version name</Label><Input id="resume-title" maxLength={160} value={draft.title} onChange={(event) => updateDraft({ title: event.target.value })} /></div><div className="space-y-2"><Label htmlFor="resume-target-role">Target role</Label><Input id="resume-target-role" maxLength={160} value={draft.targetRole} onChange={(event) => updateDraft({ targetRole: event.target.value })} placeholder="e.g. Junior analyst" /></div></div>
+            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="resume-name">Name</Label><Input id="resume-name" maxLength={100} value={draft.content.fullName} onChange={(event) => updateContent({ fullName: event.target.value })} /></div><div className="space-y-2"><Label htmlFor="resume-email">Email</Label><Input id="resume-email" type="email" maxLength={254} value={draft.content.email} onChange={(event) => updateContent({ email: event.target.value })} /></div><div className="space-y-2"><Label htmlFor="resume-phone">Phone</Label><Input id="resume-phone" maxLength={40} value={draft.content.phone} onChange={(event) => updateContent({ phone: event.target.value })} /></div><div className="space-y-2"><Label htmlFor="resume-location">Location</Label><Input id="resume-location" maxLength={200} value={draft.content.location} onChange={(event) => updateContent({ location: event.target.value })} /></div></div>
+            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="resume-linkedin">LinkedIn</Label><Input id="resume-linkedin" type="url" value={draft.content.linkedinUrl} onChange={(event) => updateContent({ linkedinUrl: event.target.value })} placeholder="https://…" /></div><div className="space-y-2"><Label htmlFor="resume-github">GitHub</Label><Input id="resume-github" type="url" value={draft.content.githubUrl} onChange={(event) => updateContent({ githubUrl: event.target.value })} placeholder="https://…" /></div><div className="space-y-2 sm:col-span-2"><Label htmlFor="resume-portfolio">Portfolio</Label><Input id="resume-portfolio" type="url" value={draft.content.portfolioUrl} onChange={(event) => updateContent({ portfolioUrl: event.target.value })} placeholder="https://…" /></div></div>
+            <div className="space-y-2"><Label htmlFor="resume-summary">Professional summary</Label><Textarea id="resume-summary" rows={4} maxLength={1800} value={draft.content.summary} onChange={(event) => updateContent({ summary: event.target.value })} placeholder="Write a concise summary using only experience and skills you can support." /></div>
+            <div className="space-y-2"><Label htmlFor="resume-education">Education (one line per entry)</Label><Textarea id="resume-education" rows={3} value={draft.content.education.join("\n")} onChange={(event) => updateContent({ education: event.target.value.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 8) })} /></div>
+            <div className="space-y-2"><Label htmlFor="resume-skills">Skills (comma-separated)</Label><Input id="resume-skills" value={draft.content.skills.join(", ")} onChange={(event) => updateContent({ skills: [...new Set(event.target.value.split(",").map((skill) => skill.trim()).filter(Boolean))].slice(0, 60) })} /></div>
+            <div className="space-y-2"><Label htmlFor="resume-experience">Relevant experience</Label><Textarea id="resume-experience" rows={5} maxLength={5000} value={draft.content.experience} onChange={(event) => updateContent({ experience: event.target.value })} placeholder="Add internships, work experience, volunteering, or other relevant experience. Do not add details you cannot verify." /></div>
+            {formError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{formError}</p>}
+            <div className="flex flex-wrap gap-2"><Button type="button" disabled={saveResumeMutation.isPending} onClick={() => saveResumeMutation.mutate()}><Save className="mr-2 size-4" />Save resume</Button><Button type="button" variant="outline" disabled={reviewMutation.isPending || isDirty} onClick={() => reviewMutation.mutate()}>{reviewMutation.isPending ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Sparkles className="mr-2 size-4" />}{reviewMutation.isPending ? "Reviewing…" : "AI resume feedback"}</Button><Button type="button" variant="outline" onClick={() => window.print()}><Printer className="mr-2 size-4" />Save as PDF</Button></div>
+            <p className="text-xs leading-5 text-muted-foreground">AI feedback reviews the saved resume version and does not verify credentials or guarantee ATS performance. “Save as PDF” opens your browser’s print dialog; choose its PDF option.</p>
+          </CardContent></Card>
+
+          <div className="space-y-4">
+            <section className={`resume-print resume-template-${format} rounded-xl border bg-card p-6 shadow-sm sm:p-8`} data-testid="resume-preview" aria-label="Resume preview">
+              <div className="border-b pb-4"><h2 className="break-words text-2xl font-bold tracking-tight">{draft.content.fullName || "Your name"}</h2><p className="mt-1 break-words text-sm text-muted-foreground">{[draft.content.email, draft.content.phone, draft.content.location].filter(Boolean).join(" · ")}</p><div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">{[["LinkedIn", draft.content.linkedinUrl], ["GitHub", draft.content.githubUrl], ["Portfolio", draft.content.portfolioUrl]].filter(([, url]) => url).map(([label, url]) => <a key={label} className="inline-flex items-center text-primary underline" href={safeLink(url as string)} target="_blank" rel="noreferrer">{label}<ExternalLink className="ml-1 size-3" /></a>)}</div>{draft.targetRole && <p className="mt-3 text-sm font-semibold">{draft.targetRole}</p>}</div>
+              {draft.content.summary && <ResumeSection title="Professional Summary"><p className="whitespace-pre-wrap text-sm leading-6">{draft.content.summary}</p></ResumeSection>}
+              {draft.content.skills.length > 0 && <ResumeSection title="Skills"><div className="flex flex-wrap gap-1.5">{draft.content.skills.map((skill) => <Badge key={skill} variant="secondary" className="resume-skill-badge font-normal">{skill}</Badge>)}</div></ResumeSection>}
+              {draft.content.experience && <ResumeSection title="Experience"><p className="whitespace-pre-wrap text-sm leading-6">{draft.content.experience}</p></ResumeSection>}
+              {draft.content.education.length > 0 && <ResumeSection title="Education"><ul className="space-y-1 text-sm">{draft.content.education.map((entry) => <li key={entry}>{entry}</li>)}</ul></ResumeSection>}
+              {draft.content.projects.length > 0 && <ResumeSection title="Projects"><div className="space-y-3">{draft.content.projects.map((project, index) => <div key={`${project.title}-${index}`}><p className="font-semibold">{project.title}{project.role ? ` · ${project.role}` : ""}</p><p className="mt-1 whitespace-pre-wrap text-sm leading-5">{project.description}</p>{project.technologies.length > 0 && <p className="mt-1 text-xs text-muted-foreground">{project.technologies.join(" · ")}</p>}</div>)}</div></ResumeSection>}
+              {draft.content.certifications.length > 0 && <ResumeSection title="Certifications"><ul className="space-y-2">{draft.content.certifications.map((certification, index) => <li key={`${certification.title}-${index}`} className="text-sm"><span className="font-medium">{certification.title}</span> · {certification.issuer}{certification.issuedOn ? ` · ${certification.issuedOn.slice(0, 4)}` : ""}</li>)}</ul></ResumeSection>}
+              {!draft.content.summary && !draft.content.skills.length && !draft.content.experience && !draft.content.education.length && !draft.content.projects.length && !draft.content.certifications.length && <p className="py-10 text-center text-sm text-muted-foreground">Add resume details to see your preview.</p>}
+            </section>
+            {reviewMutation.isPending && <Card className="border-border/70 shadow-none"><CardContent className="flex items-center gap-3 p-4 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin text-primary" />Reviewing the saved resume. Please keep this page open until it finishes.</CardContent></Card>}
+            {savedAnalysis && <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Sparkles className="size-4 text-primary" />AI resume feedback</CardTitle><CardDescription>Suggestions are based on this saved version; verify every statement before using it.</CardDescription></CardHeader><CardContent className="space-y-4"><p className="text-sm leading-6">{savedAnalysis.overall}</p><ReviewList title="Strengths" items={savedAnalysis.strengths} /><ReviewList title="Suggested improvements" items={savedAnalysis.improvements} /><ReviewList title="Evidence gaps to fill" items={savedAnalysis.evidenceGaps} /><ReviewList title="Possible bullet rewrites" items={savedAnalysis.suggestedBullets} /><div className="space-y-2"><h3 className="text-sm font-semibold">ATS-friendly checks</h3>{savedAnalysis.atsChecks.map((check) => <div key={check.label} className="flex items-start gap-2 text-xs"><span aria-label={check.passed ? "Looks present" : "Needs attention"} className={check.passed ? "text-primary" : "text-muted-foreground"}>{check.passed ? "✓" : "•"}</span><p><span className="font-medium">{check.label}:</span> {check.detail}</p></div>)}</div></CardContent></Card>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResumeSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return <section className="resume-section mt-5 space-y-2"><h3 className="border-b pb-1 text-xs font-bold uppercase tracking-[.14em] text-primary">{title}</h3>{children}</section>;
+}
+
+function ReviewList({ title, items }: { title: string; items: string[] }) {
+  if (!items.length) return null;
+  return <section className="space-y-1.5"><h3 className="text-sm font-semibold">{title}</h3><ul className="list-disc space-y-1 pl-5 text-sm leading-5 text-muted-foreground">{items.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul></section>;
+}

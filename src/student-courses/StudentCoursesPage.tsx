@@ -193,6 +193,7 @@ export default function StudentCoursesPage() {
           <NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink>
           <NavLink to="/student/applications" className={navClass}>Applications</NavLink>
           <NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink>
+          <NavLink to="/student/development" className={navClass}>Career Toolkit</NavLink>
           <NavLink to="/courses" end className={navClass}>Courses &amp; Lessons</NavLink>
           <NavLink to="/feedback" className={navClass}>Student Feedback</NavLink>
         </nav>

@@ -728,6 +728,54 @@ export type Database = {
           },
         ]
       }
+      student_certifications: {
+        Row: {
+          created_at: string
+          credential_url: string | null
+          expires_on: string | null
+          id: string
+          issued_on: string | null
+          issuing_organization: string
+          profile_id: string
+          related_skills: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          credential_url?: string | null
+          expires_on?: string | null
+          id?: string
+          issued_on?: string | null
+          issuing_organization: string
+          profile_id: string
+          related_skills?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          credential_url?: string | null
+          expires_on?: string | null
+          id?: string
+          issued_on?: string | null
+          issuing_organization?: string
+          profile_id?: string
+          related_skills?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_certifications_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_documents: {
         Row: {
           created_at: string
@@ -818,6 +866,205 @@ export type Database = {
           {
             foreignKeyName: "student_feedback_student_id_fkey"
             columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_learning_roadmap_steps: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          practice_project: string
+          profile_id: string
+          resource_title: string | null
+          resource_url: string | null
+          roadmap_id: string
+          skill_name: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          position: number
+          practice_project?: string
+          profile_id: string
+          resource_title?: string | null
+          resource_url?: string | null
+          roadmap_id: string
+          skill_name: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          practice_project?: string
+          profile_id?: string
+          resource_title?: string | null
+          resource_url?: string | null
+          roadmap_id?: string
+          skill_name?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_learning_roadmap_steps_owner_fk"
+            columns: ["roadmap_id", "profile_id"]
+            isOneToOne: false
+            referencedRelation: "student_learning_roadmaps"
+            referencedColumns: ["id", "profile_id"]
+          },
+        ]
+      }
+      student_learning_roadmaps: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string
+          target_company_name: string
+          target_job_listing_id: string | null
+          target_job_source_url: string | null
+          target_job_title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id: string
+          target_company_name?: string
+          target_job_listing_id?: string | null
+          target_job_source_url?: string | null
+          target_job_title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string
+          target_company_name?: string
+          target_job_listing_id?: string | null
+          target_job_source_url?: string | null
+          target_job_title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_learning_roadmaps_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_learning_roadmaps_target_job_listing_id_fkey"
+            columns: ["target_job_listing_id"]
+            isOneToOne: false
+            referencedRelation: "job_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_projects: {
+        Row: {
+          completed_on: string | null
+          created_at: string
+          demo_url: string | null
+          description: string
+          id: string
+          profile_id: string
+          repository_url: string | null
+          role: string | null
+          started_on: string | null
+          technologies: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_on?: string | null
+          created_at?: string
+          demo_url?: string | null
+          description?: string
+          id?: string
+          profile_id: string
+          repository_url?: string | null
+          role?: string | null
+          started_on?: string | null
+          technologies?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed_on?: string | null
+          created_at?: string
+          demo_url?: string | null
+          description?: string
+          id?: string
+          profile_id?: string
+          repository_url?: string | null
+          role?: string | null
+          started_on?: string | null
+          technologies?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_projects_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_resumes: {
+        Row: {
+          analysis: Json | null
+          content: NonNullable<Json>
+          created_at: string
+          id: string
+          profile_id: string
+          target_role: string
+          template_key: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          analysis?: Json | null
+          content?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          profile_id: string
+          target_role?: string
+          template_key?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          analysis?: Json | null
+          content?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          profile_id?: string
+          target_role?: string
+          template_key?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_resumes_profile_id_fkey"
+            columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]

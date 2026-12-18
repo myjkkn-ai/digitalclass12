@@ -1,0 +1,1 @@
+CREATE INDEX student_learning_roadmap_steps_owner_fk_idx ON public.student_learning_roadmap_steps (roadmap_id, profile_id);
