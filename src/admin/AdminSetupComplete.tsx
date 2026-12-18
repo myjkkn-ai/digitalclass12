@@ -127,7 +127,7 @@ export default function AdminSetupComplete() {
         ) : !accessChecked ? (
           <p role="status" className="mt-6 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Verifying your administrator invitation…</p>
         ) : !inviteReady ? (
-          <div className="mt-6 space-y-4"><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">A valid invitation for an authorized administrator is required to register. Ask an existing administrator to approve your email and send an invitation.</p><Button asChild variant="outline" className="w-full"><Link to="/admin/login">Return to Admin Login</Link></Button></div>
+          <div className="mt-6 space-y-4"><p role="alert" className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm leading-6">First administrator setup has already been claimed for this project. Additional administrators can register only after an existing administrator approves your email and sends a secure invitation.</p><Button asChild variant="outline" className="w-full"><Link to="/admin/login">Go to Admin Login</Link></Button></div>
         ) : (
           <form onSubmit={submit} className="mt-6 space-y-4">
             <div className="space-y-2"><Label htmlFor="setup-full-name">Full Name</Label><Input id="setup-full-name" autoComplete="name" minLength={2} maxLength={100} required value={fullName} onChange={(event) => setFullName(event.target.value)} /></div>

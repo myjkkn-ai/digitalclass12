@@ -77,4 +77,5 @@
 - [x] Protect job-feed refresh behind a managed six-hour schedule while preserving public job browsing.
 - [x] Replace reusable lesson links with previews that recheck current sign-in, administrator access, or course publication before streaming.
 - [x] Restrict direct learning-file reads to administrators; students use the authenticated preview that rechecks publication on every request.
+- [ ] Add one-time-code first-admin setup for empty, unclaimed instances; the owner must configure the setup code before use. The live project already has one administrator and its bootstrap is claimed.
 - [ ] Publish the updated Courses and Admin pages so the live screens use the protected preview flow.
