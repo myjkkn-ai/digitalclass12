@@ -16,7 +16,7 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(() => (location.state as { adminRegistrationComplete?: boolean } | null)?.adminRegistrationComplete
-    ? "Your approved email is verified. Sign in to your Admin Dashboard."
+    ? "Administrator registration is complete. Sign in with your invited email and new password."
     : "");
   const [confirmationPending, setConfirmationPending] = useState(false);
   const [busy, setBusy] = useState(false);
