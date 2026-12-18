@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
+import { canUseDigiLearnChat } from "./access";
 import {
   createChatThread,
   readChatThreads,
@@ -82,8 +83,8 @@ async function streamAnswer(response: Response, onDelta: (delta: string) => void
 }
 
 function friendlyStatusMessage(status: number): string {
-  if (status === 401) return "Sign in with your student account to use DigiLearn AI.";
-  if (status === 403) return "DigiLearn AI is available from a student account.";
+  if (status === 401) return "Sign in with a student or administrator account to use DigiLearn AI.";
+  if (status === 403) return "DigiLearn AI is available to students and administrators.";
   if (status === 402) return "AI credits are temporarily unavailable. Please contact the app administrator.";
   if (status === 429) return "DigiLearn AI is busy. Wait a moment, then choose Try again.";
   return "DigiLearn AI is temporarily unavailable. Your question is saved here; please try again.";
@@ -93,8 +94,8 @@ export default function StudentChatPage() {
   const { threadId } = useParams();
   const navigate = useNavigate();
   const [threads, setThreads] = useState<DigiLearnChatThread[]>([]);
-  const [accountAccess, setAccountAccess] = useState<"checking" | "student" | "signed-out" | "restricted" | "error">("checking");
-  const [studentId, setStudentId] = useState<string | null>(null);
+  const [accountAccess, setAccountAccess] = useState<"checking" | "allowed" | "signed-out" | "restricted" | "error">("checking");
+  const [accountId, setAccountId] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [status, setStatus] = useState<ChatStatus>("ready");
   const [requestError, setRequestError] = useState("");
@@ -110,11 +111,15 @@ export default function StudentChatPage() {
     let active = true;
     const syncSession = async () => {
       setAccountAccess("checking");
-      setStudentId(null);
+      setAccountId(null);
       setThreads([]);
       const { data, error } = await supabase.auth.getUser();
       if (!active) return;
-      if (error || !data.user) {
+      if (error) {
+        setAccountAccess("error");
+        return;
+      }
+      if (!data.user) {
         setAccountAccess("signed-out");
         return;
       }
@@ -124,10 +129,10 @@ export default function StudentChatPage() {
       ]);
       if (!active) return;
       if (adminError || moderatorError) setAccountAccess("error");
-      else if (isAdmin === true || isModerator === true) setAccountAccess("restricted");
+      else if (!canUseDigiLearnChat(isAdmin === true, isModerator === true)) setAccountAccess("restricted");
       else {
-        setStudentId(data.user.id);
-        setAccountAccess("student");
+        setAccountId(data.user.id);
+        setAccountAccess("allowed");
       }
     };
     const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
@@ -138,12 +143,12 @@ export default function StudentChatPage() {
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined" || !studentId) return;
-    const stored = readChatThreads(window.localStorage, studentId);
+    if (typeof window === "undefined" || !accountId) return;
+    const stored = readChatThreads(window.localStorage, accountId);
     if (!threadId) {
       const initial = stored[0] ?? createChatThread(crypto.randomUUID());
       const next = stored.length ? stored : [initial];
-      if (!stored.length) writeChatThreads(window.localStorage, studentId, next);
+      if (!stored.length) writeChatThreads(window.localStorage, accountId, next);
       setThreads(next);
       navigate(`/student/chat/${initial.id}`, { replace: true });
       return;
@@ -155,15 +160,15 @@ export default function StudentChatPage() {
     if (!stored.some((thread) => thread.id === threadId)) {
       const created = createChatThread(threadId);
       const next = [created, ...stored];
-      writeChatThreads(window.localStorage, studentId, next);
+      writeChatThreads(window.localStorage, accountId, next);
       setThreads(next);
       return;
     }
     setThreads(stored);
-  }, [threadId, navigate, studentId]);
+  }, [threadId, navigate, accountId]);
 
   useEffect(() => {
-    if (accountAccess === "student" && threadId) {
+    if (accountAccess === "allowed" && threadId) {
       document.getElementById("digilearn-chat-prompt")?.focus();
     }
   }, [accountAccess, threadId]);
@@ -171,14 +176,14 @@ export default function StudentChatPage() {
   const updateThread = (id: string, update: (thread: DigiLearnChatThread) => DigiLearnChatThread) => {
     setThreads((current) => {
       const next = current.map((thread) => thread.id === id ? update(thread) : thread);
-      if (typeof window !== "undefined" && studentId) writeChatThreads(window.localStorage, studentId, next);
+      if (typeof window !== "undefined" && accountId) writeChatThreads(window.localStorage, accountId, next);
       return next;
     });
   };
 
   const sendQuestion = async (rawQuestion: string, retry = false) => {
     const text = rawQuestion.trim();
-    if (!text || !activeThread || !studentId || isSendingRef.current || accountAccess !== "student") return;
+    if (!text || !activeThread || !accountId || isSendingRef.current || accountAccess !== "allowed") return;
     isSendingRef.current = true;
     setStatus("submitted");
     setRequestError("");
@@ -215,7 +220,7 @@ export default function StudentChatPage() {
 
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError || !session) throw new Error("Sign in with your student account to use DigiLearn AI.");
+      if (sessionError || !session) throw new Error("Sign in with a student or administrator account to use DigiLearn AI.");
       const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`, {
         method: "POST",
         headers: {
@@ -267,10 +272,10 @@ export default function StudentChatPage() {
   };
 
   const createNewChat = () => {
-    if (isSending || accountAccess !== "student" || !studentId) return;
+    if (isSending || accountAccess !== "allowed" || !accountId) return;
     const created = createChatThread(crypto.randomUUID());
     const next = [created, ...threads];
-    if (typeof window !== "undefined" && studentId) writeChatThreads(window.localStorage, studentId, next);
+    if (typeof window !== "undefined" && accountId) writeChatThreads(window.localStorage, accountId, next);
     setThreads(next);
     setRequestError("");
     setStatus("ready");
@@ -278,7 +283,7 @@ export default function StudentChatPage() {
   };
 
   const clearCurrentChat = () => {
-    if (!activeThread || !studentId || accountAccess !== "student" || isSending) return;
+    if (!activeThread || !accountId || accountAccess !== "allowed" || isSending) return;
     updateThread(activeThread.id, (thread) => ({ ...thread, title: "New chat", messages: [], updatedAt: new Date().toISOString() }));
     setRequestError("");
     setRetryQuestion("");
@@ -287,9 +292,9 @@ export default function StudentChatPage() {
   };
 
   const deleteCurrentChat = () => {
-    if (!activeThread || !studentId || accountAccess !== "student" || isSending) return;
+    if (!activeThread || !accountId || accountAccess !== "allowed" || isSending) return;
     const next = threads.filter((thread) => thread.id !== activeThread.id);
-    if (typeof window !== "undefined") writeChatThreads(window.localStorage, studentId, next);
+    if (typeof window !== "undefined") writeChatThreads(window.localStorage, accountId, next);
     setThreads(next);
     setRequestError("");
     navigate(next[0] ? `/student/chat/${next[0].id}` : "/student/chat", { replace: true });
@@ -330,7 +335,7 @@ export default function StudentChatPage() {
 
         <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="order-2 rounded-xl border bg-card p-3 lg:order-1 lg:min-h-[calc(100dvh-230px)]">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">Chat history</h2><Button type="button" size="sm" variant="outline" onClick={createNewChat} disabled={isSending || accountAccess !== "student"}><MessageSquarePlus className="mr-2 size-4" />New chat</Button></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">Chat history</h2><Button type="button" size="sm" variant="outline" onClick={createNewChat} disabled={isSending || accountAccess !== "allowed"}><MessageSquarePlus className="mr-2 size-4" />New chat</Button></div>
             <Separator className="my-3" />
             <div className="max-h-36 space-y-1 overflow-y-auto lg:max-h-[calc(100dvh-380px)]">
               {threads.map((thread) => <Link key={thread.id} to={`/student/chat/${thread.id}`} className={`block truncate rounded-lg px-3 py-2 text-sm transition-colors ${thread.id === threadId ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>{thread.title}</Link>)}
@@ -344,15 +349,15 @@ export default function StudentChatPage() {
           </aside>
 
           <Card className="order-1 flex min-h-[min(58dvh,520px)] flex-col overflow-hidden border-border/70 shadow-none lg:order-2 lg:min-h-[min(72dvh,760px)]">
-            {accountAccess === "checking" ? <div className="grid min-h-96 flex-1 place-items-center text-sm text-muted-foreground">Checking student access…</div> : accountAccess !== "student" ? (
+            {accountAccess === "checking" ? <div className="grid min-h-96 flex-1 place-items-center text-sm text-muted-foreground">Checking account access…</div> : accountAccess !== "allowed" ? (
               <div className="grid flex-1 place-items-center p-6">
-                <div className="max-w-md space-y-3 text-center"><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><BookOpenCheck className="size-6" /></span><h2 className="text-xl font-semibold">{accountAccess === "restricted" ? "Student access required" : accountAccess === "error" ? "Couldn’t verify student access" : "Sign in to chat with DigiLearn AI"}</h2><p className="text-sm leading-6 text-muted-foreground">{accountAccess === "restricted" ? "This study assistant is separate from administrator tools and is available to student accounts." : accountAccess === "error" ? "Your account permissions could not be checked. Refresh the page or try again later." : "Use your student account to ask questions. Your browser-saved chat history stays on this device."}</p>{accountAccess === "signed-out" && <Button asChild><Link to="/courses">Continue to Student Sign In</Link></Button>}</div>
+                <div className="max-w-md space-y-3 text-center"><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><BookOpenCheck className="size-6" /></span><h2 className="text-xl font-semibold">{accountAccess === "restricted" ? "Student or administrator access required" : accountAccess === "error" ? "Couldn’t verify account access" : "Sign in to chat with DigiLearn AI"}</h2><p className="text-sm leading-6 text-muted-foreground">{accountAccess === "restricted" ? "This study assistant is available to signed-in student and administrator accounts, separately from the Admin Portal." : accountAccess === "error" ? "Your account permissions could not be checked. Refresh the page or try again later." : "Sign in with a student or administrator account to ask questions. Your browser-saved chat history stays on this device."}</p>{accountAccess === "signed-out" && <Button asChild><Link to="/courses">Continue to Student Sign In</Link></Button>}</div>
               </div>
             ) : !activeThread ? <div className="grid min-h-96 flex-1 place-items-center text-sm text-muted-foreground">Opening conversation…</div> : (
               <>
                 <Conversation className="min-h-0 flex-1">
                   <ConversationContent className="gap-5 p-4 sm:p-6">
-                    {!activeThread.messages.length && <ConversationEmptyState className="min-h-64" icon={<BookOpenCheck className="size-10" />} title="Hello Student! 👋 Welcome to DigiLearn AI." description="What would you like to learn today? Ask in English, Tamil, or Tanglish." />}
+                    {!activeThread.messages.length && <ConversationEmptyState className="min-h-64" icon={<BookOpenCheck className="size-10" />} title="Hello! 👋 Welcome to DigiLearn AI." description="What would you like to learn today? Ask in English, Tamil, or Tanglish." />}
                     {activeThread.messages.map((message) => message.role === "assistant" && !message.content ? null : (
                       <div key={message.id} className="space-y-1">
                         <Message from={message.role} className="max-w-full" lang={/[\u0B80-\u0BFF]/.test(message.content) ? "ta" : "en"} data-testid={message.role === "assistant" ? "assistant-message" : "user-message"}>

@@ -1,6 +1,6 @@
 # Project architecture rules
 
-- Keep DigiLearn AI tutoring conversations in versioned browser-local threads scoped to the signed-in student, keep model calls in edge functions, and keep chat controls out of the Admin Portal unless explicitly requested.
+- Keep DigiLearn AI tutoring conversations in versioned browser-local threads scoped to each signed-in account (including admins), keep model calls in edge functions, and keep chat controls out of the Admin Portal unless explicitly requested.
 - Keep the Admin Portal isolated under `src/admin/` so management screens and access checks do not disturb the student experience.
 - Keep routing declarative under the existing `BrowserRouter` and keep Zod's resolver aligned with its major version; major dependency updates require checks of existing student and admin flows because they affect the whole app.
 - Keep the Student Feedback module isolated under `src/student-feedback/` so student submission and history stay separate from `src/admin/`.

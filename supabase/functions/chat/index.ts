@@ -26,7 +26,7 @@ const RequestSchema = z.object({
     content: z.string().trim().min(1).max(6000),
   }).strict()).min(1).max(16),
 }).strict().refine((request) => request.messages.at(-1)?.role === "user", {
-  message: "The latest message must be a student question.",
+  message: "The latest message must be a user question.",
   path: ["messages"],
 }).refine((request) => request.messages.reduce((total, message) => total + message.content.length, 0) <= 40000, {
   message: "The conversation is too long. Start a new chat or shorten the earlier messages.",
@@ -65,13 +65,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   const body = await request.json().catch(() => null);
   const parsed = RequestSchema.safeParse(body);
-  if (!parsed.success) return jsonResponse({ error: "Please send a student question and a valid recent conversation." }, 400, origin);
+  if (!parsed.success) return jsonResponse({ error: "Please send a question and a valid recent conversation." }, 400, origin);
 
   const cloudUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const authorization = request.headers.get("Authorization");
   if (!cloudUrl || !anonKey || !authorization?.startsWith("Bearer ")) {
-    return jsonResponse({ error: "Sign in with a student account to use DigiLearn AI." }, 401, origin);
+    return jsonResponse({ error: "Sign in with a student or administrator account to use DigiLearn AI." }, 401, origin);
   }
 
   const caller = createClient(cloudUrl, anonKey, {
@@ -86,7 +86,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
     caller.rpc("has_role", { _user_id: identity.user.id, _role: "moderator" }),
   ]);
   if (adminError || moderatorError) return jsonResponse({ error: "Your account access could not be verified. Please try again later." }, 503, origin);
-  if (isAdmin === true || isModerator === true) return jsonResponse({ error: "DigiLearn AI is available from a student account." }, 403, origin);
+  if (isModerator === true && isAdmin !== true) {
+    return jsonResponse({ error: "DigiLearn AI is available to students and administrators." }, 403, origin);
+  }
 
   try {
     const stream = await streamChatCompletion({
