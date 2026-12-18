@@ -1086,6 +1086,67 @@ export type Database = {
           },
         ]
       }
+      student_skill_assessment_answers: {
+        Row: {
+          assessment_id: string
+          correct_answer: string
+          correct_index: number
+          created_at: string
+          id: string
+          is_correct: boolean
+          profile_id: string
+          question_id: string
+          question_prompt: string
+          selected_answer: string
+          selected_index: number
+          topic: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          correct_answer?: string
+          correct_index: number
+          created_at?: string
+          id?: string
+          is_correct: boolean
+          profile_id: string
+          question_id: string
+          question_prompt?: string
+          selected_answer?: string
+          selected_index: number
+          topic: string
+        }
+        Update: {
+          assessment_id?: string
+          correct_answer?: string
+          correct_index?: number
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          profile_id?: string
+          question_id?: string
+          question_prompt?: string
+          selected_answer?: string
+          selected_index?: number
+          topic?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_skill_assessment_answers_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "student_skill_assessments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_skill_assessment_answers_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_skill_assessments: {
         Row: {
           assessment_type: string
@@ -1185,6 +1246,7 @@ export type Database = {
           profile_id: string
           self_assessed_percentage: number
           skill_name: string
+          target_percentage: number | null
           updated_at: string
           years_experience: number | null
         }
@@ -1196,6 +1258,7 @@ export type Database = {
           profile_id: string
           self_assessed_percentage?: number
           skill_name: string
+          target_percentage?: number | null
           updated_at?: string
           years_experience?: number | null
         }
@@ -1206,6 +1269,7 @@ export type Database = {
           profile_id?: string
           self_assessed_percentage?: number
           skill_name?: string
+          target_percentage?: number | null
           updated_at?: string
           years_experience?: number | null
         }

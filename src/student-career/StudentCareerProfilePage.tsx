@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, Download, FileText, GraduationCap, LogOut, MapPin, Plus, Save, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { SkillProgressChart } from "./SkillProgressChart";
 import { careerProfileSchema, studentSkillSchema, type CareerProfileFormValues } from "./validation";
 import { collegeSuggestions, degreeSuggestions, departmentOptionsForDegree, genderOptions, normalizeGender, normalizeSemester, semesterOptions } from "./profile-options";
+import { StudentCareerNavigation } from "./StudentCareerShared";
 
 type StudentIdentity = { id: string; email: string | null };
 type StudentProfile = Tables<"profiles">;
@@ -23,7 +24,7 @@ type StudentAssessment = Tables<"student_skill_assessments">;
 type SkillCategory = "technical" | "non_technical" | "domain";
 const DOCUMENT_BUCKET = "student-career-documents";
 const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
-const allowedDocumentTypes = new Set(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/jpeg", "image/png", "image/webp"]);
+const allowedDocumentTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
 
 const emptyProfile: CareerProfileFormValues = {
   displayName: "", phoneNumber: "", dateOfBirth: "", gender: "", collegeName: "", degree: "", department: "",
@@ -78,7 +79,7 @@ export default function StudentCareerProfilePage() {
   const [skillExperience, setSkillExperience] = useState("");
   const [skillError, setSkillError] = useState("");
   const [skillDrafts, setSkillDrafts] = useState<Record<string, number>>({});
-  const [documentType, setDocumentType] = useState<"resume" | "certificate">("resume");
+  const [documentType, setDocumentType] = useState<"resume" | "cv" | "certificate" | "other">("resume");
   const [documentTitle, setDocumentTitle] = useState("");
   const [documentFile, setDocumentFile] = useState<File | null>(null);
   const [documentError, setDocumentError] = useState("");
@@ -244,7 +245,7 @@ export default function StudentCareerProfilePage() {
       if (!trimmedTitle || trimmedTitle.length > 160) throw new Error("Enter a document title between 1 and 160 characters.");
       if (!documentFile) throw new Error("Choose a resume or certificate file first.");
       if (documentFile.size <= 0 || documentFile.size > MAX_DOCUMENT_BYTES) throw new Error("Files must be smaller than 15 MB.");
-      if (!allowedDocumentTypes.has(documentFile.type)) throw new Error("Upload a PDF, Word document, JPG, PNG, or WebP file.");
+      if (!allowedDocumentTypes.has(documentFile.type)) throw new Error("Upload a PDF, JPG, JPEG, or PNG file.");
       const safeFilename = documentFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-180) || "student-document";
       const storagePath = `${user.id}/${crypto.randomUUID()}-${safeFilename}`;
       const { error: uploadError } = await supabase.storage.from(DOCUMENT_BUCKET).upload(storagePath, documentFile, { contentType: documentFile.type, upsert: false });
@@ -342,18 +343,7 @@ export default function StudentCareerProfilePage() {
           <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></span><div><p className="font-semibold">DigiLearn AI</p><p className="text-xs text-muted-foreground">Student career profile</p></div></div>
           {user && <div className="flex items-center gap-3"><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></div>}
         </div>
-        <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6">
-          <NavLink to="/student" end className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Student Dashboard</NavLink>
-          <NavLink to="/student/profile" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Career Profile</NavLink>
-          <NavLink to="/student/assessment" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Skill Assessment</NavLink>
-          <NavLink to="/student/career-assistant" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Career AI</NavLink>
-          <NavLink to="/student/jobs" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Find Jobs</NavLink>
-          <NavLink to="/student/applications" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Applications</NavLink>
-          <NavLink to="/student/saved-jobs" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Saved Jobs</NavLink>
-          <NavLink to="/student/development" className={({ isActive }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>Career Toolkit</NavLink>
-          <NavLink to="/courses" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent">Courses &amp; Lessons</NavLink>
-          <NavLink to="/feedback" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-muted-foreground hover:bg-accent">Feedback</NavLink>
-        </nav>
+        <StudentCareerNavigation />
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">
@@ -406,11 +396,11 @@ export default function StudentCareerProfilePage() {
               {skillsQuery.isLoading ? <div className="h-24 animate-pulse rounded-xl bg-muted/40" /> : !skills.length ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No skills yet. Add the skills you use or want to develop.</p> : <div className="space-y-3">{skills.map((skill) => <div key={skill.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-medium">{skill.skill_name}</h3><p className="mt-1 text-xs capitalize text-muted-foreground">{skill.category.replace("_", " ")} · Self-assessed</p></div><Button type="button" size="icon" variant="ghost" aria-label={`Remove ${skill.skill_name}`} disabled={deleteSkillMutation.isPending} onClick={() => { if (window.confirm(`Remove ${skill.skill_name} from your profile?`)) deleteSkillMutation.mutate(skill); }}><Trash2 className="size-4" /></Button></div><div className="mt-3 flex items-center gap-3"><input aria-label={`Self-assessed ${skill.skill_name} percentage`} type="range" min="0" max="100" step="1" value={skillDrafts[skill.id] ?? skill.self_assessed_percentage} onChange={(event) => setSkillDrafts((current) => ({ ...current, [skill.id]: Number(event.target.value) }))} className="w-full accent-primary" /><span className="w-12 text-right text-sm tabular-nums">{skillDrafts[skill.id] ?? skill.self_assessed_percentage}%</span><Button type="button" size="sm" variant="outline" disabled={updateSkillMutation.isPending || (skillDrafts[skill.id] ?? skill.self_assessed_percentage) === skill.self_assessed_percentage} onClick={() => updateSkillMutation.mutate({ skill, score: skillDrafts[skill.id] ?? skill.self_assessed_percentage })}>Save</Button></div></div>)}</div>}
             </CardContent></Card>
 
-            <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><FileText className="size-5 text-primary" />Resumes and certificates</CardTitle><CardDescription>Files are private to your account and authorized administrators. PDF, Word, JPG, PNG, and WebP · up to 15 MB each.</CardDescription></CardHeader><CardContent className="space-y-4">
+            <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><FileText className="size-5 text-primary" />Resumes and certificates</CardTitle><CardDescription>Files are private to your account and authorized administrators. PDF, JPG, JPEG, or PNG · up to 15 MB each. <Link to="/student/documents" className="font-medium text-primary underline">Open document manager</Link>.</CardDescription></CardHeader><CardContent className="space-y-4">
               <form onSubmit={(event) => { event.preventDefault(); setDocumentError(""); uploadDocumentMutation.mutate(); }} className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="space-y-2"><Label htmlFor="career-document-type">Document type</Label><select id="career-document-type" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={documentType} onChange={(event) => setDocumentType(event.target.value as "resume" | "certificate")}><option value="resume">Resume</option><option value="certificate">Certificate</option></select></div>
+                <div className="space-y-2"><Label htmlFor="career-document-type">Document type</Label><select id="career-document-type" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={documentType} onChange={(event) => setDocumentType(event.target.value as "resume" | "cv" | "certificate" | "other")}><option value="resume">Resume</option><option value="cv">CV</option><option value="certificate">Certificate</option><option value="other">Other Documents</option></select></div>
                 <div className="space-y-2"><Label htmlFor="career-document-title">Title</Label><Input id="career-document-title" maxLength={160} value={documentTitle} onChange={(event) => setDocumentTitle(event.target.value)} placeholder="e.g. Internship certificate" /></div>
-                <div className="space-y-2 lg:col-span-2"><Label htmlFor="career-document-file">Choose file</Label><Input id="career-document-file" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" onChange={(event) => setDocumentFile(event.target.files?.[0] ?? null)} /></div>
+                <div className="space-y-2 lg:col-span-2"><Label htmlFor="career-document-file">Choose file</Label><Input id="career-document-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => setDocumentFile(event.target.files?.[0] ?? null)} /></div>
                 <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-4">{documentError && <p role="alert" className="text-sm text-destructive">{documentError}</p>}<Button type="submit" disabled={uploadDocumentMutation.isPending} className="ml-auto"><Upload className="mr-2 size-4" />{uploadDocumentMutation.isPending ? "Uploading…" : "Upload privately"}</Button></div>
               </form>
               {documentsQuery.isLoading ? <div className="h-20 animate-pulse rounded-xl bg-muted/40" /> : !documentsQuery.data?.length ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No resumes or certificates uploaded yet.</p> : <div className="divide-y rounded-xl border">{documentsQuery.data.map((row) => <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{row.title}</p><p className="mt-1 text-xs capitalize text-muted-foreground">{row.document_type} · {row.original_filename} · {new Date(row.created_at).toLocaleDateString()}</p></div><div className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={() => void openDocument(row)}><Download className="mr-2 size-4" />Open</Button><Button type="button" size="icon" variant="ghost" aria-label={`Delete ${row.title}`} disabled={deleteDocumentMutation.isPending} onClick={() => { if (window.confirm(`Delete ${row.title}?`)) deleteDocumentMutation.mutate(row); }}><Trash2 className="size-4" /></Button></div></div>)}</div>}

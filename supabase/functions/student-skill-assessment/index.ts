@@ -139,5 +139,27 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return jsonResponse({ error: "Your score could not be saved. Please try submitting again." }, 500, origin);
   }
 
+  const answerRows = result.answerResults.map((answer) => {
+    const question = quiz.questions.find((candidate) => candidate.id === answer.questionId)!;
+    return {
+      assessment_id: saved.id,
+      profile_id: identity.user.id,
+      question_id: answer.questionId,
+      topic: answer.topic,
+      question_prompt: question.prompt,
+      selected_index: answer.selectedIndex,
+      correct_index: answer.correctIndex,
+      is_correct: answer.isCorrect,
+      selected_answer: question.options[answer.selectedIndex],
+      correct_answer: question.options[answer.correctIndex],
+    };
+  });
+  const { error: answerSaveError } = await service.from("student_skill_assessment_answers").insert(answerRows);
+  if (answerSaveError) {
+    await service.from("student_skill_assessments").delete().eq("id", saved.id);
+    console.error("Student assessment answers could not be saved.", answerSaveError.message);
+    return jsonResponse({ error: "Your answers could not be saved with the score. Please try submitting again." }, 500, origin);
+  }
+
   return jsonResponse({ result: saved }, 200, origin);
 });

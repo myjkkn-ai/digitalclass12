@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, NavLink, useLocation, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BriefcaseBusiness, ExternalLink, LogOut, Save, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { applicationStatusLabels, APPLICATION_STATUSES, type ApplicationStatus } from "./application-status";
+import { StudentCareerNavigation } from "./StudentCareerShared";
+import { studentApplicationsQueryKey } from "./query-keys";
 
 type StudentIdentity = { id: string; email: string | null };
 type ApplicationRow = Tables<"job_applications">;
@@ -66,7 +68,7 @@ export default function StudentJobApplicationsPage() {
   }, []);
 
   const applicationsQuery = useQuery({
-    queryKey: ["student-job-applications", user?.id],
+    queryKey: studentApplicationsQueryKey(user?.id),
     enabled: !!user,
     queryFn: async () => {
       const { data, error } = await supabase.from("job_applications").select("*").eq("profile_id", user!.id).order("updated_at", { ascending: false });
@@ -108,7 +110,7 @@ export default function StudentJobApplicationsPage() {
       }).eq("id", id).eq("profile_id", user.id);
       if (error) throw error;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["student-job-applications", user?.id] }); toast.success("Application updated."); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: studentApplicationsQueryKey(user?.id) }); toast.success("Application updated."); },
     onError: () => toast.error("Your application details could not be saved."),
   });
 
@@ -118,7 +120,7 @@ export default function StudentJobApplicationsPage() {
       const { error } = await supabase.from("job_applications").delete().eq("id", application.id).eq("profile_id", user.id);
       if (error) throw error;
     },
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["student-job-applications", user?.id] }); toast.success("Application removed from your tracker."); },
+    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: studentApplicationsQueryKey(user?.id) }); toast.success("Application removed from your tracker."); },
     onError: () => toast.error("The application could not be removed."),
   });
 
@@ -163,13 +165,11 @@ export default function StudentJobApplicationsPage() {
   const applications = applicationsQuery.data ?? [];
   const savedJobs = savedJobsQuery.data ?? [];
   const filteredApplications = useMemo(() => statusFilter === "all" ? applications : applications.filter(({ application }) => application.status === statusFilter), [applications, statusFilter]);
-  const navClass = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`;
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card/80">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></span><div><p className="font-semibold">DigiLearn AI</p><p className="text-xs text-muted-foreground">Job applications</p></div></div>{user && <div className="flex items-center gap-3"><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></div>}</div>
-        <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6"><NavLink to="/student" end className={navClass}>Student Dashboard</NavLink><NavLink to="/student/profile" className={navClass}>Career Profile</NavLink><NavLink to="/student/assessment" className={navClass}>Skill Assessment</NavLink><NavLink to="/student/career-assistant" className={navClass}>Career AI</NavLink><NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink><NavLink to="/student/applications" className={navClass}>Applications</NavLink><NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink><NavLink to="/student/development" className={navClass}>Career Toolkit</NavLink><NavLink to="/courses" className={navClass}>Courses &amp; Lessons</NavLink><NavLink to="/feedback" className={navClass}>Feedback</NavLink></nav>
+        <StudentCareerNavigation />
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">

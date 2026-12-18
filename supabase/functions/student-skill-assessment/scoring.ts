@@ -10,11 +10,14 @@ export function gradeAssessment(questions: ScoringQuestion[], answers: Record<st
   const strengths: string[] = [];
   const improvementAreas: string[] = [];
   let correctCount = 0;
+  const answerResults: Array<{ questionId: string; topic: string; selectedIndex: number; correctIndex: number; isCorrect: boolean }> = [];
   for (const question of questions) {
     if (!Number.isInteger(answers[question.id]) || answers[question.id] < 0 || answers[question.id] > 3) {
       throw new Error("One or more answers are invalid.");
     }
-    if (answers[question.id] === question.correctIndex) {
+    const isCorrect = answers[question.id] === question.correctIndex;
+    answerResults.push({ questionId: question.id, topic: question.topic, selectedIndex: answers[question.id], correctIndex: question.correctIndex, isCorrect });
+    if (isCorrect) {
       correctCount += 1;
       strengths.push(question.topic);
     } else {
@@ -28,5 +31,6 @@ export function gradeAssessment(questions: ScoringQuestion[], answers: Record<st
     scorePercent: Math.round((correctCount / questions.length) * 100),
     strengths: [...new Set(strengths)],
     improvementAreas: [...new Set(improvementAreas)],
+    answerResults,
   };
 }

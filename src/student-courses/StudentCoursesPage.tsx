@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { makeLessonViewActivity } from "./activity";
+import { StudentNavigation } from "@/components/StudentNavigation";
 
 type Course = Pick<Tables<"subjects">, "id" | "name" | "description">;
 type Lesson = Pick<Tables<"study_materials">, "id" | "subject_id" | "title" | "chapter" | "description" | "file_path" | "mime_type">;
@@ -176,8 +177,6 @@ export default function StudentCoursesPage() {
     }
   };
 
-  const navClass = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-10 whitespace-nowrap items-center rounded-lg px-2.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`;
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card/80">
@@ -185,18 +184,7 @@ export default function StudentCoursesPage() {
           <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><BookOpen className="size-5" /></span><div><p className="font-semibold">Digital Class 12</p><p className="text-xs text-muted-foreground">Courses &amp; Lessons</p></div></div>
           <div className="flex items-center gap-2">{user && <><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></>}</div>
         </div>
-        <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-4 sm:gap-2 sm:px-6">
-          <NavLink to="/student" end className={navClass}>Student Dashboard</NavLink>
-          <NavLink to="/student/profile" className={navClass}>Career Profile</NavLink>
-          <NavLink to="/student/assessment" className={navClass}>Skill Assessment</NavLink>
-          <NavLink to="/student/career-assistant" className={navClass}>Career AI</NavLink>
-          <NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink>
-          <NavLink to="/student/applications" className={navClass}>Applications</NavLink>
-          <NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink>
-          <NavLink to="/student/development" className={navClass}>Career Toolkit</NavLink>
-          <NavLink to="/courses" end className={navClass}>Courses &amp; Lessons</NavLink>
-          <NavLink to="/feedback" className={navClass}>Student Feedback</NavLink>
-        </nav>
+        <StudentNavigation />
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-24 sm:px-6 sm:py-10">

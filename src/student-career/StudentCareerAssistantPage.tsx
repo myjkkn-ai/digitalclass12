@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { BriefcaseBusiness, LogOut, Send, Sparkles } from "lucide-react";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { StudentCareerNavigation } from "./StudentCareerShared";
 
 type StudentIdentity = { id: string; email: string | null };
 type CareerMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string };
@@ -99,13 +100,11 @@ export default function StudentCareerAssistantPage() {
     toast.success("You have been signed out.");
   };
 
-  const navClass = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`;
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card/80">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></span><div><p className="font-semibold">DigiLearn AI</p><p className="text-xs text-muted-foreground">Career Assistant</p></div></div>{user && <div className="flex items-center gap-3"><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></div>}</div>
-        <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6"><NavLink to="/student" end className={navClass}>Student Dashboard</NavLink><NavLink to="/student/profile" className={navClass}>Career Profile</NavLink><NavLink to="/student/assessment" className={navClass}>Skill Assessment</NavLink><NavLink to="/student/career-assistant" className={navClass}>Career AI</NavLink><NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink><NavLink to="/student/applications" className={navClass}>Applications</NavLink><NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink><NavLink to="/student/development" className={navClass}>Career Toolkit</NavLink><NavLink to="/courses" className={navClass}>Courses &amp; Lessons</NavLink><NavLink to="/feedback" className={navClass}>Feedback</NavLink></nav>
+        <StudentCareerNavigation />
       </header>
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">

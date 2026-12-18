@@ -9,6 +9,17 @@ export type CareerSkillMatch = {
 
 const normalizeSkill = (value: string) => value.trim().toLocaleLowerCase();
 
+export type AssessmentSkillEvidence = { topic: string; question_prompt: string; selected_answer: string; correct_answer: string; is_correct: boolean };
+
+export function assessmentEvidenceForSkills(requiredSkills: string[], answers: AssessmentSkillEvidence[]) {
+  const usableSkills = requiredSkills.map((skill) => skill.trim()).filter((skill) => skill.length >= 3);
+  return answers.flatMap((answer) => {
+    const evidenceText = `${answer.topic} ${answer.question_prompt}`.toLocaleLowerCase();
+    const matchedSkills = usableSkills.filter((skill) => evidenceText.includes(skill.toLocaleLowerCase()));
+    return matchedSkills.length ? [{ ...answer, matchedSkills }] : [];
+  });
+}
+
 export function matchCareerSkills(userSkills: MatchableSkill[], requiredSkills: string[]): CareerSkillMatch {
   if (!requiredSkills.length) {
     return { matchScore: 0, matchedSkills: [], missingSkills: [], matchCategory: "No requirements listed" };

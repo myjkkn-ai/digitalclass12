@@ -35,11 +35,16 @@
 - [x] Use transparent skill averages and the requested match bands for career recommendations; remove sample progress trends.
 - [x] Add a signed-in student career profile, unlimited self-assessed skills, profile completion details, and database-recorded progress history.
 - [x] Add private resume/certificate uploads with student-owned storage, signed file access, and administrator access controls.
-- [ ] Verify profile edits, skill updates, assessment result history, and document upload/download with a confirmed student account.
+- [x] Add a dedicated document manager for private PDF/JPG/PNG resumes, CVs, certificates, and other documents with preview, download, and delete.
+- [x] Add a dedicated skill manager with live-feed skill suggestions, multi-select, self-ratings, student-chosen target percentages, and progress-to-target tracking.
+- [x] Save question-level assessment answer snapshots securely and let students review their selected and correct answers.
+- [ ] Verify career-profile field edits and an actual employer-side application with a real student account; the app can only open the source application page.
 - [x] Add server-scored technical, code-reading, aptitude, and written-communication quizzes; keep saved results separate from self-assessments.
 - [ ] Add executable coding challenges and broader communication assessments; current quizzes are short multiple-choice learning checks, not certifications.
 - [x] Integrate verified public Europe/UK and remote job feeds, show original sources/application links, allow browsing without sign-up, and refresh at most four times daily.
-- [x] Add real-data job search filters and transparent self-assessed skill matching; label source coverage gaps and never show sample jobs.
+- [x] Add real-data job search filters for skill, role, company, experience text, region, and profile/manual local text; label source coverage gaps and never show sample jobs.
+- [x] Add persistent job recommendations ranked from matching student skill ratings, with directly related assessment evidence as a tie-breaker and real Apply Now links.
+- [x] Add company-profile pages aggregated from active real job listings; show available logos, locations, and roles without inventing missing biographies or websites.
 - [ ] Add India-local and broader global sources after a suitable provider is connected; add distance, visa, eligibility, and internship filters as source data permits.
 - [x] Add the private profile-aware AI Career Assistant with real active job-listing context and location-sharing preference respected.
 - [x] Add saved, job-specific skill-gap learning plans with curated resources and tracked steps from current verified listings.
@@ -47,15 +52,18 @@
 - [x] Add student-owned project and self-reported certification records for richer matching; keep them unverified until a review flow exists.
 - [ ] Add structured student-owned work and internship experience records.
 - [x] Add private saved-job lists and student-owned application tracking with status, interview dates, and notes.
+- [x] Add a student dashboard with live profile, document, skill, assessment, opportunity, recent-activity, and application summaries; keep GPA off the overview.
+- [x] Add a dedicated skill-improvement page with current/target levels, progress, published lesson matches, curated resources, and the existing saved job-roadmap workflow.
+- [ ] Add company biographies and standalone websites, and true nearby distance results, when a trusted company/location data source is available.
 - [ ] Add dedicated internship/fresher discovery and student notifications when feed data supports them.
 - [ ] Verify profile edits, skill updates, assessment results, AI answers, document uploads/downloads, saved jobs, and application edits with a confirmed student account.
 - [x] Add multiple editable resume versions, three layouts, on-demand AI feedback, and browser print-to-PDF.
 - [ ] Extract text from uploaded resume files for review; current AI feedback reviews content entered in the builder.
 - [ ] Add geolocation permission, reverse geocoding, and manual location editing for nearby-job recommendations.
 - [x] Extend protected Admin Portal student records and real dashboard totals for active job listings and tracked applications.
-- [ ] Add company/recruiter profiles, recruiter verification, job moderation, and corresponding protected Admin Portal management.
-- [ ] Add a student career dashboard with real readiness, profile, assessment, saved-job, application, and interview summaries.
+- [ ] Add recruiter accounts, recruiter verification, job moderation, and corresponding protected Admin Portal management.
 - [ ] Add a dedicated Career Intelligence page with evidence-grounded eligibility, resume, interview, and skill-gap guidance.
 - [ ] Add secure recruiter invitations, candidate search, interview scheduling, application updates, and authorized messaging.
 - [ ] Add student notifications, report/fake-job review, and global location-aware search only when trusted data sources support them.
-- [ ] Complete the broader platform security/performance and end-to-end audit after a signed-in student test account and usable sample records are available.
+- [x] Browser-test the main student flow using a temporary student account and real feed listings: document upload/view/download/delete, skills/targets, scored quiz and saved-answer review, recommendations, location filters, company pages, and application tracking.
+- [ ] Complete the broader platform security/performance audit and verify profile-field edits with an owner-provided student account.

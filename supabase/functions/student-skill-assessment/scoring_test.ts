@@ -8,6 +8,7 @@ Deno.test("scores only complete answer sets and identifies topics to review", ()
 
   if (result.scorePercent !== 50 || result.correctCount !== 1) throw new Error("The score was not calculated from the answer key.");
   if (result.strengths.join() !== "SQL" || result.improvementAreas.join() !== "Python") throw new Error("Topic feedback did not match the scored answers.");
+  if (result.answerResults.length !== 2 || result.answerResults[1].selectedIndex !== 0 || result.answerResults[1].isCorrect) throw new Error("Selected answers were not preserved with their scoring details.");
 });
 
 Deno.test("rejects missing answers", () => {

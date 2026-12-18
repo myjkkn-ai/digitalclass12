@@ -1,0 +1,2 @@
+export const studentApplicationsQueryKey = (profileId: string | undefined) => ["student-job-applications", profileId] as const;
+export const studentJobSearchApplicationsQueryKey = (profileId: string | undefined) => ["student-job-search-applications", profileId] as const;

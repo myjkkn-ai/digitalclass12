@@ -14,6 +14,12 @@ import ResetPassword from "@/pages/ResetPassword";
 import AdminSetupComplete from "@/admin/AdminSetupComplete";
 import StudentRegistrationPage from "@/student-registration/StudentRegistrationPage";
 import StudentCareerProfilePage from "@/student-career/StudentCareerProfilePage";
+import StudentDashboardPage from "@/student-career/StudentDashboardPage";
+import StudentDocumentsPage from "@/student-career/StudentDocumentsPage";
+import StudentSkillsPage from "@/student-career/StudentSkillsPage";
+import StudentJobRecommendationsPage from "@/student-career/StudentJobRecommendationsPage";
+import StudentCompanyProfilesPage from "@/student-career/StudentCompanyProfilesPage";
+import StudentSkillImprovementPage from "@/student-career/StudentSkillImprovementPage";
 import StudentJobSearchPage from "@/student-career/StudentJobSearchPage";
 import StudentJobApplicationsPage from "@/student-career/StudentJobApplicationsPage";
 import StudentSkillAssessmentPage from "@/student-career/StudentSkillAssessmentPage";
@@ -29,10 +35,15 @@ function RoutedApplication() {
     <AdminAuthProvider>
       <Routes>
         <Route path="/" element={<Navigate to="/admin/login" replace />} />
-        <Route path="/student" element={<Index />} />
+        <Route path="/student" element={<StudentDashboardPage />} />
+        <Route path="/student/guidance" element={<Index />} />
         <Route path="/student/register" element={<StudentRegistrationPage />} />
         <Route path="/student/profile" element={<StudentCareerProfilePage />} />
+        <Route path="/student/documents" element={<StudentDocumentsPage />} />
+        <Route path="/student/skills" element={<StudentSkillsPage />} />
+        <Route path="/student/recommendations" element={<StudentJobRecommendationsPage />} />
         <Route path="/student/jobs" element={<StudentJobSearchPage />} />
+        <Route path="/student/companies" element={<StudentCompanyProfilesPage />} />
         <Route path="/student/applications" element={<StudentJobApplicationsPage />} />
         <Route path="/student/saved-jobs" element={<StudentJobApplicationsPage />} />
         <Route path="/student/assessment" element={<StudentSkillAssessmentPage />} />
@@ -40,6 +51,7 @@ function RoutedApplication() {
         <Route path="/student/chat" element={<StudentChatPage />} />
         <Route path="/student/chat/:threadId" element={<StudentChatPage />} />
         <Route path="/student/development" element={<StudentDevelopmentPage />} />
+        <Route path="/student/skill-improvement" element={<StudentSkillImprovementPage />} />
         <Route path="/index" element={<Navigate to="/admin/login" replace />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />

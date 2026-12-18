@@ -71,6 +71,7 @@ const Index = () => {
     <div className="min-h-screen bg-background p-6">
       <div className="max-w-6xl mx-auto space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link to="/student" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Student Dashboard</Link>
           <Link to="/courses" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Courses &amp; Lessons</Link>
           <Link to="/student/profile" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Career Profile</Link>
           <Link to="/student/assessment" className="rounded-lg border px-4 py-2 text-sm font-medium transition-colors hover:bg-accent">Skill Assessment</Link>

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ClipboardCheck, LogOut, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { StudentCareerNavigation } from "./StudentCareerShared";
 
 type StudentIdentity = { id: string; email: string | null };
 type AssessmentType = "technical" | "coding" | "aptitude" | "communication";
@@ -41,6 +42,7 @@ export default function StudentSkillAssessmentPage() {
   const [activeQuiz, setActiveQuiz] = useState<QuestionPack | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [latestResult, setLatestResult] = useState<AssessmentRow | null>(null);
+  const [reviewAssessmentId, setReviewAssessmentId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -68,6 +70,16 @@ export default function StudentSkillAssessmentPage() {
     },
   });
 
+  const answersQuery = useQuery({
+    queryKey: ["student-skill-assessment-answers", user?.id, reviewAssessmentId],
+    enabled: !!user && !!reviewAssessmentId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("student_skill_assessment_answers").select("question_id,topic,question_prompt,selected_answer,correct_answer,is_correct").eq("profile_id", user!.id).eq("assessment_id", reviewAssessmentId!).order("created_at");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   const startMutation = useMutation({
     mutationFn: async (assessmentType: AssessmentType) => {
       const { data, error } = await supabase.functions.invoke("student-skill-assessment", { body: { action: "questions", assessmentType } });
@@ -89,6 +101,7 @@ export default function StudentSkillAssessmentPage() {
     },
     onSuccess: async (result) => {
       setLatestResult(result);
+      setReviewAssessmentId(result.id);
       await queryClient.invalidateQueries({ queryKey: ["student-skill-assessment-results", user?.id] });
       toast.success("Your scored assessment was saved to your account.");
     },
@@ -110,13 +123,11 @@ export default function StudentSkillAssessmentPage() {
   };
 
   const allAnswered = Boolean(activeQuiz?.questions.length) && activeQuiz!.questions.every((question) => Number.isInteger(answers[question.id]));
-  const navClass = ({ isActive }: { isActive: boolean }) => `inline-flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors ${isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`;
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card/80">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6"><div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><ClipboardCheck className="size-5" /></span><div><p className="font-semibold">DigiLearn AI</p><p className="text-xs text-muted-foreground">Student skill assessment</p></div></div>{user && <div className="flex items-center gap-3"><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></div>}</div>
-        <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6"><NavLink to="/student" end className={navClass}>Student Dashboard</NavLink><NavLink to="/student/profile" className={navClass}>Career Profile</NavLink><NavLink to="/student/assessment" className={navClass}>Skill Assessment</NavLink><NavLink to="/student/career-assistant" className={navClass}>Career AI</NavLink><NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink><NavLink to="/student/applications" className={navClass}>Applications</NavLink><NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink><NavLink to="/student/development" className={navClass}>Career Toolkit</NavLink><NavLink to="/courses" className={navClass}>Courses &amp; Lessons</NavLink><NavLink to="/feedback" className={navClass}>Feedback</NavLink></nav>
+        <StudentCareerNavigation />
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">
@@ -137,9 +148,11 @@ export default function StudentSkillAssessmentPage() {
 
             {submitMutation.isError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Your result could not be saved. Your selected answers are still here; try submitting again.</p>}
 
-            {latestResult && <Card className="border-primary/30 bg-primary/[0.03] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-5 text-primary" />Assessment result</CardTitle><CardDescription>{assessmentLabels[latestResult.assessment_type as AssessmentType]} · {latestResult.correct_count} of {latestResult.question_count} correct</CardDescription></CardHeader><CardContent className="space-y-4"><p className="text-4xl font-semibold tabular-nums">{latestResult.score_percent}%</p><p className="text-sm text-muted-foreground">This score reflects this short quiz only. It is not a certificate or a measure of every part of your skill.</p><div className="grid gap-4 sm:grid-cols-2"><div><h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-primary" />Topics answered correctly</h3><p className="mt-2 text-sm text-muted-foreground">{latestResult.strengths.length ? latestResult.strengths.join(", ") : "Keep practicing and try again."}</p></div><div><h3 className="text-sm font-semibold">Topics to review</h3><p className="mt-2 text-sm text-muted-foreground">{latestResult.improvement_areas.length ? latestResult.improvement_areas.join(", ") : "No missed topics in this quiz."}</p></div></div><Button type="button" variant="outline" onClick={() => { setActiveQuiz(null); setLatestResult(null); setAnswers({}); }}>Choose another assessment</Button></CardContent></Card>}
+              {latestResult && <Card className="border-primary/30 bg-primary/[0.03] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-5 text-primary" />Assessment result</CardTitle><CardDescription>{assessmentLabels[latestResult.assessment_type as AssessmentType]} · {latestResult.correct_count} of {latestResult.question_count} correct</CardDescription></CardHeader><CardContent className="space-y-4"><p className="text-4xl font-semibold tabular-nums">{latestResult.score_percent}%</p><p className="text-sm text-muted-foreground">This score reflects this short quiz only. It is not a certificate or a measure of every part of your skill.</p><div className="grid gap-4 sm:grid-cols-2"><div><h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-primary" />Topics answered correctly</h3><p className="mt-2 text-sm text-muted-foreground">{latestResult.strengths.length ? latestResult.strengths.join(", ") : "Keep practicing and try again."}</p></div><div><h3 className="text-sm font-semibold">Topics to review</h3><p className="mt-2 text-sm text-muted-foreground">{latestResult.improvement_areas.length ? latestResult.improvement_areas.join(", ") : "No missed topics in this quiz."}</p></div></div><Button type="button" variant="outline" onClick={() => { setActiveQuiz(null); setLatestResult(null); setAnswers({}); }}>Choose another assessment</Button></CardContent></Card>}
 
-            <Card className="border-border/70 shadow-none"><CardHeader><CardTitle>Recent assessment results</CardTitle><CardDescription>Your saved server-scored quiz history; only you and authorized administrators can view it.</CardDescription></CardHeader><CardContent>{historyQuery.isLoading ? <div className="h-20 animate-pulse rounded-lg bg-muted/40" /> : historyQuery.error ? <p role="alert" className="text-sm text-destructive">Assessment history could not be loaded.</p> : !historyQuery.data?.length ? <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No scored assessments yet. Choose a quiz above to begin.</p> : <div className="divide-y rounded-xl border">{historyQuery.data.map((result) => <div key={result.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-medium">{assessmentLabels[result.assessment_type as AssessmentType] ?? result.assessment_type}</p><p className="mt-1 text-xs text-muted-foreground">{result.correct_count}/{result.question_count} correct · {new Date(result.completed_at).toLocaleDateString()}</p></div><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{result.score_percent}%</span></div>)}</div>}</CardContent></Card>
+              {reviewAssessmentId && <Card className="border-border/70 shadow-none"><CardHeader><CardTitle>Saved answers</CardTitle><CardDescription>Question and answer snapshots from your saved assessment attempt.</CardDescription></CardHeader><CardContent>{answersQuery.isLoading ? <div className="h-20 animate-pulse rounded-lg bg-muted/40" /> : answersQuery.error ? <p role="alert" className="text-sm text-destructive">Saved answers could not be loaded.</p> : !answersQuery.data?.length ? <p className="text-sm text-muted-foreground">No answer details are stored for this attempt.</p> : <div className="space-y-3">{answersQuery.data.map((answer) => <article key={answer.question_id} className="rounded-lg border p-3"><div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-medium">{answer.topic}</h3><span className={`text-xs font-medium ${answer.is_correct ? "text-primary" : "text-destructive"}`}>{answer.is_correct ? "Correct" : "Review"}</span></div><p className="mt-2 text-sm">{answer.question_prompt}</p><p className="mt-2 text-xs text-muted-foreground">Your answer: {answer.selected_answer}</p>{!answer.is_correct && <p className="mt-1 text-xs text-muted-foreground">Correct answer: {answer.correct_answer}</p>}</article>)}</div>}</CardContent></Card>}
+
+            <Card className="border-border/70 shadow-none"><CardHeader><CardTitle>Recent assessment results</CardTitle><CardDescription>Your saved server-scored quiz history and selected-answer review; only you and authorized administrators can view it.</CardDescription></CardHeader><CardContent>{historyQuery.isLoading ? <div className="h-20 animate-pulse rounded-lg bg-muted/40" /> : historyQuery.error ? <p role="alert" className="text-sm text-destructive">Assessment history could not be loaded.</p> : !historyQuery.data?.length ? <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">No scored assessments yet. Choose a quiz above to begin.</p> : <div className="divide-y rounded-xl border">{historyQuery.data.map((result) => <div key={result.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-medium">{assessmentLabels[result.assessment_type as AssessmentType] ?? result.assessment_type}</p><p className="mt-1 text-xs text-muted-foreground">{result.correct_count}/{result.question_count} correct · {new Date(result.completed_at).toLocaleDateString()}</p></div><div className="flex items-center gap-3"><span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">{result.score_percent}%</span><Button type="button" size="sm" variant="outline" onClick={() => { setReviewAssessmentId(result.id); setLatestResult(result); }}>Review answers</Button></div></div>)}</div>}</CardContent></Card>
           </>
         )}
       </main>

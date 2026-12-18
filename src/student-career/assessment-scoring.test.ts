@@ -15,6 +15,11 @@ describe("verified assessment scoring", () => {
       scorePercent: 67,
       strengths: ["SQL", "Web"],
       improvementAreas: ["Python"],
+      answerResults: [
+        { questionId: "q1", topic: "SQL", selectedIndex: 0, correctIndex: 0, isCorrect: true },
+        { questionId: "q2", topic: "Python", selectedIndex: 1, correctIndex: 2, isCorrect: false },
+        { questionId: "q3", topic: "Web", selectedIndex: 1, correctIndex: 1, isCorrect: true },
+      ],
     });
   });
 
