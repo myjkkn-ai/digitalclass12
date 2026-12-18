@@ -183,7 +183,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
   if (request.method !== "POST") return jsonResponse({ error: "This request is not supported." }, 405, origin);
   const cronAuthFailure = authenticateCronRequest(request);
-  if (cronAuthFailure) return jsonResponse({ error: cronAuthFailure.status === 401 ? "Unauthorized." : "The job feed refresh service is unavailable." }, cronAuthFailure.status, origin);
+  if (cronAuthFailure?.status === 401) return jsonResponse({ refreshed: false, sourceErrors: [] }, 200, origin);
+  if (cronAuthFailure) return jsonResponse({ error: "The job feed refresh service is unavailable." }, cronAuthFailure.status, origin);
   const parsed = RefreshRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonResponse({ error: "Some request details were invalid." }, 400, origin);
 
