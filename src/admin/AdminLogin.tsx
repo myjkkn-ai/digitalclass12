@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,17 +19,6 @@ export default function AdminLogin() {
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
-  const [setupMode, setSetupMode] = useState(false);
-  const firstAdminSetupQuery = useQuery({
-    queryKey: ["admin-bootstrap-availability"],
-    queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("admin-bootstrap", { method: "GET" });
-      if (error) throw error;
-      return data?.available === true;
-    },
-    staleTime: 30_000,
-    retry: 1,
-  });
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -141,38 +129,8 @@ export default function AdminLogin() {
     }
   };
 
-  const requestFirstAdminSetup = async () => {
-    if (busy) return;
-    const normalizedEmail = email.trim();
-    if (!normalizedEmail) {
-      setError("Enter the pre-approved administrator email address first.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setNotice("");
-    setConfirmationPending(false);
-    try {
-      const { data, error: setupError } = await supabase.functions.invoke("admin-bootstrap", {
-        body: { email: normalizedEmail },
-      });
-      if (setupError || data?.success !== true) {
-        setError("First-administrator setup could not be started. Check the email and try again.");
-      } else {
-        setNotice(data.message || "If this address is eligible, setup instructions have been sent.");
-      }
-    } catch {
-      setError("First-administrator setup could not be started. Please try again later.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const submitForm = (event: FormEvent<HTMLFormElement>) => {
-    if (setupMode) {
-      event.preventDefault();
-      void requestFirstAdminSetup();
-    } else if (forgotMode) {
+    if (forgotMode) {
       event.preventDefault();
       void requestPasswordReset();
     } else {
@@ -200,31 +158,30 @@ export default function AdminLogin() {
         <div className="mx-auto w-full max-w-md">
           <div className="mb-8 space-y-3">
             <p className="text-sm font-medium uppercase tracking-[.18em] text-muted-foreground">Admin portal</p>
-            <h2 className="text-3xl font-semibold tracking-tight">{setupMode ? "Set Up the First Administrator" : "Welcome Back"}</h2>
-            <p className="text-muted-foreground">{setupMode ? "Use the pre-approved email. Administrator access is granted only after email confirmation." : forgotMode ? "Request a secure password reset email." : "Sign in with your authorized administrator account."}</p>
+            <h2 className="text-3xl font-semibold tracking-tight">Welcome Back</h2>
+            <p className="text-muted-foreground">{forgotMode ? "Request a secure password reset email." : "Sign in with your authorized administrator account."}</p>
           </div>
           <form onSubmit={submitForm} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="admin-email">{setupMode ? "Pre-approved Admin Email Address" : "Admin Email Address"}</Label>
+              <Label htmlFor="admin-email">Admin Email Address</Label>
               <Input id="admin-email" type="email" autoComplete="username" required value={email} onChange={(event) => { setEmail(event.target.value); setConfirmationPending(false); setError(""); setNotice(""); }} placeholder="admin@school.edu" />
             </div>
-            {!forgotMode && !setupMode && <div className="space-y-2">
+            {!forgotMode && <div className="space-y-2">
               <div className="flex items-center justify-between"><Label htmlFor="admin-password">Password</Label><LockKeyhole className="size-4 text-muted-foreground" /></div>
               <div className="relative"><Input className="pr-12" id="admin-password" type={showPassword ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-muted-foreground hover:text-foreground" onClick={() => setShowPassword((value) => !value)}>{showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div>
             </div>}
             {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
             {notice && <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm text-foreground">{notice}</p>}
-            <Button type="submit" className="w-full" disabled={busy}>{busy ? (setupMode ? "Sending setup email…" : forgotMode ? "Requesting reset…" : "Signing in…") : (setupMode ? "Send Setup Email" : forgotMode ? "Send reset email" : "Sign in securely")}</Button>
+            <Button type="submit" className="w-full" disabled={busy}>{busy ? (forgotMode ? "Requesting reset…" : "Signing in…") : (forgotMode ? "Send reset email" : "Sign in securely")}</Button>
           </form>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <Button type="button" variant="link" className="h-auto px-0 text-sm" onClick={() => { if (forgotMode || setupMode) { setForgotMode(false); setSetupMode(false); } else { setForgotMode(true); } setConfirmationPending(false); setError(""); setNotice(""); }}>{forgotMode || setupMode ? "Back to sign in" : "Forgot Password?"}</Button>
-            {!forgotMode && !setupMode && <Link to="/student/register" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Student Register</Link>}
+            <Button type="button" variant="link" className="h-auto px-0 text-sm" onClick={() => { setForgotMode((value) => !value); setConfirmationPending(false); setError(""); setNotice(""); }}>{forgotMode ? "Back to sign in" : "Forgot Password?"}</Button>
+            {!forgotMode && <Link to="/student/register" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Student Register</Link>}
           </div>
-          {confirmationPending && !setupMode && <Button type="button" variant="outline" className="mt-3 w-full" disabled={busy} onClick={resendVerification}>{busy ? "Requesting email…" : "Resend Verification Email"}</Button>}
-          {!forgotMode && !setupMode && firstAdminSetupQuery.data === true && <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => { setSetupMode(true); setError(""); setNotice(""); }}>Set Up First Administrator</Button>}
+          {confirmationPending && !forgotMode && <Button type="button" variant="outline" className="mt-3 w-full" disabled={busy} onClick={resendVerification}>{busy ? "Requesting email…" : "Resend Verification Email"}</Button>}
           <div className="mt-8 rounded-xl border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
             <p className="font-medium text-foreground">Protected access</p>
-            <p>Administrator permissions are verified by the server. First setup is limited to the pre-approved email and requires confirmation. Students cannot access this portal.</p>
+            <p>Administrator permissions are verified by the server. Students cannot access this portal.</p>
           </div>
         </div>
       </section>

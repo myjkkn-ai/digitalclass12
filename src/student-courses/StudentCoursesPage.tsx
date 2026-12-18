@@ -159,17 +159,14 @@ export default function StudentCoursesPage() {
     try {
       const { data: identity, error: identityError } = await supabase.auth.getUser();
       if (identityError || !identity.user) throw new Error("Your school session has ended. Sign in again to open this lesson.");
-      const { data: signedFile, error: fileError } = await supabase.functions.invoke("student-learning-resource", {
-        body: { filePath: lesson.file_path },
-      });
-      if (fileError || typeof signedFile?.signedUrl !== "string") throw new Error("This lesson file isn’t available. Please contact your teacher.");
+      const previewUrl = `/learning-resource-preview?filePath=${encodeURIComponent(lesson.file_path)}`;
 
       if (openedWindow) {
         const recorded = await recordLessonView(lesson, identity.user.id);
-        openedWindow.location.replace(signedFile.signedUrl);
+        openedWindow.location.replace(previewUrl);
         if (recorded) toast.success("Lesson opened. Your view has been recorded.");
       }
-      if (!openedWindow) setPreparedLesson({ lesson, url: signedFile.signedUrl });
+      if (!openedWindow) setPreparedLesson({ lesson, url: previewUrl });
     } catch (error) {
       openedWindow?.close();
       toast.error(errorMessage(error));

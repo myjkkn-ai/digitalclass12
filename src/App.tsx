@@ -10,6 +10,7 @@ import AdminPortal from "@/admin/AdminPortal";
 import { AdminAuthProvider, AdminProtectedRoute } from "@/admin/AdminAuth";
 import StudentFeedbackPage from "@/student-feedback/StudentFeedbackPage";
 import StudentCoursesPage from "@/student-courses/StudentCoursesPage";
+import StudentResourcePreviewPage from "@/student-courses/StudentResourcePreviewPage";
 import ResetPassword from "@/pages/ResetPassword";
 import AdminSetupComplete from "@/admin/AdminSetupComplete";
 import StudentRegistrationPage from "@/student-registration/StudentRegistrationPage";
@@ -57,6 +58,7 @@ function RoutedApplication() {
         <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />
         <Route path="/feedback/*" element={<StudentFeedbackPage />} />
         <Route path="/courses" element={<StudentCoursesPage />} />
+        <Route path="/learning-resource-preview" element={<StudentResourcePreviewPage />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route element={<AdminProtectedRoute />}>
           <Route path="/admin/*" element={<AdminPortal />} />

@@ -70,5 +70,8 @@
 
 # Selected Security Findings
 
-- [x] Remove the obsolete chat-history endpoint that allowed caller-chosen conversation keys to overwrite saved conversations.
-- [ ] After the owner publishes the updated Courses page, restrict direct student file reads and keep published lessons available through verified short-lived links; waits for confirmation because removing the old rule beforehand could interrupt the currently published page.
+- [x] Retire obsolete chat and feedback endpoints, reject moderator-only conversation cleanup, and assign model message roles on the server.
+- [x] Remove first-administrator setup endpoints after the approved setup was claimed.
+- [x] Protect job-feed refresh behind a managed six-hour schedule while preserving public job browsing.
+- [x] Replace reusable lesson links with previews that recheck current sign-in, administrator access, or course publication before streaming.
+- [ ] After the owner publishes the updated Courses page, remove shared direct file reads; until then, the published version can still create reusable lesson links. The new version checks access on every open, so the final storage change waits for publish timing confirmation.

@@ -64,7 +64,7 @@ export default function StudentCareerAssistantPage() {
     setIsSending(true);
     try {
       const { data, error } = await supabase.functions.invoke("career-assistant", {
-        body: { messages: nextMessages.map(({ role, content }) => ({ role, content })) },
+        body: { messages: nextMessages.filter(({ role }) => role === "user").slice(-12).map(({ content }) => ({ content })) },
       });
       if (error) {
         const details = error instanceof FunctionsHttpError ? await error.context.text() : error.message;

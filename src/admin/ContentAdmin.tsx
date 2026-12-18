@@ -179,7 +179,10 @@ export function AdminMaterials() {
     await queryClient.invalidateQueries({ queryKey: ["admin-materials"] });
     await queryClient.invalidateQueries({ queryKey: ["admin-dashboard-stats"] });
   };
-  const openFile = async (path: string) => { const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 300); if (error) toast.error(getMessage(error)); else window.open(data.signedUrl, "_blank", "noopener,noreferrer"); };
+  const openFile = (path: string) => {
+    const previewUrl = `/learning-resource-preview?filePath=${encodeURIComponent(path)}`;
+    window.open(previewUrl, "_blank", "noopener,noreferrer");
+  };
 
   return (
     <div className="space-y-6">

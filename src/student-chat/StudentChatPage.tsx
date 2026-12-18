@@ -21,7 +21,7 @@ import {
 } from "./storage";
 
 type ChatStatus = "ready" | "submitted" | "streaming" | "error";
-type RequestMessage = { role: "user" | "assistant"; content: string };
+type RequestMessage = { content: string };
 
 const quickQuestions = [
   "Explain a Class 12 topic step by step",
@@ -195,7 +195,7 @@ export default function StudentChatPage() {
     const assistantId = crypto.randomUUID();
     const requestMessages = retry
       ? lastRequestMessages
-      : [...activeThread.messages.filter((message) => message.content.trim()).slice(-14).map(({ role, content }) => ({ role, content })), { role: "user" as const, content: text }];
+      : [...activeThread.messages.filter((message) => message.role === "user" && message.content.trim()).slice(-14).map(({ content }) => ({ content })), { content: text }];
 
     if (!retry) {
       updateThread(activeThread.id, (thread) => {

@@ -62,8 +62,6 @@ export default function StudentJobSearchPage() {
   const experienceFilter = searchParams.get("experience") ?? "";
   const manualLocal = searchParams.get("near") ?? "";
   const [user, setUser] = useState<StudentIdentity | null>(null);
-  const [refreshingFeeds, setRefreshingFeeds] = useState(true);
-  const [refreshWarning, setRefreshWarning] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(20);
 
   useEffect(() => {
@@ -90,21 +88,6 @@ export default function StudentJobSearchPage() {
       return (data ?? []) as JobSummary[];
     },
   });
-
-  useEffect(() => {
-    let active = true;
-    void supabase.functions.invoke("career-jobs-refresh", { body: {} }).then(({ data, error }) => {
-      if (!active) return;
-      const sourceErrors = Array.isArray(data?.sourceErrors) ? data.sourceErrors.filter((item: unknown) => typeof item === "string") : [];
-      if (error || sourceErrors.length) setRefreshWarning("A job source is temporarily unavailable. Showing only listings already verified from the feeds.");
-      if (data?.refreshed) void queryClient.invalidateQueries({ queryKey: ["verified-public-job-listings"] });
-    }).catch(() => {
-      if (active) setRefreshWarning("A job source is temporarily unavailable. Showing only listings already verified from the feeds.");
-    }).finally(() => {
-      if (active) setRefreshingFeeds(false);
-    });
-    return () => { active = false; };
-  }, [queryClient]);
 
   const skillsQuery = useQuery({
     queryKey: ["student-career-skills-for-job-match", user?.id],
@@ -214,7 +197,6 @@ export default function StudentJobSearchPage() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">
         <div><p className="text-sm font-medium text-primary">Real listings · verified active feeds · no sample jobs</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Find Jobs</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Search active listings from connected public feeds. Current sources cover Europe, the UK, and remote opportunities; they do not provide India-local or broad worldwide on-site coverage.</p></div>
         {!user && <Alert><AlertDescription>You can browse without signing in. Sign in and add skills to your Career Profile only if you want a personal skills-match estimate.</AlertDescription></Alert>}
-        {refreshWarning && <Alert variant="destructive"><AlertDescription>{refreshWarning}</AlertDescription></Alert>}
 
         <Card className="border-border/70 shadow-none"><CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search jobs" className="pl-9" placeholder="Search title, company, location, or skill" value={search} onChange={(event) => setFilter("q", event.target.value)} /></div>
@@ -228,9 +210,9 @@ export default function StudentJobSearchPage() {
         </CardContent></Card>
         {region === "local" && <p className="text-xs text-muted-foreground">Nearby matching uses the city or area text in your profile or the field above. Current feeds do not provide coordinates for distance-based search.</p>}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><p className="text-muted-foreground">{jobsQuery.isLoading || (!jobsQuery.data?.length && refreshingFeeds) ? "Checking current public job feeds…" : `${jobs.length} verified ${jobs.length === 1 ? "listing" : "listings"} in this view`}</p><p className="text-xs text-muted-foreground">Feeds refresh at most every six hours.</p></div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><p className="text-muted-foreground">{jobsQuery.isLoading ? "Loading verified listings…" : `${jobs.length} verified ${jobs.length === 1 ? "listing" : "listings"} in this view`}</p><p className="text-xs text-muted-foreground">Feeds refresh automatically at most every six hours.</p></div>
 
-        {jobsQuery.isLoading || (!jobsQuery.data?.length && refreshingFeeds) || jobDetailsQuery.isLoading ? <div className="grid gap-4 lg:grid-cols-2">{[0, 1, 2, 3].map((item) => <div key={item} className="h-56 animate-pulse rounded-xl border bg-muted/35" />)}</div> : jobsQuery.error || jobDetailsQuery.error ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">Job listings are temporarily unavailable</p><p className="mt-2 text-sm text-muted-foreground">No sample jobs will be shown. Please try again later.</p><Button className="mt-4" variant="outline" onClick={() => void jobsQuery.refetch()}>Try again</Button></CardContent></Card> : !jobs.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">No verified listings match these filters</p><p className="mt-2 text-sm text-muted-foreground">Try another search or region. India-local opportunities are not included in the connected public feeds yet.</p></CardContent></Card> : (
+        {jobsQuery.isLoading || jobDetailsQuery.isLoading ? <div className="grid gap-4 lg:grid-cols-2">{[0, 1, 2, 3].map((item) => <div key={item} className="h-56 animate-pulse rounded-xl border bg-muted/35" />)}</div> : jobsQuery.error || jobDetailsQuery.error ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">Job listings are temporarily unavailable</p><p className="mt-2 text-sm text-muted-foreground">No sample jobs will be shown. Please try again later.</p><Button className="mt-4" variant="outline" onClick={() => void jobsQuery.refetch()}>Try again</Button></CardContent></Card> : !jobs.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">No verified listings match these filters</p><p className="mt-2 text-sm text-muted-foreground">Try another search or region. India-local opportunities are not included in the connected public feeds yet.</p></CardContent></Card> : (
           <div className="grid min-w-0 gap-4 xl:grid-cols-2">{jobsWithDetails.map((job) => {
             const matchResult = user && job.required_skills.length && skillsQuery.data
               ? matchCareerSkills(skillsQuery.data, job.required_skills)
