@@ -59,7 +59,7 @@ export default function EntryPage() {
               <CardContent className="space-y-5 px-5 pb-5 sm:px-7 sm:pb-7">
                 <p className="text-sm text-muted-foreground">Register with email and password, or continue with Google.</p>
                 <Button asChild variant="outline" className="h-11 w-full justify-between">
-                  <Link to="/student/register">Register as Student <ArrowRight className="size-4" aria-hidden="true" /></Link>
+                  <Link to="/student/register">Student Register <ArrowRight className="size-4" aria-hidden="true" /></Link>
                 </Button>
               </CardContent>
             </Card>
