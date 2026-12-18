@@ -205,7 +205,7 @@ export default function StudentRegistrationPage() {
 
                 <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or</span><span className="h-px flex-1 bg-border" /></div>
                 <GoogleSignInButton disabled={busy} loading={busy} onClick={() => void continueWithGoogle()} />
-                <p className="text-center text-sm text-muted-foreground">Already have an account? <Link to="/courses" className="font-medium text-primary underline-offset-4 hover:underline">Sign in to learning</Link></p>
+                <p className="text-center text-sm text-muted-foreground">Already have an account? <Link to="/student/login" className="font-medium text-primary underline-offset-4 hover:underline">Sign in</Link></p>
               </>
             )}
             {error && checkingGoogle && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}

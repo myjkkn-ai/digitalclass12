@@ -13,6 +13,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
 import { StudentNavigation } from "@/components/StudentNavigation";
 import { FeedbackAttachmentPreview } from "@/components/FeedbackAttachmentPreview";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 import { FEEDBACK_ATTACHMENT_BUCKET, validateFeedbackAttachment } from "./attachments";
 
 type StudentFeedbackRow = Tables<"student_feedback">;
@@ -45,6 +46,7 @@ function StudentFeedbackCard({ row }: { row: StudentFeedbackRow }) {
 }
 
 export default function StudentFeedbackPage() {
+  const signOut = useAuthSignOut("/student/login");
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -123,17 +125,6 @@ export default function StudentFeedbackPage() {
       setSignInError("We couldn’t sign you in. Check your school email and password, or contact your school administrator.");
     } finally {
       setSigningIn(false);
-    }
-  };
-
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) toast.error("You could not be signed out. Please try again.");
-    else {
-      setStudentName("");
-      setStudentClass("");
-      setMessage("");
-      toast.success("Signed out.");
     }
   };
 

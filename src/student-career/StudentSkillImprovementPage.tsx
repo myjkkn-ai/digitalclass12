@@ -11,7 +11,6 @@ import type { Tables } from "@/integrations/supabase/types";
 import { learningResourceForSkill } from "./development";
 import { calculateTargetProgress } from "./skill-progress";
 import { StudentCareerPage, StudentSignInCard, useStudentAccount } from "./StudentCareerShared";
-import LearningRoadmapTab from "./LearningRoadmapTab";
 
 type Skill = Tables<"student_skills">;
 type SkillHistory = Pick<Tables<"student_skill_progress">, "skill_id" | "previous_percentage" | "current_percentage" | "recorded_at">;
@@ -45,7 +44,7 @@ export default function StudentSkillImprovementPage() {
     return { skill, baseline, progress, materials, resource: learningResourceForSkill(skill.skill_name) };
   }).filter(({ skill }) => skill.self_assessed_percentage < 70 || (skill.target_percentage !== null && skill.self_assessed_percentage < skill.target_percentage)), [skillsQuery.data, history, materialsQuery.data]);
 
-  return <StudentCareerPage title="Skill Improvement" description="Focus on skills that are below your own target or still developing, use published school materials and trusted resources, and track job-specific practice plans." account={account}>
+  return <StudentCareerPage title="Skill Improvement" description="Focus on skills that are below your own target or still developing, and use published school materials and trusted resources." account={account}>
     {loading ? <div className="h-36 animate-pulse rounded-xl border bg-muted/40" /> : !account ? <StudentSignInCard title="Sign in to view your skill plan" description="Your self-ratings, assessment insights, and learning progress are saved privately." /> : skillsQuery.isLoading || historyQuery.isLoading || assessmentQuery.isLoading || materialsQuery.isLoading ? <div className="h-52 animate-pulse rounded-xl border bg-muted/40" /> : skillsQuery.error || historyQuery.error || assessmentQuery.error || materialsQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Your skill-improvement information could not be loaded. Refresh and try again.</p> : <>
       {assessmentQuery.data && <Card className="border-primary/20 bg-primary/[0.03] shadow-none"><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="flex items-center gap-2 font-medium"><BookOpenCheck className="size-4 text-primary" />Latest assessment insight</p><p className="mt-1 text-sm text-muted-foreground">{assessmentQuery.data.assessment_type} quiz · {assessmentQuery.data.score_percent}% · revisit: {(assessmentQuery.data.improvement_areas ?? []).join(", ") || "no review topics recorded"}</p></div><Button asChild size="sm" variant="outline"><Link to="/student/assessment">Review assessment</Link></Button></CardContent></Card>}
       {!skillsQuery.data?.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">Add skills to create a personal improvement plan</p><p className="mt-2 text-sm text-muted-foreground">Choose skills and set your own targets; no target level is assumed for you.</p><Button asChild className="mt-4"><Link to="/student/skills">Add my skills</Link></Button></CardContent></Card> : <>
@@ -57,7 +56,6 @@ export default function StudentSkillImprovementPage() {
           {materials.length > 0 ? <div><p className="mb-2 flex items-center gap-2 text-sm font-medium"><GraduationCap className="size-4 text-primary" />Matching published school materials</p><ul className="space-y-2">{materials.map((material) => <li key={material.id}><Link to={`/courses?q=${encodeURIComponent(material.title)}`} className="text-sm text-primary underline">{material.title}{material.chapter ? ` · ${material.chapter}` : ""}</Link></li>)}</ul></div> : <p className="text-xs text-muted-foreground">No published school lesson currently names this exact skill. Browse the course library to search related topics.</p>}
           <p className="rounded-lg bg-muted/30 p-3 text-xs leading-5 text-muted-foreground">Practice idea: create a small portfolio task that uses {skill.skill_name} to solve a real problem. Track progress by updating your rating in My Skills.</p>
         </CardContent></Card>)}</div>}
-        <Card className="border-border/70 shadow-none"><CardHeader><CardTitle>Job-focused learning roadmap</CardTitle><CardDescription>Build a saved plan from current active job requirements, use vetted learning links when mapped, and mark each practice step as you progress.</CardDescription></CardHeader><CardContent><LearningRoadmapTab profileId={account.id} /></CardContent></Card>
       </>}
     </>}
   </StudentCareerPage>;

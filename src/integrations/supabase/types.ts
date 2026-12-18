@@ -829,6 +829,70 @@ export type Database = {
           },
         ]
       }
+      project_catalog_entries: {
+        Row: {
+          backend_technology: string
+          category: string
+          created_at: string
+          database_technology: string
+          difficulty_level: string
+          expected_output: string
+          frontend_technology: string
+          id: string
+          implementation_guide: string[]
+          is_published: boolean
+          main_features: string[]
+          problem_statement: string
+          project_description: string
+          project_key: string
+          real_world_application: string
+          technologies: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          backend_technology: string
+          category: string
+          created_at?: string
+          database_technology: string
+          difficulty_level: string
+          expected_output: string
+          frontend_technology: string
+          id?: string
+          implementation_guide?: string[]
+          is_published?: boolean
+          main_features?: string[]
+          problem_statement: string
+          project_description: string
+          project_key: string
+          real_world_application: string
+          technologies?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          backend_technology?: string
+          category?: string
+          created_at?: string
+          database_technology?: string
+          difficulty_level?: string
+          expected_output?: string
+          frontend_technology?: string
+          id?: string
+          implementation_guide?: string[]
+          is_published?: boolean
+          main_features?: string[]
+          problem_statement?: string
+          project_description?: string
+          project_key?: string
+          real_world_application?: string
+          technologies?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       saved_jobs: {
         Row: {
           created_at: string
@@ -1263,6 +1327,8 @@ export type Database = {
           created_at: string
           id: string
           idea_key: string
+          is_favorite: boolean
+          is_selected: boolean
           profile_id: string
         }
         ComputedFields: never
@@ -1270,12 +1336,16 @@ export type Database = {
           created_at?: string
           id?: string
           idea_key: string
+          is_favorite?: boolean
+          is_selected?: boolean
           profile_id: string
         }
         Update: {
           created_at?: string
           id?: string
           idea_key?: string
+          is_favorite?: boolean
+          is_selected?: boolean
           profile_id?: string
         }
         Relationships: [

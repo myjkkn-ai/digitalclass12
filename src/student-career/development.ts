@@ -43,6 +43,7 @@ export const resumeContentSchema = z.object({
   email: z.string().trim().max(254),
   phone: z.string().trim().max(40),
   location: z.string().trim().max(200),
+  profilePhotoUrl: optionalWebUrl.default(""),
   linkedinUrl: optionalWebUrl,
   githubUrl: optionalWebUrl,
   portfolioUrl: optionalWebUrl,
@@ -50,6 +51,10 @@ export const resumeContentSchema = z.object({
   education: z.array(z.string().trim().max(300)).max(8),
   skills: z.array(z.string().trim().min(1).max(100)).max(60),
   experience: z.string().trim().max(5000),
+  achievements: z.array(z.string().trim().max(300)).max(30).default([]),
+  workshops: z.array(z.string().trim().max(300)).max(30).default([]),
+  languagesKnown: z.array(z.string().trim().max(80)).max(20).default([]),
+  extraActivities: z.array(z.string().trim().max(300)).max(30).default([]),
   projects: z.array(z.object({
     title: z.string().max(140),
     role: z.string().max(120),
@@ -71,8 +76,8 @@ export type LearningResource = { title: string; url: string };
 export type RoadmapStepDraft = { position: number; skillName: string; resourceTitle: string | null; resourceUrl: string | null; practiceProject: string };
 
 export const emptyResumeContent: ResumeContent = {
-  fullName: "", email: "", phone: "", location: "", linkedinUrl: "", githubUrl: "", portfolioUrl: "",
-  summary: "", education: [], skills: [], experience: "", projects: [], certifications: [],
+  fullName: "", email: "", phone: "", location: "", profilePhotoUrl: "", linkedinUrl: "", githubUrl: "", portfolioUrl: "",
+  summary: "", education: [], skills: [], experience: "", achievements: [], workshops: [], languagesKnown: [], extraActivities: [], projects: [], certifications: [],
 };
 
 function normalized(value: string) {
@@ -146,6 +151,7 @@ export function makeResumeContent(input: {
     email: input.email,
     phone: profile.phone_number ?? "",
     location: profile.current_location ?? "",
+    profilePhotoUrl: "",
     linkedinUrl: profile.linkedin_url ?? "",
     githubUrl: profile.github_url ?? "",
     portfolioUrl: profile.portfolio_url ?? "",
@@ -153,6 +159,10 @@ export function makeResumeContent(input: {
     education,
     skills: [...new Set(input.skills.map((skill) => skill.skill_name))],
     experience: "",
+    achievements: [],
+    workshops: [],
+    languagesKnown: [],
+    extraActivities: [],
     projects: input.projects.map((project) => ({
       title: project.title,
       role: project.role ?? "",

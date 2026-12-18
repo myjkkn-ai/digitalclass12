@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json, Tables } from "@/integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 import { SkillProgressChart } from "./SkillProgressChart";
 import { careerProfileSchema, studentSkillSchema, type CareerProfileFormValues } from "./validation";
 import { degreeSuggestions, departmentOptionsForDegree, genderOptions, normalizeGender, normalizeSemester, semesterOptions } from "./profile-options";
@@ -17,8 +17,8 @@ import { CollegeDirectoryPicker } from "./CollegeDirectoryPicker";
 import { StudentCareerNavigation } from "./StudentCareerShared";
 import { StarRatingInput } from "./StarRatingInput";
 import { percentageToStarRating, starRatingToPercentage } from "./rating";
-import { MapplsLocationAutocomplete, type StudentLocation } from "./MapplsLocationAutocomplete";
-import { hasUnselectedLocationSearch, hasValidLocationSelection } from "./location-validation";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
+import { addPreferredLocation, normalizePreferredLocations, removePreferredLocation, updatePreferredLocation } from "./preferred-locations";
 
 type StudentIdentity = { id: string; email: string | null };
 type StudentProfile = Tables<"profiles">;
@@ -34,18 +34,6 @@ const emptyProfile: CareerProfileFormValues = {
 };
 
 const profileColumns = "id,display_name,phone_number,date_of_birth,gender,college_name,college_id,degree,department,graduation_year,current_semester_label,gpa_value,current_location,current_location_details,career_objective,linkedin_url,career_interests,preferred_locations,preferred_location_details,location_recommendations_enabled";
-
-function parseStudentLocation(value: unknown): StudentLocation | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const row = value as Record<string, unknown>;
-  if (row.provider !== "mappls" || typeof row.placeId !== "string" || typeof row.name !== "string" || typeof row.city !== "string" || typeof row.district !== "string" || typeof row.state !== "string" || typeof row.label !== "string") return null;
-  return row as StudentLocation;
-}
-
-function parseStudentLocations(value: unknown): StudentLocation[] {
-  if (!Array.isArray(value)) return [];
-  return value.map(parseStudentLocation).filter((location): location is StudentLocation => location !== null);
-}
 
 function toProfileForm(profile: StudentProfile): CareerProfileFormValues {
   return {
@@ -78,6 +66,7 @@ function ProfileField({ label, id, error, children }: { label: string; id: strin
 
 export default function StudentCareerProfilePage() {
   const queryClient = useQueryClient();
+  const signOut = useAuthSignOut("/student/login");
   const [user, setUser] = useState<StudentIdentity | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [email, setEmail] = useState("");
@@ -87,13 +76,10 @@ export default function StudentCareerProfilePage() {
   const [profileForm, setProfileForm] = useState<CareerProfileFormValues>(emptyProfile);
   const [selectedCollegeId, setSelectedCollegeId] = useState<string | null>(null);
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
-  const [currentLocationChoice, setCurrentLocationChoice] = useState<StudentLocation | null>(null);
-  const [currentLocationInput, setCurrentLocationInput] = useState("");
-  const [currentLocationDirty, setCurrentLocationDirty] = useState(false);
-  const [preferredLocationChoices, setPreferredLocationChoices] = useState<StudentLocation[]>([]);
-  const [legacyPreferredLocations, setLegacyPreferredLocations] = useState<string[]>([]);
   const [preferredLocationInput, setPreferredLocationInput] = useState("");
   const [preferredLocationsDirty, setPreferredLocationsDirty] = useState(false);
+  const [preferredLocations, setPreferredLocations] = useState<string[]>([]);
+  const [editingPreferredLocation, setEditingPreferredLocation] = useState<string | null>(null);
   const [skillName, setSkillName] = useState("");
   const [skillCategory, setSkillCategory] = useState<SkillCategory>("technical");
   const [skillRating, setSkillRating] = useState(3);
@@ -163,14 +149,10 @@ export default function StudentCareerProfilePage() {
     if (profileQuery.data) {
       setProfileForm(toProfileForm(profileQuery.data as StudentProfile));
       setSelectedCollegeId(profileQuery.data.college_id ?? null);
-      const currentLocation = parseStudentLocation(profileQuery.data.current_location_details);
-      const preferredLocations = parseStudentLocations(profileQuery.data.preferred_location_details);
-      setCurrentLocationChoice(currentLocation);
-      setCurrentLocationInput(currentLocation?.label ?? profileQuery.data.current_location ?? "");
-      setCurrentLocationDirty(false);
-      setPreferredLocationChoices(preferredLocations);
-      setLegacyPreferredLocations(preferredLocations.length ? [] : profileQuery.data.preferred_locations ?? []);
+      const locations = normalizePreferredLocations(profileQuery.data.preferred_locations ?? []);
+      setPreferredLocations(locations);
       setPreferredLocationInput("");
+      setEditingPreferredLocation(null);
       setPreferredLocationsDirty(false);
     }
   }, [profileQuery.data]);
@@ -190,8 +172,11 @@ export default function StudentCareerProfilePage() {
     mutationFn: async (values: CareerProfileFormValues) => {
       if (!user) throw new Error("Sign in again to save your profile.");
       const selectedPreferredLocations = preferredLocationsDirty
-        ? [...legacyPreferredLocations, ...preferredLocationChoices.map((location) => location.label)]
+        ? normalizePreferredLocations(preferredLocations)
         : listFromText(values.preferredLocations);
+      const currentLocation = values.currentLocation.trim();
+      const savedPreferredLocations = profileQuery.data?.preferred_locations ?? [];
+      const preferredLocationsChanged = JSON.stringify(selectedPreferredLocations) !== JSON.stringify(savedPreferredLocations);
       const { data, error } = await supabase.from("profiles").update({
         display_name: values.displayName.trim(),
         phone_number: values.phoneNumber.trim() || null,
@@ -204,13 +189,13 @@ export default function StudentCareerProfilePage() {
         graduation_year: values.graduationYear ? Number(values.graduationYear) : null,
         current_semester_label: values.currentSemester || null,
         gpa_value: values.gpaValue ? Number(values.gpaValue) : null,
-        current_location: currentLocationDirty ? currentLocationChoice?.label ?? null : values.currentLocation.trim() || null,
-        current_location_details: currentLocationDirty ? (currentLocationChoice ? currentLocationChoice as unknown as Json : null) : profileQuery.data?.current_location_details ?? null,
+        current_location: currentLocation || null,
+        current_location_details: currentLocation !== (profileQuery.data?.current_location ?? "") ? null : profileQuery.data?.current_location_details ?? null,
         career_objective: values.careerObjective.trim() || null,
         linkedin_url: values.linkedinUrl.trim() || null,
         career_interests: listFromText(values.careerInterests),
         preferred_locations: selectedPreferredLocations,
-        preferred_location_details: preferredLocationsDirty ? preferredLocationChoices as unknown as Json : profileQuery.data?.preferred_location_details ?? null,
+        preferred_location_details: preferredLocationsChanged ? null : profileQuery.data?.preferred_location_details ?? null,
         location_recommendations_enabled: values.locationRecommendationsEnabled,
         updated_at: new Date().toISOString(),
       }).eq("id", user.id).select("id").maybeSingle();
@@ -266,13 +251,6 @@ export default function StudentCareerProfilePage() {
 
   const saveProfile = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const locationErrors: Record<string, string> = {};
-    if (!hasValidLocationSelection(currentLocationInput, currentLocationChoice, currentLocationDirty)) locationErrors.currentLocation = "Choose a current location from the suggestions.";
-    if (hasUnselectedLocationSearch(preferredLocationInput)) locationErrors.preferredLocations = "Choose a preferred location from the suggestions or clear the search text.";
-    if (Object.keys(locationErrors).length) {
-      setProfileErrors((current) => ({ ...current, ...locationErrors }));
-      return;
-    }
     const parsed = careerProfileSchema.safeParse(profileForm);
     if (!parsed.success) {
       const errors: Record<string, string> = {};
@@ -294,41 +272,34 @@ export default function StudentCareerProfilePage() {
     else setPassword("");
   };
 
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) toast.error("You could not be signed out. Please try again.");
-    else toast.success("Signed out.");
-  };
-
   const updateForm = (key: keyof CareerProfileFormValues, value: string | boolean) => {
     setProfileForm((current) => ({ ...current, [key]: value }));
     setProfileErrors((current) => ({ ...current, [key]: "" }));
   };
 
-  const setPreferredLabels = (legacy: string[], selected: StudentLocation[]) => {
-    updateForm("preferredLocations", [...legacy, ...selected.map((location) => location.label)].join(", "));
-  };
-
-  const addPreferredLocation = (location: StudentLocation) => {
-    const next = preferredLocationChoices.some((item) => item.placeId === location.placeId) ? preferredLocationChoices : [...preferredLocationChoices, location];
-    setPreferredLocationChoices(next);
+  const savePreferredLocation = () => {
+    const value = preferredLocationInput.trim();
+    if (!value) return;
+    const next = editingPreferredLocation
+      ? updatePreferredLocation(preferredLocations, editingPreferredLocation, value)
+      : addPreferredLocation(preferredLocations, value);
+    setPreferredLocations(next);
     setPreferredLocationInput("");
+    setEditingPreferredLocation(null);
     setPreferredLocationsDirty(true);
-    setPreferredLabels(legacyPreferredLocations, next);
+    updateForm("preferredLocations", next.join(", "));
   };
 
-  const removePreferredLocation = (placeId: string) => {
-    const next = preferredLocationChoices.filter((location) => location.placeId !== placeId);
-    setPreferredLocationChoices(next);
-    setPreferredLocationsDirty(true);
-    setPreferredLabels(legacyPreferredLocations, next);
+  const editPreferredLocation = (value: string) => {
+    setEditingPreferredLocation(value);
+    setPreferredLocationInput(value);
   };
 
-  const removeLegacyPreferredLocation = (label: string) => {
-    const next = legacyPreferredLocations.filter((location) => location !== label);
-    setLegacyPreferredLocations(next);
+  const deletePreferredLocation = (value: string) => {
+    const next = removePreferredLocation(preferredLocations, value);
+    setPreferredLocations(next);
     setPreferredLocationsDirty(true);
-    setPreferredLabels(next, preferredLocationChoices);
+    updateForm("preferredLocations", next.join(", "));
   };
 
   const skills = skillsQuery.data ?? [];
@@ -380,16 +351,18 @@ export default function StudentCareerProfilePage() {
               </CardContent></Card>
 
               <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><BriefcaseBusiness className="size-5 text-primary" />Career preferences</CardTitle><CardDescription>Location is optional; job search will remain available if you leave it blank.</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
-                  <MapplsLocationAutocomplete id="career-profile-location" label="Current location" inputValue={currentLocationInput} selected={currentLocationChoice} searchEnabled={currentLocationDirty} error={profileErrors.currentLocation} onInputValueChange={(value) => { setCurrentLocationInput(value); setCurrentLocationChoice(null); setCurrentLocationDirty(true); updateForm("currentLocation", value); }} onSelect={(location) => { setCurrentLocationChoice(location); setCurrentLocationInput(location.label); setCurrentLocationDirty(true); updateForm("currentLocation", location.label); }} />
+                  <ProfileField label="Current location" id="career-profile-location" error={profileErrors.currentLocation}><Input id="career-profile-location" value={profileForm.currentLocation} onChange={(event) => updateForm("currentLocation", event.target.value)} placeholder="Type your city, district, or state" /><p className="text-xs text-muted-foreground">Enter this manually; the app does not request or detect your device location.</p></ProfileField>
                 <div className="space-y-2">
-                  <MapplsLocationAutocomplete id="career-profile-preferred-locations" label="Preferred job locations" inputValue={preferredLocationInput} selected={null} searchEnabled={preferredLocationInput.trim().length >= 2} error={profileErrors.preferredLocations} onInputValueChange={(value) => { setPreferredLocationInput(value); setPreferredLocationsDirty(true); setProfileErrors((current) => ({ ...current, preferredLocations: "" })); }} onSelect={addPreferredLocation} placeholder="Search and select one or more locations" />
-                  {(legacyPreferredLocations.length > 0 || preferredLocationChoices.length > 0) && <div className="flex flex-wrap gap-2" aria-label="Selected preferred locations">
-                    {legacyPreferredLocations.map((location) => <span key={`legacy-${location}`} className="inline-flex items-center gap-1 rounded-full border bg-muted/40 px-3 py-1 text-xs"><span>{location}</span><span className="text-muted-foreground">saved</span><button type="button" aria-label={`Remove saved location ${location}`} onClick={() => removeLegacyPreferredLocation(location)} className="ml-1 rounded-full px-1 font-semibold hover:bg-accent">×</button></span>)}
-                    {preferredLocationChoices.map((location) => <span key={location.placeId} className="inline-flex items-center gap-1 rounded-full border bg-primary/5 px-3 py-1 text-xs"><span>{location.label}</span><button type="button" aria-label={`Remove ${location.label}`} onClick={() => removePreferredLocation(location.placeId)} className="ml-1 rounded-full px-1 font-semibold hover:bg-accent">×</button></span>)}
+                  <Label htmlFor="career-profile-preferred-locations">Preferred job locations</Label>
+                  <div className="flex gap-2"><Input id="career-profile-preferred-locations" value={preferredLocationInput} onChange={(event) => setPreferredLocationInput(event.target.value)} placeholder="Type any city, district, or state" onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); savePreferredLocation(); } }} /><Button type="button" variant="outline" onClick={savePreferredLocation}>{editingPreferredLocation ? "Update" : "Add"}</Button>{editingPreferredLocation && <Button type="button" variant="ghost" onClick={() => { setEditingPreferredLocation(null); setPreferredLocationInput(""); }}>Cancel</Button>}</div>
+                  <p className="text-xs text-muted-foreground">Type locations manually. Add, edit, or remove any city, district, or state; changes save with your profile.</p>
+                  {!!preferredLocations.length && <div className="flex flex-wrap gap-2" aria-label="Selected preferred locations">
+                    {preferredLocations.map((location) => <span key={location.toLocaleLowerCase()} className="inline-flex items-center gap-1 rounded-full border bg-primary/5 px-3 py-1 text-xs"><span>{location}</span><button type="button" aria-label={`Edit ${location}`} onClick={() => editPreferredLocation(location)} className="ml-1 rounded-md px-1 underline">Edit</button><button type="button" aria-label={`Delete ${location}`} onClick={() => deletePreferredLocation(location)} className="rounded-full px-1 font-semibold hover:bg-accent">×</button></span>)}
                   </div>}
+                  {profileErrors.preferredLocations && <p className="text-sm text-destructive">{profileErrors.preferredLocations}</p>}
                 </div>
                 <ProfileField label="Career interests (comma-separated)" id="career-profile-interests" error={profileErrors.careerInterests}><Input id="career-profile-interests" placeholder="Software development, Data analytics" value={profileForm.careerInterests} onChange={(event) => updateForm("careerInterests", event.target.value)} /></ProfileField>
-                <div className="flex items-center gap-3 rounded-lg border p-3"><input id="career-location-recommendations" type="checkbox" checked={profileForm.locationRecommendationsEnabled} onChange={(event) => updateForm("locationRecommendationsEnabled", event.target.checked)} className="size-4 accent-primary" /><Label htmlFor="career-location-recommendations" className="cursor-pointer leading-5">Use my saved location for nearby recommendations</Label></div>
+                <div className="flex items-center gap-3 rounded-lg border p-3"><input id="career-location-recommendations" type="checkbox" checked={profileForm.locationRecommendationsEnabled} onChange={(event) => updateForm("locationRecommendationsEnabled", event.target.checked)} className="size-4 accent-primary" /><Label htmlFor="career-location-recommendations" className="cursor-pointer leading-5">Use my manually saved locations when filtering recommendations</Label></div>
                 <div className="space-y-2 sm:col-span-2"><Label htmlFor="career-profile-objective">Career objective</Label><Textarea id="career-profile-objective" rows={3} value={profileForm.careerObjective} onChange={(event) => updateForm("careerObjective", event.target.value)} placeholder="What kind of work are you aiming for?" />{profileErrors.careerObjective && <p className="text-sm text-destructive">{profileErrors.careerObjective}</p>}</div>
                 <ProfileField label="LinkedIn profile" id="career-profile-linkedin" error={profileErrors.linkedinUrl}><Input id="career-profile-linkedin" type="url" placeholder="https://…" value={profileForm.linkedinUrl} onChange={(event) => updateForm("linkedinUrl", event.target.value)} /></ProfileField>
                 <div className="flex items-end"><Button type="submit" disabled={saveProfileMutation.isPending} className="w-full sm:w-auto">{saveProfileMutation.isPending ? "Saving profile…" : <><Save className="mr-2 size-4" />Save profile</>}</Button></div>

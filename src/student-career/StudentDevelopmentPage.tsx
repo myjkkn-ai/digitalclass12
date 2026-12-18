@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BriefcaseBusiness, FileBadge, FileText, GraduationCap, Lightbulb, LogOut } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,14 +9,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import ProjectsCertificationsTab from "./ProjectsCertificationsTab";
 import ResumeBuilderTab from "./ResumeBuilderTab";
-import LearningRoadmapTab from "./LearningRoadmapTab";
 import ProjectIdeasTab from "./ProjectIdeasTab";
 import { StudentCareerNavigation } from "./StudentCareerShared";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 
 type StudentIdentity = { id: string; email: string | null };
-const tabs = ["resumes", "projects", "ideas", "learning"] as const;
+const tabs = ["resumes", "projects", "ideas"] as const;
 
 export default function StudentDevelopmentPage() {
+  const signOut = useAuthSignOut("/student/login");
   const [user, setUser] = useState<StudentIdentity | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [email, setEmail] = useState("");
@@ -62,12 +62,6 @@ export default function StudentDevelopmentPage() {
     setPassword("");
   };
 
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) toast.error("You could not be signed out. Please try again.");
-    else toast.success("You have been signed out.");
-  };
-
   const setTab = (value: string) => setSearchParams((current) => {
     const next = new URLSearchParams(current);
     if (value === "resumes") next.delete("tab");
@@ -85,25 +79,23 @@ export default function StudentDevelopmentPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">
-        <div><p className="flex items-center gap-2 text-sm font-medium text-primary"><GraduationCap className="size-4" />Built around real skills and current listings</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Career Toolkit</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Create resume versions, record personal projects, explore capstone ideas, and build a learning plan from verified job requirements. This is a career-development area, separate from your school courses.</p></div>
+        <div><p className="flex items-center gap-2 text-sm font-medium text-primary"><GraduationCap className="size-4" />Built around real skills and current listings</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Career Toolkit</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Create resume versions, record personal projects, and explore practical project titles. This is a career-development area, separate from your school courses.</p></div>
 
         {sessionLoading ? <div className="h-44 animate-pulse rounded-2xl border bg-muted/40" /> : !user ? (
-          <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in to your student account</CardTitle><CardDescription>Your resumes, project records, and learning plans are private to your account.</CardDescription></CardHeader><CardContent className="space-y-4">
+          <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in to your student account</CardTitle><CardDescription>Your resumes, project records, and saved project choices are private to your account.</CardDescription></CardHeader><CardContent className="space-y-4">
             <form onSubmit={(event) => void signIn(event)} className="space-y-4"><div className="space-y-2"><Label htmlFor="development-email">Email address</Label><Input id="development-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></div><div className="space-y-2"><Label htmlFor="development-password">Password</Label><Input id="development-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>{signInError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signInError}</p>}<Button type="submit" className="w-full" disabled={signingIn}>{signingIn ? "Signing in…" : "Sign in"}</Button></form>
             <p className="text-center text-sm text-muted-foreground">New to DigiLearn? <Link to="/student/register" className="font-medium text-primary underline">Create a student account</Link></p>
           </CardContent></Card>
         ) : (
           <Tabs value={selectedTab} onValueChange={setTab} className="space-y-5">
-            <TabsList className="grid h-auto w-full grid-cols-1 gap-1 sm:grid-cols-4">
+            <TabsList className="grid h-auto w-full grid-cols-1 gap-1 sm:grid-cols-3">
               <TabsTrigger value="resumes" className="min-h-10"><FileText className="mr-2 size-4" />Resume Builder</TabsTrigger>
               <TabsTrigger value="projects" className="min-h-10"><FileBadge className="mr-2 size-4" />Projects</TabsTrigger>
-              <TabsTrigger value="ideas" className="min-h-10"><Lightbulb className="mr-2 size-4" />Project Ideas</TabsTrigger>
-              <TabsTrigger value="learning" className="min-h-10"><GraduationCap className="mr-2 size-4" />Learning Plans</TabsTrigger>
+              <TabsTrigger value="ideas" className="min-h-10"><Lightbulb className="mr-2 size-4" />Project Titles</TabsTrigger>
             </TabsList>
             <TabsContent value="resumes" className="mt-0"><ResumeBuilderTab profileId={user.id} email={user.email ?? ""} /></TabsContent>
             <TabsContent value="projects" className="mt-0"><ProjectsCertificationsTab profileId={user.id} mode="projects" /></TabsContent>
             <TabsContent value="ideas" className="mt-0"><ProjectIdeasTab profileId={user.id} /></TabsContent>
-            <TabsContent value="learning" className="mt-0"><LearningRoadmapTab profileId={user.id} /></TabsContent>
           </Tabs>
         )}
       </main>

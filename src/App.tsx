@@ -31,6 +31,8 @@ import StudentCareerAssistantPage from "@/student-career/StudentCareerAssistantP
 import StudentDevelopmentPage from "@/student-career/StudentDevelopmentPage";
 import StudentChatPage from "@/student-chat/StudentChatPage";
 import DigiLearnChatLauncher from "@/student-chat/DigiLearnChatLauncher";
+import StudentLoginPage from "./pages/StudentLoginPage";
+import { StudentProtectedRoute } from "./components/StudentProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -39,24 +41,27 @@ function RoutedApplication() {
     <AdminAuthProvider>
       <Routes>
         <Route path="/" element={<EntryPage />} />
-        <Route path="/student" element={<StudentDashboardPage />} />
-        <Route path="/student/guidance" element={<Index />} />
+        <Route path="/student/login" element={<StudentLoginPage />} />
         <Route path="/student/register" element={<StudentRegistrationPage />} />
-        <Route path="/student/profile" element={<StudentCareerProfilePage />} />
-        <Route path="/student/certificates" element={<StudentDocumentsPage />} />
-        <Route path="/student/documents" element={<Navigate to="/student/certificates" replace />} />
-        <Route path="/student/skills" element={<StudentSkillsPage />} />
-        <Route path="/student/recommendations" element={<StudentJobRecommendationsPage />} />
-        <Route path="/student/jobs" element={<StudentJobSearchPage />} />
-        <Route path="/student/companies" element={<StudentCompanyProfilesPage />} />
-        <Route path="/student/applications" element={<StudentJobApplicationsPage />} />
-        <Route path="/student/saved-jobs" element={<StudentJobApplicationsPage />} />
-        <Route path="/student/assessment" element={<StudentSkillAssessmentPage />} />
-        <Route path="/student/career-assistant" element={<StudentCareerAssistantPage />} />
-        <Route path="/student/chat" element={<StudentChatPage />} />
-        <Route path="/student/chat/:threadId" element={<StudentChatPage />} />
-        <Route path="/student/development" element={<StudentDevelopmentPage />} />
-        <Route path="/student/skill-improvement" element={<StudentSkillImprovementPage />} />
+        <Route element={<StudentProtectedRoute />}>
+          <Route path="/student" element={<StudentDashboardPage />} />
+          <Route path="/student/guidance" element={<Index />} />
+          <Route path="/student/profile" element={<StudentCareerProfilePage />} />
+          <Route path="/student/certificates" element={<StudentDocumentsPage />} />
+          <Route path="/student/documents" element={<Navigate to="/student/certificates" replace />} />
+          <Route path="/student/skills" element={<StudentSkillsPage />} />
+          <Route path="/student/recommendations" element={<StudentJobRecommendationsPage />} />
+          <Route path="/student/jobs" element={<StudentJobSearchPage />} />
+          <Route path="/student/companies" element={<StudentCompanyProfilesPage />} />
+          <Route path="/student/applications" element={<StudentJobApplicationsPage />} />
+          <Route path="/student/saved-jobs" element={<StudentJobApplicationsPage />} />
+          <Route path="/student/assessment" element={<StudentSkillAssessmentPage />} />
+          <Route path="/student/career-assistant" element={<StudentCareerAssistantPage />} />
+          <Route path="/student/chat" element={<StudentChatPage />} />
+          <Route path="/student/chat/:threadId" element={<StudentChatPage />} />
+          <Route path="/student/development" element={<StudentDevelopmentPage />} />
+          <Route path="/student/skill-improvement" element={<StudentSkillImprovementPage />} />
+        </Route>
         <Route path="/index" element={<Navigate to="/" replace />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />

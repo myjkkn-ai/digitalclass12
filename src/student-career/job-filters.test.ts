@@ -22,4 +22,8 @@ describe("public job filters", () => {
     expect(filterJobListings(jobs, "", "local", "all", { studentLocation: "Berlin" }).map((job) => job.company_name)).toEqual(["North Co"]);
     expect(filterJobListings(jobs, "", "foreign", "all", { role: "graduate", company: "South", experience: "entry" }).map((job) => job.company_name)).toEqual(["South Co"]);
   });
+
+  it("matches a manually saved city or state from a list of preferred locations", () => {
+    expect(filterJobListings(jobs, "", "local", "all", { studentLocation: ["Chennai", "Berlin"] }).map((job) => job.company_name)).toEqual(["North Co"]);
+  });
 });

@@ -1,5 +1,14 @@
 # Digital Class 12 Admin Portal
 
+## Latest student-app functionality update
+- [x] Centralize student/admin logout, clear cached account data, return to the appropriate Login page, and protect private student routes from direct access and browser Back.
+- [x] Replace current/preferred job-location suggestions with manual entries; support preferred-location edits, show saved locations on the dashboard, and apply opted-in locations to job filtering and recommendation tie-breaks.
+- [x] Verify My Skills, a saved assessment result, location filtering/recommendations against current London listings, and the existing Feedback submission/history flow using temporary accounts; remove all test rows afterward.
+- [x] Add a four-step, multi-version resume editor with editable education, skills, work history, projects, certifications, and extra details; generate and visually check direct PDF downloads.
+- [x] Remove Learning Plans from student screens without deleting stored learning-plan records.
+- [x] Replace the local six-card project-idea list with a public database catalog, all requested project fields/categories/difficulty levels, search and filters, full details, saved favorites, and selected-project state.
+- [ ] Exercise the Admin Portal logout click with an authorized administrator session; no admin account was used for testing.
+
 ## DigiLearn AI
 - [x] Delete the previous tutoring transcripts, chatbot-only records, attachment bucket, and old browser history while preserving unrelated student features and the separate Career Assistant.
 - [x] Restore DigiLearn AI tutoring with the uploaded answer guidance, Gemini 3.8 Flash, responsive chat pages, and multiple conversations saved in this browser.
@@ -42,9 +51,9 @@
 - [x] Add a dedicated document manager for private PDF/DOC/DOCX resumes, PDF/JPG/PNG certificates, and other documents with preview, download, and delete.
 - [x] Keep resume and certificate file management only on My Certificates while preserving existing student documents.
 - [x] Add 1–5 star self-ratings to Career Profile and the skill manager, with saved ratings loaded after refresh.
-- [x] Add independent structured Indian location autocomplete for current and preferred job locations through authenticated Mappls search.
+- [x] Use manually entered current and preferred job locations; do not request GPS or automatically detect device location.
 - [x] Add managed Google sign-in to student sign-in and registration; provider is enabled and hosted redirect addresses are allowed.
-- [ ] Add `MAPPLS_API_KEY` in Project Settings → Secrets and verify live Indian location suggestions.
+- [x] Apply manually saved locations to local job filtering and opted-in recommendation ranking; no Mappls key is needed for these manual fields.
 - [ ] Complete Google sign-in and student email/password registration/login with an owner-authorized student account; the sandbox did not complete an external Google sign-in.
 - [x] Keep the dedicated skill manager with live-feed skill suggestions, multi-select, student-chosen target percentages, and progress-to-target tracking.
 - [x] Save question-level assessment answer snapshots securely and let students review their selected and correct answers.
@@ -58,20 +67,20 @@
 - [ ] Add India-local and broader global sources after a suitable provider is connected; add distance, visa, eligibility, and internship filters as source data permits.
 - [x] Add the private profile-aware AI Career Assistant with real active job-listing context and location-sharing preference respected.
 - [x] Add saved, job-specific skill-gap learning plans with curated resources and tracked steps from current verified listings.
-- [x] Complete the owner-selected Resume & learning milestone: private project/certificate records, multi-version resume builder, AI feedback, and job-focused learning plans.
+- [x] Complete the student resume and project-tools milestone: private project/certificate records, multi-version resume builder, AI feedback, and direct PDF downloads.
 - [x] Add student-owned project and self-reported certification records for richer matching; keep them unverified until a review flow exists.
 - [x] Add and populate the official India-wide AISHE college directory, student missing-college requests, and administrator-managed corrections/imports.
 - [ ] Add structured student-owned work and internship experience records.
 - [x] Add private saved-job lists and student-owned application tracking with status, interview dates, and notes.
 - [x] Add a student dashboard with live profile, document, skill, assessment, opportunity, recent-activity, and application summaries; keep GPA off the overview.
-- [x] Add a dedicated skill-improvement page with current/target levels, progress, published lesson matches, curated resources, and the existing saved job-roadmap workflow.
-- [x] Add a personalized Project Ideas catalog with student-owned saved ideas, without removing existing learning plans.
+- [x] Add a dedicated skill-improvement page with current/target levels, progress, published lesson matches, and curated resources.
+- [x] Load a database-backed Project Titles catalog with student-owned favorite and selected-project choices.
 - [ ] Add company biographies and standalone websites, and true nearby distance results, when a trusted company/location data source is available.
 - [ ] Add dedicated internship/fresher discovery and student notifications when feed data supports them.
 - [ ] Verify profile edits, skill updates, assessment results, AI answers, document uploads/downloads, saved jobs, and application edits with a confirmed student account.
-- [x] Add multiple editable resume versions, three layouts, on-demand AI feedback, and browser print-to-PDF.
+- [x] Add multiple editable resume versions, three layouts, on-demand AI feedback, and generated PDF downloads.
 - [ ] Extract text from uploaded resume files for review; current AI feedback reviews content entered in the builder.
-- [ ] Add geolocation permission, reverse geocoding, and manual location editing for nearby-job recommendations.
+- [x] Keep location entry manual and use the student's saved city/state text for local job filters and opted-in recommendations; do not request device geolocation.
 - [ ] Build admin-approved company accounts and student-controlled live location sharing; only administrators and verified company accounts may see a location while sharing is active.
 - [x] Extend protected Admin Portal student records and real dashboard totals for active job listings and tracked applications.
 - [ ] Add recruiter accounts, recruiter verification, job moderation, and corresponding protected Admin Portal management.

@@ -15,6 +15,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { makeLessonViewActivity } from "./activity";
 import { pdfViewerUrl, type LearningResourceResult, type ResourceAction } from "./resource-search";
 import { StudentNavigation } from "@/components/StudentNavigation";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 
 type Course = Pick<Tables<"subjects">, "id" | "name" | "description">;
 type Lesson = Pick<Tables<"study_materials">, "id" | "subject_id" | "title" | "chapter" | "description" | "file_path" | "mime_type">;
@@ -113,6 +114,7 @@ function LessonResourceDialog({ lesson, courseName, action, onClose }: { lesson:
 }
 
 export default function StudentCoursesPage() {
+  const signOut = useAuthSignOut("/student/login");
   const navigate = useNavigate();
   const [user, setUser] = useState<StudentIdentity | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
@@ -236,12 +238,6 @@ export default function StudentCoursesPage() {
     } finally {
       setGoogleConnecting(false);
     }
-  };
-
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) toast.error("You could not be signed out. Please try again.");
-    else toast.success("Signed out.");
   };
 
   const recordLessonView = async (lesson: Lesson, profileId?: string) => {

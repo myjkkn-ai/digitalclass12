@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { StudentCareerNavigation } from "./StudentCareerShared";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 
 type StudentIdentity = { id: string; email: string | null };
 type CareerMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string };
@@ -21,6 +22,7 @@ const quickPrompts = [
 ];
 
 export default function StudentCareerAssistantPage() {
+  const signOut = useAuthSignOut("/student/login");
   const [user, setUser] = useState<StudentIdentity | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [email, setEmail] = useState("");
@@ -92,12 +94,6 @@ export default function StudentCareerAssistantPage() {
     setSigningIn(false);
     if (error || !data.user) { setSignInError("Sign-in failed. Check your student email and password, then try again."); return; }
     setUser({ id: data.user.id, email: data.user.email ?? null });
-  };
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null); setMessages([]);
-    toast.success("You have been signed out.");
   };
 
   return (

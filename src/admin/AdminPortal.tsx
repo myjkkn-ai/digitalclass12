@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 import { useAdminAuth } from "./AdminAuth";
 import AdminDashboard from "./AdminDashboard";
 import AdminAnalytics from "./AdminAnalytics";
@@ -87,6 +87,7 @@ function SidebarFooter({ role }: { role: "admin" | "moderator" }) {
 
 export default function AdminPortal() {
   const { user, role } = useAdminAuth();
+  const signOut = useAuthSignOut("/admin/login");
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -107,11 +108,6 @@ export default function AdminPortal() {
   if (!rawSlug) return <Navigate to="/admin/dashboard" replace />;
   if (slug === "conversations" || slug === "feedback") return <Navigate to="/admin/dashboard" replace />;
   if (!details || !role) return <Navigate to="/admin/dashboard" replace />;
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    navigate("/admin/login", { replace: true });
-  };
 
   const page = (() => {
     switch (slug) {

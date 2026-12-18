@@ -13,6 +13,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { applicationStatusLabels, APPLICATION_STATUSES, type ApplicationStatus } from "./application-status";
 import { StudentCareerNavigation } from "./StudentCareerShared";
 import { studentApplicationsQueryKey } from "./query-keys";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 
 type StudentIdentity = { id: string; email: string | null };
 type ApplicationRow = Tables<"job_applications">;
@@ -38,6 +39,7 @@ async function loadJobInfo(ids: string[]) {
 }
 
 export default function StudentJobApplicationsPage() {
+  const signOut = useAuthSignOut("/student/login");
   const queryClient = useQueryClient();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -142,12 +144,6 @@ export default function StudentJobApplicationsPage() {
     setSigningIn(false);
     if (error) setSignInError("We couldn’t sign you in. Check your email and password, or create a student account.");
     else setPassword("");
-  };
-
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) toast.error("You could not be signed out. Please try again.");
-    else toast.success("Signed out.");
   };
 
   const updateDraft = (applicationId: string, key: keyof Draft, value: string) => setDrafts((current) => ({

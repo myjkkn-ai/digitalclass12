@@ -120,9 +120,9 @@ export default function StudentJobSearchPage() {
     queryKey: ["student-job-search-location", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("current_location").eq("id", user!.id).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select("current_location,preferred_locations").eq("id", user!.id).maybeSingle();
       if (error) throw error;
-      return data?.current_location ?? "";
+      return [...new Set([data?.current_location ?? "", ...(data?.preferred_locations ?? [])].map((value) => value.trim()).filter(Boolean))];
     },
   });
   const saveJobMutation = useMutation({
@@ -166,7 +166,7 @@ export default function StudentJobSearchPage() {
   }, { replace: true });
 
   const allJobs = jobsQuery.data ?? [];
-  const jobs = useMemo<JobSummary[]>(() => filterJobListings<JobSummary>(allJobs, search, region, jobType, { role: roleFilter, location: locationFilter, company: companyFilter, experience: experienceFilter, studentLocation: manualLocal || profileLocationQuery.data || "" }), [allJobs, search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, manualLocal, profileLocationQuery.data]);
+  const jobs = useMemo<JobSummary[]>(() => filterJobListings<JobSummary>(allJobs, search, region, jobType, { role: roleFilter, location: locationFilter, company: companyFilter, experience: experienceFilter, studentLocation: manualLocal ? [manualLocal] : profileLocationQuery.data ?? [] }), [allJobs, search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, manualLocal, profileLocationQuery.data]);
   const visibleJobs = jobs.slice(0, visibleCount);
   const visibleJobIds = visibleJobs.map((job) => job.id);
   const jobDetailsQuery = useQuery({

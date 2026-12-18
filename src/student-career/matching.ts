@@ -10,6 +10,16 @@ export type CareerSkillMatch = {
 const normalizeSkill = (value: string) => value.trim().toLocaleLowerCase();
 
 export type AssessmentSkillEvidence = { topic: string; question_prompt: string; selected_answer: string; correct_answer: string; is_correct: boolean };
+export type CareerRecommendation<T, E extends { is_correct: boolean } = { is_correct: boolean }> = { job: T; locationMatch: boolean; match: CareerSkillMatch; assessmentEvidence: E[] };
+
+export function rankCareerRecommendations<T extends { title: string }, E extends { is_correct: boolean }>(recommendations: CareerRecommendation<T, E>[]): CareerRecommendation<T, E>[] {
+  return [...recommendations].sort((left, right) =>
+    right.match.matchScore - left.match.matchScore
+    || Number(right.locationMatch) - Number(left.locationMatch)
+    || right.assessmentEvidence.filter((answer) => answer.is_correct).length - left.assessmentEvidence.filter((answer) => answer.is_correct).length
+    || left.job.title.localeCompare(right.job.title),
+  );
+}
 
 export function assessmentEvidenceForSkills(requiredSkills: string[], answers: AssessmentSkillEvidence[]) {
   const usableSkills = requiredSkills.map((skill) => skill.trim()).filter((skill) => skill.length >= 3);

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { StudentCareerNavigation } from "./StudentCareerShared";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 
 type StudentIdentity = { id: string; email: string | null };
 type AssessmentType = "technical" | "coding" | "aptitude" | "communication";
@@ -32,6 +33,7 @@ const assessmentLabels: Record<AssessmentType, string> = {
 };
 
 export default function StudentSkillAssessmentPage() {
+  const signOut = useAuthSignOut("/student/login");
   const queryClient = useQueryClient();
   const [user, setUser] = useState<StudentIdentity | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
@@ -114,12 +116,6 @@ export default function StudentSkillAssessmentPage() {
     setSigningIn(false);
     if (error || !data.user) { setSignInError("Sign-in failed. Check your student email and password, then try again."); return; }
     setUser({ id: data.user.id, email: data.user.email ?? null });
-  };
-
-  const signOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null); setActiveQuiz(null); setLatestResult(null);
-    toast.success("You have been signed out.");
   };
 
   const allAnswered = Boolean(activeQuiz?.questions.length) && activeQuiz!.questions.every((question) => Number.isInteger(answers[question.id]));

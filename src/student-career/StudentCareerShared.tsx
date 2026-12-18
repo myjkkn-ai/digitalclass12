@@ -1,13 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { BriefcaseBusiness, LogOut } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { StudentNavigation } from "@/components/StudentNavigation";
+import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 export { StudentNavigation as StudentCareerNavigation } from "@/components/StudentNavigation";
 
 export type StudentAccount = { id: string; email: string | null };
@@ -40,11 +40,7 @@ export function useStudentAccount() {
 }
 
 export function StudentCareerPage({ title, description, account, children }: { title: string; description: string; account: StudentAccount | null; children: ReactNode }) {
-  const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) toast.error("You could not be signed out. Please try again.");
-    else toast.success("You have been signed out.");
-  };
+  const signOut = useAuthSignOut("/student/login");
 
   return <div className="min-h-screen bg-background text-foreground">
     <header className="border-b bg-card/80">

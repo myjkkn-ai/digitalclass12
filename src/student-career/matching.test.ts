@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessmentEvidenceForSkills, matchCareerSkills } from "./matching";
+import { assessmentEvidenceForSkills, matchCareerSkills, rankCareerRecommendations } from "./matching";
 
 describe("transparent career skill matching", () => {
   it("averages each required skill, treating absent skills as zero and naming the gaps", () => {
@@ -25,5 +25,14 @@ describe("transparent career skill matching", () => {
     const answer = { topic: "Python basics", question_prompt: "What does len do in Python?", selected_answer: "5", correct_answer: "5", is_correct: true };
     expect(assessmentEvidenceForSkills(["Python", "SQL"], [answer])).toEqual([{ ...answer, matchedSkills: ["Python"] }]);
     expect(assessmentEvidenceForSkills(["JS"], [answer])).toEqual([]);
+  });
+
+  it("uses a student's opted-in location as a tie-breaker after skill fit", () => {
+    const recommendations = [
+      { job: { title: "Remote title" }, locationMatch: false, match: { matchScore: 80, matchedSkills: [], missingSkills: [], matchCategory: "Good match" }, assessmentEvidence: [] },
+      { job: { title: "Local title" }, locationMatch: true, match: { matchScore: 80, matchedSkills: [], missingSkills: [], matchCategory: "Good match" }, assessmentEvidence: [] },
+      { job: { title: "Higher skill fit" }, locationMatch: false, match: { matchScore: 90, matchedSkills: [], missingSkills: [], matchCategory: "Excellent match" }, assessmentEvidence: [] },
+    ];
+    expect(rankCareerRecommendations(recommendations).map(({ job }) => job.title)).toEqual(["Higher skill fit", "Local title", "Remote title"]);
   });
 });
