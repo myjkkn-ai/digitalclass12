@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +10,14 @@ import { canAccessAdminPortal } from "./access";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { refresh } = useAdminAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(() => (location.state as { adminRegistrationComplete?: boolean } | null)?.adminRegistrationComplete
+    ? "Your approved email is verified. Sign in to your Admin Dashboard."
+    : "");
   const [confirmationPending, setConfirmationPending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -143,7 +146,7 @@ export default function AdminLogin() {
       <section className="relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
         <div className="absolute -right-32 -top-32 size-[28rem] rounded-full border border-primary-foreground/10" />
         <div className="absolute -bottom-48 -left-24 size-[32rem] rounded-full border border-primary-foreground/10" />
-        <Link to="/student" className="relative inline-flex items-center gap-3 font-semibold tracking-wide text-primary-foreground">
+        <Link to="/admin/access" className="relative inline-flex items-center gap-3 font-semibold tracking-wide text-primary-foreground">
           DigiLearn <span className="font-normal opacity-70">/ Admin</span>
         </Link>
         <div className="relative max-w-xl space-y-6">
@@ -176,7 +179,7 @@ export default function AdminLogin() {
           </form>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <Button type="button" variant="link" className="h-auto px-0 text-sm" onClick={() => { setForgotMode((value) => !value); setConfirmationPending(false); setError(""); setNotice(""); }}>{forgotMode ? "Back to sign in" : "Forgot Password?"}</Button>
-            {!forgotMode && <Link to="/student/register" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Student Register</Link>}
+            {!forgotMode && <Link to="/admin/access" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Admin Access options</Link>}
           </div>
           {confirmationPending && !forgotMode && <Button type="button" variant="outline" className="mt-3 w-full" disabled={busy} onClick={resendVerification}>{busy ? "Requesting email…" : "Resend Verification Email"}</Button>}
           <div className="mt-8 rounded-xl border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">

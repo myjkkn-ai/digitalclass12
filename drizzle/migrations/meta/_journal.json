@@ -218,6 +218,13 @@
       "when": 1797582656927,
       "tag": "0030_restrict_learning_resource_storage_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797583797803,
+      "tag": "0031_admin_registration_approvals",
+      "breakpoints": true
     }
   ]
 }

@@ -36,6 +36,37 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_registration_approvals: {
+        Row: {
+          approved_by: string
+          created_at: string
+          email: string
+          id: string
+          registered_at: string | null
+          registered_user_id: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by: string
+          created_at?: string
+          email: string
+          id?: string
+          registered_at?: string | null
+          registered_user_id?: string | null
+          status?: string
+        }
+        Update: {
+          approved_by?: string
+          created_at?: string
+          email?: string
+          id?: string
+          registered_at?: string | null
+          registered_user_id?: string | null
+          status?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           body: string

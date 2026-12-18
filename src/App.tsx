@@ -7,6 +7,8 @@ import { clearLegacyChatHistory } from "@/lib/clear-legacy-chat-history";
 import Index from "./pages/Index";
 import EntryPage from "./pages/EntryPage";
 import AdminLogin from "@/admin/AdminLogin";
+import AdminAccessPage from "@/admin/AdminAccessPage";
+import AdminRegistrationPage from "@/admin/AdminRegistrationPage";
 import AdminPortal from "@/admin/AdminPortal";
 import { AdminAuthProvider, AdminProtectedRoute } from "@/admin/AdminAuth";
 import StudentFeedbackPage from "@/student-feedback/StudentFeedbackPage";
@@ -60,6 +62,8 @@ function RoutedApplication() {
         <Route path="/feedback/*" element={<StudentFeedbackPage />} />
         <Route path="/courses" element={<StudentCoursesPage />} />
         <Route path="/learning-resource-preview" element={<StudentResourcePreviewPage />} />
+        <Route path="/admin/access" element={<AdminAccessPage />} />
+        <Route path="/admin/register" element={<AdminRegistrationPage />} />
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route element={<AdminProtectedRoute />}>
           <Route path="/admin/*" element={<AdminPortal />} />

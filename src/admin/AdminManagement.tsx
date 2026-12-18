@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "./AdminAuth";
 import { adminAction, messageForError, type AdminStudent } from "./api";
+import AdminRegistrationApprovals from "./AdminRegistrationApprovals";
 
 function PanelHeading({ title, description }: { title: string; description: string }) {
   return <div><p className="text-sm text-muted-foreground">{description}</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h2></div>;
@@ -77,6 +78,8 @@ export function AdminSettings() {
         <form onSubmit={assignRole} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_auto]"><Input type="email" required value={roleEmail} onChange={(event) => setRoleEmail(event.target.value)} placeholder="Existing account email" aria-label="Account email to assign a role" /><select value={newRole} onChange={(event) => setNewRole(event.target.value as "admin")} aria-label="New account role" className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="admin">Administrator</option></select><Button type="submit">Assign role</Button></form>
         {rolesLoading ? <div className="h-16 animate-pulse rounded-lg bg-muted/60" /> : roleUsers.length === 0 ? <p className="rounded-lg border border-dashed p-5 text-center text-sm text-muted-foreground">No admin or moderator accounts are assigned.</p> : <div className="divide-y rounded-xl border">{roleUsers.map((item) => <div key={`${item.id}-${item.role}`} className="flex items-center justify-between gap-3 p-3"><div><p className="text-sm font-medium">{item.displayName || item.email}</p><p className="text-xs text-muted-foreground">{item.email} · {item.role}</p></div>{item.id === user?.id ? <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">Current account</span> : <Button size="sm" variant="outline" onClick={() => void removeRole(item.email)}>Remove access</Button>}</div>)}</div>}
       </CardContent></Card>
+
+      <AdminRegistrationApprovals />
 
       <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-base">Notification preferences</CardTitle><CardDescription>Choose which categories should be enabled for future admin notifications.</CardDescription></CardHeader><CardContent className="space-y-3">
         {(["announcements", "reports", "weeklySummary"] as const).map((key) => <label key={key} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span>{key === "weeklySummary" ? "Weekly activity summary" : key === "reports" ? "Student reports and feedback" : "Announcement publishing"}</span><input type="checkbox" checked={notifications[key]} onChange={(event) => setNotifications((current) => ({ ...current, [key]: event.target.checked }))} className="size-4 accent-primary" /></label>)}

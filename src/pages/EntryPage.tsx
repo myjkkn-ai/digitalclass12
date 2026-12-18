@@ -40,7 +40,7 @@ export default function EntryPage() {
               <CardContent className="space-y-5 px-5 pb-5 sm:px-7 sm:pb-7">
                 <p className="text-sm text-muted-foreground">For authorized administrators only. Student accounts cannot enter the Admin Portal.</p>
                 <Button asChild className="h-11 w-full justify-between">
-                  <Link to="/admin/login">Admin Login <ArrowRight className="size-4" aria-hidden="true" /></Link>
+                  <Link to="/admin/access">Admin Dashboard <ArrowRight className="size-4" aria-hidden="true" /></Link>
                 </Button>
               </CardContent>
             </Card>

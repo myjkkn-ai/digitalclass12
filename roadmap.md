@@ -67,6 +67,7 @@
 - [ ] Add student notifications, report/fake-job review, and global location-aware search only when trusted data sources support them.
 - [x] Browser-test the main student flow using a temporary student account and real feed listings: document upload/view/download/delete, skills/targets, scored quiz and saved-answer review, recommendations, location filters, company pages, and application tracking.
 - [ ] Complete the broader platform security/performance audit and verify profile-field edits with an owner-provided student account.
+- [x] Add one-time pre-approved administrator registration with email verification and admin-only approval-list management.
 
 # Selected Security Findings
 
