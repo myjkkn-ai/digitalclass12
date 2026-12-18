@@ -449,6 +449,13 @@
       "when": 1797612853939,
       "tag": "0063_restrict_college_directory_rpc_to_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797613411395,
+      "tag": "0064_require_active_admin_for_chat_review",
+      "breakpoints": true
     }
   ]
 }

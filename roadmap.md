@@ -116,3 +116,4 @@
 - [ ] Configure `ADMIN_FIRST_SETUP_CODE` in Project Settings → Secrets before using bootstrap in an empty, unclaimed instance. The current live project already has one administrator and its bootstrap is claimed.
 - [ ] Publish the updated Courses and Admin pages so the live screens use the protected preview flow.
 - [x] Restrict college-directory lookup to administrators while keeping student college entry and review requests manual.
+- [x] Require active administrator or moderator accounts to review private tutoring conversations; require active administrator accounts for deletion.
