@@ -456,6 +456,13 @@
       "when": 1797613411395,
       "tag": "0064_require_active_admin_for_chat_review",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797614724394,
+      "tag": "0065_enforce_active_recruiter_access",
+      "breakpoints": true
     }
   ]
 }

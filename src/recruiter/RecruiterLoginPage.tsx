@@ -30,16 +30,22 @@ export default function RecruiterLoginPage() {
         setError(signInError?.message.includes("not confirmed") ? "Confirm your email before signing in." : "Sign-in failed. Check your recruiter email and password.");
         return;
       }
-      const [roleResult, accountResult] = await Promise.all([
+      const [activeResult, roleResult, accountResult] = await Promise.all([
+        supabase.rpc("is_current_user_active"),
         supabase.rpc("has_role", { _user_id: data.user.id, _role: "recruiter" }),
         supabase.from("recruiter_accounts").select("status").eq("id", data.user.id).maybeSingle(),
       ]);
-      if (accountResult.error || roleResult.error) {
+      if (activeResult.error || accountResult.error || roleResult.error) {
         await supabase.auth.signOut();
         setError("Recruiter access could not be verified. Please try again.");
         return;
       }
-      const destination = recruiterLoginDestination(accountResult.data?.status as "pending" | "approved" | "rejected" | "suspended" | null, roleResult.data === true);
+      if (activeResult.data !== true) {
+        await supabase.auth.signOut();
+        setError("Recruiter access is inactive. Contact the platform administrator for help.");
+        return;
+      }
+      const destination = recruiterLoginDestination(accountResult.data?.status as "pending" | "approved" | "rejected" | "suspended" | null, roleResult.data === true, activeResult.data);
       if (destination === "/recruiter/access") {
         await supabase.auth.signOut();
         setError("This account has no recruiter registration. Choose Recruiter Registration or use the correct sign-in page.");

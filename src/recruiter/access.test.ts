@@ -4,6 +4,7 @@ import { canSearchCandidate, canViewCandidateResume, recruiterLoginDestination }
 describe("recruiter access boundaries", () => {
   it("opens the recruiter dashboard only for approved accounts with the recruiter role", () => {
     expect(recruiterLoginDestination("approved", true)).toBe("/recruiter/dashboard");
+    expect(recruiterLoginDestination("approved", true, false)).toBe("/recruiter/access");
     expect(recruiterLoginDestination("approved", false)).toBe("/recruiter/pending");
     expect(recruiterLoginDestination("pending", false)).toBe("/recruiter/pending");
     expect(recruiterLoginDestination(null, false)).toBe("/recruiter/access");
