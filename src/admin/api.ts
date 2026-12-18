@@ -30,8 +30,6 @@ export interface AdminStats {
   totalUsers: number;
   totalSubjects: number;
   totalMaterials: number;
-  totalQuestions: number;
-  totalConversations: number;
   activeStudents: number;
   activeJobListings: number;
   totalApplications: number;
@@ -39,7 +37,6 @@ export interface AdminStats {
   activeByDay: TrendPoint[];
   activeByMonth: TrendPoint[];
   subjectActivity: SubjectActivityPoint[];
-  chatbotUsageByDay: TrendPoint[];
   recentActivities: RecentStudentActivity[];
   mostViewedLessons: MostViewedLesson[];
 }

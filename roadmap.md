@@ -1,8 +1,8 @@
 # Digital Class 12 Admin Portal
 
 ## DigiLearn AI
-- [x] Fix and verify the existing DigiLearn AI chatbot’s conversation flow, controls, supported attachments, and secure persistent history.
-- [x] Diagnose and fix the reported chat failure, add inline retry handling, and verify Gemini 3.8 Flash streaming plus uploaded-note answers.
+- [x] Remove the DigiLearn AI tutoring chatbot from student/admin interfaces and disable its server endpoints; permanently delete archived conversations and messages while preserving unrelated student features and the separate Career Assistant.
+- [ ] Permanently remove the remaining chatbot-only knowledge, feedback, settings, uploads, and database structures while preserving shared learning-resource storage.
 
 - [x] Add secure email/password admin access, admin-only routing, role management, profile-backed student management, and logout.
 - [x] Allow student self-registration while keeping one-time first-admin setup restricted to the approved email and rejecting student accounts from admin navigation.

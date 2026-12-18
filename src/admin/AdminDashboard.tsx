@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Activity, BookOpen, Bot, BriefcaseBusiness, Check, ClipboardCheck, Clock3, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
+import { Activity, BookOpen, BriefcaseBusiness, Check, ClipboardCheck, Clock3, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminAction, messageForError, type AdminStats } from "./api";
 
@@ -44,8 +44,6 @@ export default function AdminDashboard() {
         <MetricCard label="Registered users" value={data.totalUsers} detail="All authenticated accounts" icon={Users} />
         <MetricCard label="Courses" value={data.totalSubjects} detail="Existing subject records" icon={BookOpen} />
         <MetricCard label="Lessons" value={data.totalMaterials} detail="Existing study material records" icon={NotebookTabs} />
-        <MetricCard label="Student questions" value={data.totalQuestions} detail="Archived student messages" icon={MessageSquareText} />
-        <MetricCard label="Chat conversations" value={data.totalConversations} detail="Admin-reviewable conversation records" icon={Bot} />
         <MetricCard label="Active students" value={data.activeStudents} detail="Student accounts active in the last 30 days" icon={UserRoundCheck} />
         <MetricCard label="Active job listings" value={data.activeJobListings} detail="Current listings from verified feeds" icon={BriefcaseBusiness} />
         <MetricCard label="Tracked applications" value={data.totalApplications} detail="Student-owned application records" icon={ClipboardCheck} />

@@ -6,8 +6,8 @@ describe("admin portal authorization", () => {
     expect(canAccessAdminPortal(true, false)).toBe(true);
   });
 
-  it("preserves the limited moderator portal role", () => {
-    expect(canAccessAdminPortal(false, true)).toBe(true);
+  it("does not grant portal access to moderator-only accounts", () => {
+    expect(canAccessAdminPortal(false, true)).toBe(false);
   });
 
   it("denies ordinary student accounts and unknown roles", () => {

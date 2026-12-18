@@ -78,7 +78,6 @@ export default function AdminAnalytics() {
         <ChartCard title="Daily active students" description="Unique students active each day over the past month" data={data.activeByDay} />
         <ChartCard title="Monthly active students" description="Unique students active by month over the past year" data={data.activeByMonth} />
         <ChartCard title="Course-wise student activity" description="Authenticated student learning events by course over the past year" data={data.subjectActivity} type="bar" />
-        <div className="xl:col-span-2"><ChartCard title="DigiLearn AI usage" description="Student questions sent to the assistant each day" data={data.chatbotUsageByDay} /></div>
       </div>
       <MostViewedLessons lessons={data.mostViewedLessons} />
       <div className="flex items-start gap-3 rounded-xl border border-border/70 bg-muted/25 p-4 text-sm text-muted-foreground"><Activity className="mt-0.5 size-4 shrink-0 text-primary" /><p>Reports use real registered-student activity. Empty charts mean the related activity has not been recorded yet.</p></div>

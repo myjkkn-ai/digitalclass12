@@ -12,7 +12,7 @@ const allowedOrigins = new Set([
 ]);
 
 const RequestSchema = z.object({
-  action: z.enum(["stats", "cleanup-history", "list-users", "update-user", "roles-list", "set-role", "student-feedback-metrics"]),
+  action: z.enum(["stats", "list-users", "update-user", "roles-list", "set-role", "student-feedback-metrics"]),
   search: z.string().trim().max(200).optional(),
   status: z.enum(["all", "active", "inactive"]).optional(),
   sort: z.enum(["newest", "oldest", "name", "recent"]).optional(),
@@ -137,26 +137,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
       return jsonResponse(data as Record<string, unknown>, 200, origin);
     }
 
-    if (action === "cleanup-history") {
-      const { data: settings, error } = await service.from("chatbot_settings").select("retention_days,retain_until_deleted").eq("id", 1).single();
-      if (error || !settings) throw new Error("Unable to load transcript retention settings.");
-      if (!settings.retain_until_deleted) {
-        const cutoff = new Date(Date.now() - settings.retention_days * 24 * 60 * 60 * 1000).toISOString();
-        const { error: deleteError } = await service.from("chatbot_conversations").delete().lt("last_activity_at", cutoff);
-        if (deleteError) throw new Error("Expired transcripts could not be removed.");
-      }
-      return jsonResponse({ success: true }, 200, origin);
-    }
-
     if (action === "stats") {
       const allUsers = await allAuthUsers(service);
-      const { data: retention, error: retentionError } = await service.from("chatbot_settings").select("retention_days,retain_until_deleted").eq("id", 1).single();
-      if (retentionError || !retention) throw new Error("Unable to load transcript retention settings.");
-      if (!retention.retain_until_deleted) {
-        const transcriptCutoff = new Date(Date.now() - retention.retention_days * 24 * 60 * 60 * 1000).toISOString();
-        const { error: cleanupError } = await service.from("chatbot_conversations").delete().lt("last_activity_at", transcriptCutoff);
-        if (cleanupError) throw new Error("Expired transcripts could not be removed.");
-      }
       const { data: assignedRoles, error: roleError } = await service.from("user_roles").select("user_id,role");
       if (roleError) throw roleError;
       const privilegedIds = new Set((assignedRoles ?? []).map((row) => row.user_id));
@@ -173,9 +155,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
       start.setUTCMonth(start.getUTCMonth() - 12);
       const activities = await readAllRows<{ profile_id: string; occurred_at: string; activity_type: string; subject_id: string | null }>((from, to) =>
         service.from("student_activity_events").select("profile_id,occurred_at,activity_type,subject_id").gte("occurred_at", start.toISOString()).order("occurred_at", { ascending: true }).range(from, to));
-      const usage = await readAllRows<{ conversation_key: string; subject_key: string; occurred_at: string }>((from, to) =>
-        service.from("chatbot_usage_events").select("conversation_key,subject_key,occurred_at").gte("occurred_at", start.toISOString()).order("occurred_at", { ascending: true }).range(from, to));
-
       const dayStarts = Array.from({ length: 30 }, (_, index) => {
         const date = new Date();
         date.setUTCHours(0, 0, 0, 0);
@@ -195,20 +174,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
         month?.add(event.profile_id);
         if (at.getTime() >= activeCutoff) activeRecently.add(event.profile_id);
       }
-      const usageByDay = new Map(dayStarts.map((item) => [item.key, 0]));
-      for (const event of usage) {
-        const key = dayKey(new Date(event.occurred_at));
-        if (usageByDay.has(key)) usageByDay.set(key, (usageByDay.get(key) ?? 0) + 1);
-      }
-      const [subjectCount, materialCount, conversationCount, questionCount, jobListingCount, applicationCount] = await Promise.all([
+      const [subjectCount, materialCount, jobListingCount, applicationCount] = await Promise.all([
         service.from("subjects").select("id", { count: "exact", head: true }),
         service.from("study_materials").select("id", { count: "exact", head: true }),
-        service.from("chatbot_conversations").select("id", { count: "exact", head: true }),
-        service.from("chatbot_messages").select("id", { count: "exact", head: true }).eq("role", "user"),
         service.from("job_listings").select("id", { count: "exact", head: true }).eq("is_active", true),
         service.from("job_applications").select("id", { count: "exact", head: true }),
       ]);
-      for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["conversation count", conversationCount], ["question count", questionCount], ["active job count", jobListingCount], ["application count", applicationCount]] as const) {
+      for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["active job count", jobListingCount], ["application count", applicationCount]] as const) {
         if (result.error) throw new Error(`Unable to read ${name}.`);
       }
       const { data: recentActivityRows, error: recentActivityError } = await service
@@ -278,8 +250,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
         totalUsers: allUsers.length,
         totalSubjects: subjectCount.count ?? 0,
         totalMaterials: materialCount.count ?? 0,
-        totalQuestions: questionCount.count ?? 0,
-        totalConversations: conversationCount.count ?? 0,
         activeStudents: activeUsers,
         activeJobListings: jobListingCount.count ?? 0,
         totalApplications: applicationCount.count ?? 0,
@@ -287,7 +257,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
         activeByDay: dayStarts.map((item) => ({ label: item.label, value: dayActive.get(item.key)?.size ?? 0 })),
         activeByMonth: registrations.map((item) => ({ label: item.label, value: monthActive.get(item.key)?.size ?? 0 })),
         subjectActivity,
-        chatbotUsageByDay: dayStarts.map((item) => ({ label: item.label, value: usageByDay.get(item.key) ?? 0 })),
         recentActivities,
         mostViewedLessons,
       }, 200, origin);

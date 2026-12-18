@@ -12,7 +12,7 @@ import { useAdminAuth } from "./AdminAuth";
 import AdminDashboard from "./AdminDashboard";
 import AdminAnalytics from "./AdminAnalytics";
 import { AdminAnnouncements, AdminMaterials, AdminSubjects } from "./ContentAdmin";
-import { AdminConversations, AdminFeedback, AdminSettings, AdminStudents } from "./AiAdmin";
+import { AdminSettings, AdminStudents } from "./AdminManagement";
 import { AdminFeedbackEvidence, AdminStudentFeedback, AdminStudentReplies } from "./StudentFeedbackAdmin";
 
 const navigation = [
@@ -24,8 +24,6 @@ const navigation = [
   { title: "Students", path: "/admin/students", icon: Users, roles: ["admin"] },
   { title: "Courses", path: "/admin/courses", icon: BookOpen, roles: ["admin"] },
   { title: "Lessons", path: "/admin/lessons", icon: FileStack, roles: ["admin"] },
-  { title: "Conversations", path: "/admin/conversations", icon: MessageSquareText, roles: ["admin", "moderator"] },
-  { title: "AI feedback & reports", path: "/admin/feedback", icon: Activity, roles: ["admin", "moderator"] },
   { title: "Announcements", path: "/admin/announcements", icon: Megaphone, roles: ["admin"] },
   { title: "Admin profile", path: "/admin/settings", icon: Settings2, roles: ["admin"] },
 ] as const;
@@ -41,8 +39,6 @@ const pageDetails: Record<string, { title: string; eyebrow: string }> = {
   lessons: { title: "Lesson management", eyebrow: "Learning library" },
   subjects: { title: "Course management", eyebrow: "Learning library" },
   materials: { title: "Lesson management", eyebrow: "Learning library" },
-  conversations: { title: "Chat conversations", eyebrow: "Learning assistant" },
-  feedback: { title: "Feedback & reports", eyebrow: "Student voice" },
   announcements: { title: "Announcements", eyebrow: "Student communication" },
   settings: { title: "Admin settings", eyebrow: "Workspace" },
 };
@@ -82,7 +78,7 @@ function SidebarFooter({ role }: { role: "admin" | "moderator" }) {
   return (
     <div className="rounded-xl border bg-muted/35 p-3">
       <div className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /><span className="text-xs font-semibold capitalize">{role} access</span></div>
-      <p className="mt-1 text-xs leading-5 text-muted-foreground">Sensitive student and assistant data stays behind role checks.</p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">Sensitive student data stays behind role checks.</p>
     </div>
   );
 }
@@ -105,11 +101,10 @@ export default function AdminPortal() {
     setMobileOpen(false);
   }, [location.pathname]);
 
-  if (!rawSlug) return <Navigate to={role === "moderator" ? "/admin/conversations" : "/admin/dashboard"} replace />;
+  if (role === "moderator") return <Navigate to="/student" replace />;
+  if (!rawSlug) return <Navigate to="/admin/dashboard" replace />;
+  if (slug === "conversations" || slug === "feedback") return <Navigate to="/admin/dashboard" replace />;
   if (!details || !role) return <Navigate to="/admin/dashboard" replace />;
-  if (role === "moderator" && !["conversations", "feedback"].includes(slug)) {
-    return <Navigate to="/admin/conversations" replace />;
-  }
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -128,8 +123,6 @@ export default function AdminPortal() {
       case "subjects": return <AdminSubjects />;
       case "lessons":
       case "materials": return <AdminMaterials />;
-      case "conversations": return <AdminConversations />;
-      case "feedback": return <AdminFeedback />;
       case "announcements": return <AdminAnnouncements />;
       case "settings": return <AdminSettings />;
       default: return null;

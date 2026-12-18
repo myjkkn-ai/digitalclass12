@@ -1,8 +1,9 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import DigiLearnChat from "@/components/DigiLearnChat";
+import { useEffect } from "react";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { clearLegacyChatHistory } from "@/lib/clear-legacy-chat-history";
 import Index from "./pages/Index";
 import AdminLogin from "@/admin/AdminLogin";
 import AdminPortal from "@/admin/AdminPortal";
@@ -22,9 +23,6 @@ import StudentDevelopmentPage from "@/student-career/StudentDevelopmentPage";
 const queryClient = new QueryClient();
 
 function RoutedApplication() {
-  const location = useLocation();
-  const dedicatedChat = /^\/student\/chat\/[^/]+$/.test(location.pathname);
-
   return (
     <AdminAuthProvider>
       <Routes>
@@ -38,7 +36,7 @@ function RoutedApplication() {
         <Route path="/student/assessment" element={<StudentSkillAssessmentPage />} />
         <Route path="/student/career-assistant" element={<StudentCareerAssistantPage />} />
         <Route path="/student/development" element={<StudentDevelopmentPage />} />
-        <Route path="/student/chat/:threadId" element={<DigiLearnChat fullPage />} />
+        <Route path="/student/chat/*" element={<Navigate to="/student" replace />} />
         <Route path="/index" element={<Navigate to="/admin/login" replace />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />
@@ -49,9 +47,19 @@ function RoutedApplication() {
           <Route path="/admin/*" element={<AdminPortal />} />
         </Route>
       </Routes>
-      {!dedicatedChat && <DigiLearnChat />}
     </AdminAuthProvider>
   );
+}
+
+function RemoveLegacyChatHistory() {
+  useEffect(() => {
+    try {
+      clearLegacyChatHistory(window.localStorage);
+    } catch {
+      // The app remains usable when browser storage is unavailable.
+    }
+  }, []);
+  return null;
 }
 
 const App = () => (
@@ -59,6 +67,7 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <BrowserRouter>
+        <RemoveLegacyChatHistory />
         <RoutedApplication />
       </BrowserRouter>
     </TooltipProvider>
