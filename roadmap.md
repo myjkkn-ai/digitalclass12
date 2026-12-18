@@ -2,7 +2,7 @@
 
 ## DigiLearn AI
 - [x] Remove the DigiLearn AI tutoring chatbot from student/admin interfaces and disable its server endpoints; permanently delete archived conversations and messages while preserving unrelated student features and the separate Career Assistant.
-- [ ] Permanently remove the remaining chatbot-only knowledge, feedback, settings, uploads, and database structures while preserving shared learning-resource storage.
+- [ ] Drop the empty, deprecated chatbot database tables after backward-incompatible migration permission is enabled; chatbot records, usage activity, attachment bucket, and upload policies are already removed.
 
 - [x] Add secure email/password admin access, admin-only routing, role management, profile-backed student management, and logout.
 - [x] Allow student self-registration while keeping one-time first-admin setup restricted to the approved email and rejecting student accounts from admin navigation.

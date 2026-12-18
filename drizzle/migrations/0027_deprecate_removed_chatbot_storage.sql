@@ -1,0 +1,10 @@
+COMMENT ON TABLE public.feedback IS 'DEPRECATED: DigiLearn AI chatbot feedback; removal awaits permission for the backward-incompatible table cleanup.';
+COMMENT ON TABLE public.chatbot_conversations IS 'DEPRECATED: DigiLearn AI tutoring conversations; removal awaits permission for the backward-incompatible table cleanup.';
+COMMENT ON TABLE public.chatbot_messages IS 'DEPRECATED: DigiLearn AI tutoring messages; removal awaits permission for the backward-incompatible table cleanup.';
+COMMENT ON TABLE public.chatbot_knowledge IS 'DEPRECATED: DigiLearn AI tutoring knowledge; removal awaits permission for the backward-incompatible table cleanup.';
+COMMENT ON TABLE public.chatbot_settings IS 'DEPRECATED: DigiLearn AI tutoring settings; removal awaits permission for the backward-incompatible table cleanup.';
+COMMENT ON TABLE public.chatbot_suggested_questions IS 'DEPRECATED: DigiLearn AI tutoring suggestions; removal awaits permission for the backward-incompatible table cleanup.';
+COMMENT ON TABLE public.chatbot_usage_events IS 'DEPRECATED: DigiLearn AI tutoring analytics; removal awaits permission for the backward-incompatible table cleanup.';
+DROP POLICY IF EXISTS "Students delete their own DigiLearn chat attachments" ON storage.objects;
+DROP POLICY IF EXISTS "Students upload their own DigiLearn chat attachments" ON storage.objects;
+DROP POLICY IF EXISTS "Students view their own DigiLearn chat attachments" ON storage.objects;
