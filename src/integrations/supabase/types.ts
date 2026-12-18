@@ -1697,6 +1697,10 @@ export type Database = {
         Args: { p_rows: Json }
         Returns: number
       }
+      is_current_user_active: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       list_college_directory_districts: {
         Args: { p_state: string }
         Returns: {

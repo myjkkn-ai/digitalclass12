@@ -1,9 +1,9 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import {
   canOpenFirstAdminSetup,
-  isFirstAdminStatusRequest,
   matchesFirstAdminSetupCode,
   parseFirstAdminRegistration,
+  parseFirstAdminStatusRequest,
 } from "./request.ts";
 
 const allowedOrigins = new Set([
@@ -99,12 +99,18 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method !== "POST") return jsonResponse({ error: "This request is not supported." }, 405, origin);
 
   const body: unknown = await request.json().catch(() => null);
-  if (isFirstAdminStatusRequest(body)) {
+  const statusRequest = parseFirstAdminStatusRequest(body);
+  if (statusRequest) {
+    const expectedCode = Deno.env.get("ADMIN_FIRST_SETUP_CODE")?.trim();
+    if (!expectedCode || !(await matchesFirstAdminSetupCode(statusRequest.setupCode, expectedCode))) {
+      return jsonResponse({ error: "First-administrator setup could not be verified." }, 403, origin);
+    }
     const baseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!baseUrl || !serviceKey) return jsonResponse({ error: "First-administrator setup is temporarily unavailable." }, 503, origin);
     try {
-      return jsonResponse(await getSetupStatus(baseUrl, serviceKey), 200, origin);
+      const status = await getSetupStatus(baseUrl, serviceKey);
+      return jsonResponse({ available: status.available }, 200, origin);
     } catch {
       return jsonResponse({ error: "First-administrator setup is temporarily unavailable." }, 503, origin);
     }
@@ -114,9 +120,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (!registration) return jsonResponse({ error: "Check the required fields and enter matching passwords." }, 400, origin);
 
   const expectedCode = Deno.env.get("ADMIN_FIRST_SETUP_CODE")?.trim();
-  if (!expectedCode) return jsonResponse({ error: "The project owner has not configured the one-time setup code." }, 503, origin);
-  if (!(await matchesFirstAdminSetupCode(registration.setupCode, expectedCode))) {
-    return jsonResponse({ error: "The one-time setup code is not valid." }, 403, origin);
+  if (!expectedCode || !(await matchesFirstAdminSetupCode(registration.setupCode, expectedCode))) {
+    return jsonResponse({ error: "First-administrator setup could not be verified." }, 403, origin);
   }
 
   const baseUrl = Deno.env.get("SUPABASE_URL");
@@ -125,9 +130,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
   let newUserId: string | null = null;
   try {
-    const status = await getSetupStatus(baseUrl, serviceKey);
-    if (!status.available) return jsonResponse({ error: "First-administrator setup has already been claimed or is unavailable.", statusChanged: true }, 409, origin);
-
     const createResponse = await fetch(`${baseUrl}/auth/v1/admin/users`, {
       method: "POST",
       headers: privilegedHeaders(serviceKey),
@@ -163,7 +165,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const claimed = await readJson(claimResponse);
     if (claimed !== true) {
       await deleteNewAuthUser(baseUrl, serviceKey, newUserId);
-      return jsonResponse({ error: "First-administrator setup has already been claimed or is unavailable.", statusChanged: true }, 409, origin);
+      return jsonResponse({ error: "First-administrator setup could not be completed. Use a secure administrator invitation if setup has already been claimed." }, 409, origin);
     }
 
     return jsonResponse({ success: true, message: "First administrator account created." }, 201, origin);

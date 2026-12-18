@@ -24,7 +24,10 @@ const registrationSchema = z.object({
   }
 });
 
-const statusSchema = z.object({ action: z.literal("status") }).strict();
+const statusSchema = z.object({
+  action: z.literal("status"),
+  setupCode: z.string().trim().min(1).max(256),
+}).strict();
 
 export type FirstAdminRegistration = z.infer<typeof registrationSchema>;
 
@@ -33,8 +36,9 @@ export function parseFirstAdminRegistration(value: unknown): FirstAdminRegistrat
   return result.success ? result.data : null;
 }
 
-export function isFirstAdminStatusRequest(value: unknown) {
-  return statusSchema.safeParse(value).success;
+export function parseFirstAdminStatusRequest(value: unknown) {
+  const result = statusSchema.safeParse(value);
+  return result.success ? result.data : null;
 }
 
 export function canOpenFirstAdminSetup(input: {

@@ -344,6 +344,13 @@
       "when": 1797606015624,
       "tag": "0048_create_student_project_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797607871264,
+      "tag": "0049_block_deactivated_student_skills_access",
+      "breakpoints": true
     }
   ]
 }

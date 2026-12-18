@@ -1,9 +1,9 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   canOpenFirstAdminSetup,
-  isFirstAdminStatusRequest,
   matchesFirstAdminSetupCode,
   parseFirstAdminRegistration,
+  parseFirstAdminStatusRequest,
 } from "./request.ts";
 
 Deno.test("normalizes a valid first-admin registration request", () => {
@@ -37,9 +37,14 @@ Deno.test("rejects malformed, extra, or mismatched registration input", () => {
   assertEquals(parseFirstAdminRegistration({ ...base, unexpected: true }), null);
 });
 
-Deno.test("exposes status only while the first-admin gate is truly available", () => {
-  assert(isFirstAdminStatusRequest({ action: "status" }));
-  assertEquals(isFirstAdminStatusRequest({ action: "status", email: "hidden@example.org" }), false);
+Deno.test("requires the owner-held setup code before status can be requested", () => {
+  assertEquals(parseFirstAdminStatusRequest({ action: "status" }), null);
+  assertEquals(parseFirstAdminStatusRequest({ action: "status", setupCode: " " }), null);
+  assertEquals(parseFirstAdminStatusRequest({ action: "status", setupCode: "owner-code", extra: true }), null);
+  assertEquals(parseFirstAdminStatusRequest({ action: "status", setupCode: " owner-code " })?.setupCode, "owner-code");
+});
+
+Deno.test("opens first-admin setup only while the bootstrap gate is available", () => {
   assert(canOpenFirstAdminSetup({ adminCount: 0, bootstrapClaimed: false, bootstrapReserved: false, setupCodeConfigured: true }));
   assertEquals(canOpenFirstAdminSetup({ adminCount: 1, bootstrapClaimed: false, bootstrapReserved: false, setupCodeConfigured: true }), false);
   assertEquals(canOpenFirstAdminSetup({ adminCount: 0, bootstrapClaimed: true, bootstrapReserved: false, setupCodeConfigured: true }), false);

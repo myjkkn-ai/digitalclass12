@@ -9,10 +9,6 @@ import { firstAdminRegistrationSchema, normalizeAdminPhone } from "./admin-regis
 
 type SetupStatus = {
   available: boolean;
-  hasAdministrator: boolean;
-  bootstrapClaimed: boolean;
-  bootstrapReserved: boolean;
-  setupCodeConfigured: boolean;
 };
 
 export default function AdminRegistrationPage() {
@@ -29,9 +25,8 @@ export default function AdminRegistrationPage() {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(false);
 
-  const loadStatus = useCallback(async () => {
+  const loadInvitationStatus = useCallback(async () => {
     setChecking(true);
-    setError("");
     try {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
@@ -46,16 +41,8 @@ export default function AdminRegistrationPage() {
           return;
         }
       }
-      const { data, error: statusError } = await supabase.functions.invoke("admin-first-setup", { body: { action: "status" } });
-      if (statusError || !data || typeof data.available !== "boolean") {
-        setStatus(null);
-        setError("We couldn’t check first-administrator setup. Please try again.");
-      } else {
-        setStatus(data as SetupStatus);
-      }
     } catch {
-      setStatus(null);
-      setError("We couldn’t check first-administrator setup. Please try again.");
+      setError("We couldn’t check your invitation. You can still verify a first-setup code or use Admin Login.");
     } finally {
       setChecking(false);
     }
@@ -64,12 +51,42 @@ export default function AdminRegistrationPage() {
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user && (event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED")) {
-        queueMicrotask(() => void loadStatus());
+        queueMicrotask(() => void loadInvitationStatus());
       }
     });
-    void loadStatus();
+    void loadInvitationStatus();
     return () => subscription.unsubscribe();
-  }, [loadStatus]);
+  }, [loadInvitationStatus]);
+
+  const verifySetupCode = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (checking || busy) return;
+    const normalizedCode = setupCode.trim();
+    if (!normalizedCode) {
+      setError("Enter the one-time setup code.");
+      return;
+    }
+
+    setChecking(true);
+    setError("");
+    try {
+      const { data, error: statusError } = await supabase.functions.invoke("admin-first-setup", {
+        body: { action: "status", setupCode: normalizedCode },
+      });
+      if (statusError || typeof data?.available !== "boolean") {
+        setStatus(null);
+        setError("The setup code could not be verified. Check it and try again.");
+      } else {
+        setSetupCode(normalizedCode);
+        setStatus({ available: data.available } satisfies SetupStatus);
+      }
+    } catch {
+      setStatus(null);
+      setError("The setup code could not be verified. Check it and try again.");
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -97,7 +114,6 @@ export default function AdminRegistrationPage() {
       });
       if (registrationError || !registration?.success) {
         setError(registration?.error ?? "First-admin setup could not be completed. Check the code and try again.");
-        if (registration?.statusChanged) await loadStatus();
         return;
       }
 
@@ -129,18 +145,15 @@ export default function AdminRegistrationPage() {
     }
   };
 
-  const registrationLocked = Boolean(status?.hasAdministrator || status?.bootstrapClaimed);
-  const setupReserved = Boolean(status?.bootstrapReserved && !registrationLocked);
-
   return (
     <main className="grid min-h-screen place-items-center bg-background px-4 py-8 text-foreground">
       <section className="w-full max-w-md rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
         <Link to="/admin/access" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" /> Back to Admin Access</Link>
         <div className="mt-8 flex items-center gap-3"><span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><ShieldCheck className="size-5" aria-hidden="true" /></span><div><p className="text-sm font-semibold">DigiLearn AI</p><p className="text-xs text-muted-foreground">Admin Portal</p></div></div>
-        <div className="mt-7 space-y-2"><h1 className="text-2xl font-semibold tracking-tight">Admin Register</h1><p className="text-sm leading-6 text-muted-foreground">First-admin setup is available once, only before an administrator exists.</p></div>
+        <div className="mt-7 space-y-2"><h1 className="text-2xl font-semibold tracking-tight">Admin Register</h1><p className="text-sm leading-6 text-muted-foreground">First-admin setup requires the owner-held one-time code. Invited administrators should open their secure invitation link.</p></div>
 
         {checking ? (
-          <p role="status" className="mt-6 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Checking first-admin setup…</p>
+          <p role="status" className="mt-6 rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">Checking your invitation…</p>
         ) : status?.available ? (
           created ? (
             <div className="mt-6 space-y-4"><p role="status" className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm">First administrator registration is complete. Opening the Admin Dashboard…</p>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}</div>
@@ -157,21 +170,22 @@ export default function AdminRegistrationPage() {
               <Button type="submit" className="w-full" disabled={busy}>{busy ? "Creating first administrator…" : "Create First Admin"}</Button>
             </form>
           )
-        ) : (
+        ) : status ? (
           <div className="mt-6 space-y-4">
             <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm leading-6">
-              {registrationLocked
-                ? "First administrator setup has already been claimed for this project. Additional administrators can register only after an existing administrator approves your email and sends a secure invitation."
-                : setupReserved
-                  ? "First administrator setup is already in progress. Only the reserved account can complete it."
-                  : !status?.setupCodeConfigured
-                    ? "First-admin setup is not configured yet. The project owner must add ADMIN_FIRST_SETUP_CODE in Project Settings → Secrets before this form can be used."
-                    : "First-admin setup is not available right now. Ask the project owner or an existing administrator for help."}
+              First-admin setup is not available. Additional administrators must use a secure invitation from an existing administrator.
             </p>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <div className="grid gap-3 sm:grid-cols-2"><Button asChild variant="outline"><Link to="/admin/access">Admin Access</Link></Button><Button asChild><Link to="/admin/login">Admin Login</Link></Button></div>
-            {!status && <Button type="button" variant="ghost" className="w-full" onClick={() => void loadStatus()}>Check again</Button>}
           </div>
+        ) : (
+          <form onSubmit={verifySetupCode} className="mt-6 space-y-4">
+            <div className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm leading-6">The owner-held code is required before setup status can be checked. If you were invited, open the secure invitation link instead.</div>
+            <div className="space-y-2"><Label htmlFor="first-admin-code">One-time setup code</Label><div className="relative"><Input className="pr-10" id="first-admin-code" type="password" autoComplete="off" maxLength={256} required value={setupCode} onChange={(event) => setSetupCode(event.target.value)} /><KeyRound className="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" /></div></div>
+            {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
+            <Button type="submit" className="w-full" disabled={checking}>{checking ? "Checking…" : "Check One-Time Code"}</Button>
+            <Button asChild type="button" variant="outline" className="w-full"><Link to="/admin/login">Admin Login</Link></Button>
+          </form>
         )}
       </section>
     </main>
