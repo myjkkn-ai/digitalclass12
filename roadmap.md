@@ -115,4 +115,4 @@
 - [x] Implement one-time-code first-admin registration with atomic role assignment and a permanent bootstrap lock; additional administrators still use approved invitations.
 - [ ] Configure `ADMIN_FIRST_SETUP_CODE` in Project Settings → Secrets before using bootstrap in an empty, unclaimed instance. The current live project already has one administrator and its bootstrap is claimed.
 - [ ] Publish the updated Courses and Admin pages so the live screens use the protected preview flow.
-- [ ] Resolve the selected college-directory lookup findings without disrupting student profile autocomplete; waits on the owner’s access choice.
+- [x] Restrict college-directory lookup to administrators while keeping student college entry and review requests manual.

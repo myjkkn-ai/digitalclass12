@@ -442,6 +442,13 @@
       "when": 1797612505830,
       "tag": "0062_active_admin_settings_access",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797612853939,
+      "tag": "0063_restrict_college_directory_rpc_to_admins",
+      "breakpoints": true
     }
   ]
 }
