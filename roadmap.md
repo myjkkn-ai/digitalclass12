@@ -14,7 +14,7 @@
 - [x] Add subject, study-material, announcement, feedback, and settings management with private uploads and published student views.
 - [x] Add a separate student Courses/Lessons browsing page that uses existing Subjects and Study Materials and records authenticated lesson opens for real analytics.
 - [x] Extend existing lessons with administrator-managed PDF/video links and automatic/manual resource-search mode without duplicating course tables.
-- [ ] Configure `YOUTUBE_DATA_API_KEY` through the secure project secret form and test live video search with a published lesson.
+- [ ] Configure `YOUTUBE_DATA_API_KEY` through the secure project secret form and test live video search with a published lesson; the request was declined and no key was saved.
 - [ ] Choose an available PDF/practice search provider or have a workspace admin enable Exa; the connector request was rejected, and Google Custom Search is closed to new customers.
 - [ ] Verify lesson opens and most-viewed reports with a registered student account and a published lesson; the current database has no course or lesson records to exercise.
 - [x] Upgrade approved React Router and Zod major versions, update validation compatibility, and clear remaining high-severity dependency findings.
