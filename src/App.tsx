@@ -19,6 +19,8 @@ import StudentJobApplicationsPage from "@/student-career/StudentJobApplicationsP
 import StudentSkillAssessmentPage from "@/student-career/StudentSkillAssessmentPage";
 import StudentCareerAssistantPage from "@/student-career/StudentCareerAssistantPage";
 import StudentDevelopmentPage from "@/student-career/StudentDevelopmentPage";
+import StudentChatPage from "@/student-chat/StudentChatPage";
+import DigiLearnChatLauncher from "@/student-chat/DigiLearnChatLauncher";
 
 const queryClient = new QueryClient();
 
@@ -35,8 +37,9 @@ function RoutedApplication() {
         <Route path="/student/saved-jobs" element={<StudentJobApplicationsPage />} />
         <Route path="/student/assessment" element={<StudentSkillAssessmentPage />} />
         <Route path="/student/career-assistant" element={<StudentCareerAssistantPage />} />
+        <Route path="/student/chat" element={<StudentChatPage />} />
+        <Route path="/student/chat/:threadId" element={<StudentChatPage />} />
         <Route path="/student/development" element={<StudentDevelopmentPage />} />
-        <Route path="/student/chat/*" element={<Navigate to="/student" replace />} />
         <Route path="/index" element={<Navigate to="/admin/login" replace />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />
@@ -68,6 +71,7 @@ const App = () => (
       <Toaster />
       <BrowserRouter>
         <RemoveLegacyChatHistory />
+        <DigiLearnChatLauncher />
         <RoutedApplication />
       </BrowserRouter>
     </TooltipProvider>

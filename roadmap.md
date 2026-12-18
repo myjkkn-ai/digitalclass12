@@ -1,7 +1,8 @@
 # Digital Class 12 Admin Portal
 
 ## DigiLearn AI
-- [x] Remove the DigiLearn AI tutoring chatbot from student/admin interfaces and disable its server endpoints; permanently delete archived conversations and messages while preserving unrelated student features and the separate Career Assistant.
+- [x] Delete the previous tutoring transcripts, chatbot-only records, attachment bucket, and old browser history while preserving unrelated student features and the separate Career Assistant.
+- [ ] Restore DigiLearn AI tutoring with the uploaded answer guidance, Gemini 3.8 Flash, responsive chat pages, and multiple conversations saved in this browser.
 - [ ] Drop the empty, deprecated chatbot database tables after backward-incompatible migration permission is enabled; chatbot records, usage activity, attachment bucket, and upload policies are already removed.
 
 - [x] Add secure email/password admin access, admin-only routing, role management, profile-backed student management, and logout.
@@ -11,7 +12,6 @@
 - [x] Add show/hide password and a public recovery page that accepts only valid password-recovery sessions.
 - [x] Build a real-data dashboard with verified student, subject, material, question, activity, registration, and chatbot metrics.
 - [x] Add subject, study-material, announcement, feedback, and settings management with private uploads and published student views.
-- [x] Add chatbot controls, knowledge management, suggested questions, admin-reviewed transcripts retained until an administrator deletes them, and privacy-safe usage analytics.
 - [x] Add a separate student Courses/Lessons browsing page that uses existing Subjects and Study Materials and records authenticated lesson opens for real analytics.
 - [ ] Verify lesson opens and most-viewed reports with a registered student account and a published lesson; the current database has no course or lesson records to exercise.
 - [x] Upgrade approved React Router and Zod major versions, update validation compatibility, and clear remaining high-severity dependency findings.
