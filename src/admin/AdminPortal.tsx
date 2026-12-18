@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, Megaphone, BookOpen, ChevronRight,
+  Activity, ArrowLeft, Megaphone, BookOpen, ChevronRight,
   FileStack, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText,
   Moon, Settings2, ShieldCheck, Sun, Users, X,
 } from "lucide-react";
@@ -58,6 +58,8 @@ function NavigationItems({ role, onNavigate }: { role: "admin" | "moderator"; on
         <NavLink
           key={path}
           to={path}
+          target={path === "/admin/analytics" ? "_blank" : undefined}
+          rel={path === "/admin/analytics" ? "noopener noreferrer" : undefined}
           end={path === "/admin/dashboard"}
           onClick={onNavigate}
           className={({ isActive }) => cn(
@@ -153,6 +155,7 @@ export default function AdminPortal() {
             <div className="flex min-h-[74px] items-center justify-between gap-3 px-4 sm:px-7">
               <div className="flex min-w-0 items-center gap-3">
                 <Button className="lg:hidden" aria-label="Open navigation" size="icon" variant="outline" onClick={() => setMobileOpen(true)}><Menu className="size-4" /></Button>
+                {slug !== "dashboard" && <Button type="button" size="sm" variant="ghost" onClick={() => navigate("/admin/dashboard")} aria-label="Back to dashboard"><ArrowLeft className="mr-2 size-4" /><span className="hidden sm:inline">Back to dashboard</span><span className="sm:hidden">Back</span></Button>}
                 <div className="min-w-0"><p className="hidden text-[10px] font-semibold uppercase tracking-[.18em] text-muted-foreground sm:block">{details.eyebrow}</p><h1 className="truncate text-base font-semibold sm:mt-1 sm:text-lg">{details.title}</h1></div>
               </div>
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">

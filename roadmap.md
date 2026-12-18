@@ -27,6 +27,7 @@
 - [x] Add a separate student-feedback table with owner-only student access and admin-only management; keep chatbot reports separate.
 - [x] Add a separate student feedback area with private submissions, student name/class, ratings, statuses, and admin replies.
 - [x] Add a dedicated admin feedback dashboard with real totals, rating averages, status counts, moderation, replies, and delete actions.
+- [x] Add private image attachments to student feedback with owner upload/access and authorized administrator review.
 - [x] Add a separate evidence page with feedback submission trends, star-rating distribution, and status counts.
 - [x] Add separate student/admin navigation and exact requested URLs without disturbing the existing learning pages.
 - [ ] Verify student ownership restrictions and admin-only feedback management with real signed-in test flows; waits on confirmed admin/student accounts.
@@ -64,12 +65,14 @@
 - [x] Add private saved-job lists and student-owned application tracking with status, interview dates, and notes.
 - [x] Add a student dashboard with live profile, document, skill, assessment, opportunity, recent-activity, and application summaries; keep GPA off the overview.
 - [x] Add a dedicated skill-improvement page with current/target levels, progress, published lesson matches, curated resources, and the existing saved job-roadmap workflow.
+- [x] Add a personalized Project Ideas catalog with student-owned saved ideas, without removing existing learning plans.
 - [ ] Add company biographies and standalone websites, and true nearby distance results, when a trusted company/location data source is available.
 - [ ] Add dedicated internship/fresher discovery and student notifications when feed data supports them.
 - [ ] Verify profile edits, skill updates, assessment results, AI answers, document uploads/downloads, saved jobs, and application edits with a confirmed student account.
 - [x] Add multiple editable resume versions, three layouts, on-demand AI feedback, and browser print-to-PDF.
 - [ ] Extract text from uploaded resume files for review; current AI feedback reviews content entered in the builder.
 - [ ] Add geolocation permission, reverse geocoding, and manual location editing for nearby-job recommendations.
+- [ ] Build admin-approved company accounts and student-controlled live location sharing; only administrators and verified company accounts may see a location while sharing is active.
 - [x] Extend protected Admin Portal student records and real dashboard totals for active job listings and tracked applications.
 - [ ] Add recruiter accounts, recruiter verification, job moderation, and corresponding protected Admin Portal management.
 - [ ] Add a dedicated Career Intelligence page with evidence-grounded eligibility, resume, interview, and skill-gap guidance.

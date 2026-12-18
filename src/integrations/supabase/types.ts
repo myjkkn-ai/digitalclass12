@@ -1005,6 +1005,9 @@ export type Database = {
       student_feedback: {
         Row: {
           admin_reply: string
+          attachment_mime_type: string | null
+          attachment_path: string | null
+          attachment_size_bytes: number | null
           created_at: string
           id: string
           message: string
@@ -1018,6 +1021,9 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admin_reply?: string
+          attachment_mime_type?: string | null
+          attachment_path?: string | null
+          attachment_size_bytes?: number | null
           created_at?: string
           id?: string
           message: string
@@ -1030,6 +1036,9 @@ export type Database = {
         }
         Update: {
           admin_reply?: string
+          attachment_mime_type?: string | null
+          attachment_path?: string | null
+          attachment_size_bytes?: number | null
           created_at?: string
           id?: string
           message?: string
@@ -1242,6 +1251,36 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "student_resumes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_saved_project_ideas: {
+        Row: {
+          created_at: string
+          id: string
+          idea_key: string
+          profile_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          idea_key: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          idea_key?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_saved_project_ideas_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"

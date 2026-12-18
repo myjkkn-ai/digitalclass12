@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FeedbackAttachmentPreview } from "@/components/FeedbackAttachmentPreview";
+import { FEEDBACK_ATTACHMENT_BUCKET } from "@/student-feedback/attachments";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { adminAction, messageForError } from "./api";
@@ -65,6 +67,7 @@ function FeedbackCard({
         <Button type="button" size="icon" variant="ghost" aria-label={`Delete feedback from ${row.student_name}`} onClick={() => void onDelete(row)}><Trash2 className="size-4 text-destructive" /></Button>
       </div>
       <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6">{row.message}</p>
+      {row.attachment_path && <FeedbackAttachmentPreview path={row.attachment_path} mimeType={row.attachment_mime_type ?? "image/jpeg"} label={`Image attached to feedback from ${row.student_name}`} />}
       <div className="mt-4 grid gap-4 border-t pt-4 lg:grid-cols-[220px_minmax(0,1fr)]">
         <div className="space-y-2"><Label htmlFor={`status-${row.id}`}>Review status</Label><div className="flex gap-2"><select id={`status-${row.id}`} value={status} onChange={(event) => setStatus(event.target.value as FeedbackRow["status"])} className="h-10 min-w-0 flex-1 rounded-md border border-input bg-background px-3 text-sm"><option value="pending">Pending</option><option value="reviewed">Reviewed</option><option value="resolved">Resolved</option></select><Button type="button" variant="outline" disabled={saving || status === row.status} onClick={() => void saveStatus()} aria-label={`Save status for ${row.student_name}`}><Check className="size-4" /></Button></div></div>
         <div className="space-y-2"><Label htmlFor={`reply-${row.id}`}>Reply to student</Label><Textarea id={`reply-${row.id}`} rows={3} maxLength={5000} value={reply} onChange={(event) => setReply(event.target.value)} placeholder="Write a helpful reply that the student can see." /><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{reply.length}/5,000 characters</p><Button type="button" size="sm" disabled={saving || reply.trim() === row.admin_reply} onClick={() => void saveReply()}>{saving ? "Saving…" : "Save reply"}</Button></div></div>
@@ -115,7 +118,11 @@ function FeedbackManager({ repliesOnly = false }: { repliesOnly?: boolean }) {
     if (!window.confirm(`Delete feedback from ${row.student_name}? This cannot be undone.`)) return;
     const { error: deleteError } = await supabase.from("student_feedback").delete().eq("id", row.id);
     if (deleteError) { toast.error(messageForError(deleteError)); return; }
-    toast.success("Feedback deleted.");
+    if (row.attachment_path) {
+      const { error: attachmentError } = await supabase.storage.from(FEEDBACK_ATTACHMENT_BUCKET).remove([row.attachment_path]);
+      if (attachmentError) toast.warning("Feedback was deleted, but its image could not be removed.");
+      else toast.success("Feedback and its image were deleted.");
+    } else toast.success("Feedback deleted.");
     await refreshLists();
   };
   const setFilter = (next: string) => setSearchParams((current) => { const params = new URLSearchParams(current); if (next === "all") params.delete("status"); else params.set("status", next); params.delete("page"); return params; });

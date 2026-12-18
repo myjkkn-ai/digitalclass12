@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LogOut, MessageSquareText, Send, Star } from "lucide-react";
+import { ImagePlus, LogOut, MessageSquareText, Send, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
 import { StudentNavigation } from "@/components/StudentNavigation";
+import { FeedbackAttachmentPreview } from "@/components/FeedbackAttachmentPreview";
+import { FEEDBACK_ATTACHMENT_BUCKET, validateFeedbackAttachment } from "./attachments";
 
 type StudentFeedbackRow = Tables<"student_feedback">;
 type StudentUser = { id: string; email: string | null };
@@ -36,6 +38,7 @@ function StudentFeedbackCard({ row }: { row: StudentFeedbackRow }) {
         </div>
       </div>
       <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6">{row.message}</p>
+      {row.attachment_path && <FeedbackAttachmentPreview path={row.attachment_path} mimeType={row.attachment_mime_type ?? "image/jpeg"} />}
       {row.admin_reply && <div className="mt-4 rounded-xl border border-primary/15 bg-primary/[.035] p-4"><p className="text-xs font-semibold uppercase tracking-wide text-primary">Reply from the school</p><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{row.admin_reply}</p></div>}
     </article>
   );
@@ -56,6 +59,8 @@ export default function StudentFeedbackPage() {
   const [studentClass, setStudentClass] = useState("");
   const [rating, setRating] = useState(5);
   const [message, setMessage] = useState("");
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [attachmentError, setAttachmentError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const section = location.pathname.endsWith("/mine") ? "mine" : location.pathname.endsWith("/replies") ? "replies" : "submit";
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
@@ -139,19 +144,42 @@ export default function StudentFeedbackPage() {
       toast.error("Complete your name, class, and feedback message.");
       return;
     }
+    const fileError = validateFeedbackAttachment(attachment);
+    if (fileError) {
+      setAttachmentError(fileError);
+      return;
+    }
     setSubmitting(true);
     try {
       const { data: identity, error: identityError } = await supabase.auth.getUser();
       if (identityError || !identity.user) throw new Error("Your session has expired. Sign in again to submit feedback.");
+      const feedbackId = crypto.randomUUID();
+      const safeName = attachment?.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "feedback-image";
+      const storagePath = attachment ? `${identity.user.id}/${feedbackId}/${safeName}` : null;
+      if (attachment && storagePath) {
+        const { error: uploadError } = await supabase.storage.from(FEEDBACK_ATTACHMENT_BUCKET).upload(storagePath, attachment, { contentType: attachment.type, upsert: false });
+        if (uploadError) throw uploadError;
+      }
       const { error } = await supabase.from("student_feedback").insert({
+        id: feedbackId,
         student_id: identity.user.id,
         student_name: studentName.trim(),
         student_class: studentClass.trim(),
         rating,
         message: message.trim(),
+        attachment_path: storagePath,
+        attachment_mime_type: attachment?.type ?? null,
+        attachment_size_bytes: attachment?.size ?? null,
       });
-      if (error) throw error;
+      if (error) {
+        if (storagePath) await supabase.storage.from(FEEDBACK_ATTACHMENT_BUCKET).remove([storagePath]);
+        throw error;
+      }
       setMessage("");
+      setAttachment(null);
+      setAttachmentError("");
+      const fileInput = document.getElementById("student-feedback-image") as HTMLInputElement | null;
+      if (fileInput) fileInput.value = "";
       setRating(5);
       await queryClient.invalidateQueries({ queryKey: ["student-feedback-list", user.id] });
       toast.success("Your feedback was submitted.");
@@ -193,6 +221,7 @@ export default function StudentFeedbackPage() {
               <div className="space-y-2"><Label htmlFor="student-class">Class / section</Label><Input id="student-class" required maxLength={40} value={studentClass} onChange={(event) => setStudentClass(event.target.value)} placeholder="Class 12 · Section A" /></div>
               <fieldset className="space-y-2 md:col-span-2"><legend className="text-sm font-medium">Your rating</legend><div className="flex items-center gap-2" role="radiogroup" aria-label="Rating from 1 to 5 stars">{[1, 2, 3, 4, 5].map((value) => <button key={value} type="button" role="radio" aria-checked={rating === value} aria-label={`Rate ${value} star${value === 1 ? "" : "s"}`} onClick={() => setRating(value)} className="rounded-md p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Star className={cn("size-7", rating >= value ? "fill-amber-400 text-amber-500" : "text-muted-foreground")} /></button>)}</div></fieldset>
               <div className="space-y-2 md:col-span-2"><Label htmlFor="student-feedback-message">Feedback message</Label><Textarea id="student-feedback-message" required rows={6} maxLength={5000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Share what is working well or what could be better…" /><p className="text-right text-xs text-muted-foreground">{message.length}/5,000</p></div>
+              <div className="space-y-2 md:col-span-2"><Label htmlFor="student-feedback-image">Attach a photo or screenshot (optional)</Label><Input id="student-feedback-image" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const selected = event.target.files?.[0] ?? null; const error = validateFeedbackAttachment(selected); setAttachment(selected); setAttachmentError(error ?? ""); }} /><p className="text-xs text-muted-foreground">JPG, PNG, or WebP · up to 5 MB · visible only to you and authorized school administrators.</p>{attachmentError && <p role="alert" className="text-sm text-destructive">{attachmentError}</p>}{attachment && !attachmentError && <p className="text-xs text-muted-foreground">Selected: {attachment.name}</p>}</div>
               <div className="md:col-span-2"><Button type="submit" disabled={submitting}>{submitting ? "Submitting…" : <><Send className="mr-2 size-4" />Submit feedback</>}</Button></div>
             </form>
           </CardContent></Card>

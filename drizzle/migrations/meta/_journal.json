@@ -316,6 +316,27 @@
       "when": 1797598123004,
       "tag": "0044_add_lesson_search_resources",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797604122866,
+      "tag": "0045_student_saved_project_ideas",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797604252952,
+      "tag": "0046_private_feedback_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797604596469,
+      "tag": "0047_grant_student_feedback_access",
+      "breakpoints": true
     }
   ]
 }

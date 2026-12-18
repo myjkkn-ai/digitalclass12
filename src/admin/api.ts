@@ -64,9 +64,26 @@ export async function adminAction<T>(action: string, payload: Record<string, unk
   const { data, error } = await supabase.functions.invoke("admin-api", {
     body: { action, ...payload },
   });
-  if (error) throw new Error(error.message || "The admin service is unavailable.");
+  if (error) throw new Error(await messageForFunctionError(error));
   if (data?.error) throw new Error(String(data.error));
   return data as T;
+}
+
+export async function messageForFunctionError(error: unknown): Promise<string> {
+  const context = error && typeof error === "object" && "context" in error
+    ? (error as { context?: unknown }).context
+    : null;
+  if (context instanceof Response) {
+    try {
+      const body: unknown = await context.clone().json();
+      if (body && typeof body === "object" && "error" in body && typeof body.error === "string") {
+        return body.error;
+      }
+    } catch {
+      // Use the SDK message when the response body is empty or not JSON.
+    }
+  }
+  return error instanceof Error && error.message ? error.message : "The admin service is unavailable.";
 }
 
 export function messageForError(error: unknown): string {
