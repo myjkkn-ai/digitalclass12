@@ -309,6 +309,13 @@
       "when": 1797594632942,
       "tag": "0043_student_location_and_star_rating_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797598123004,
+      "tag": "0044_add_lesson_search_resources",
+      "breakpoints": true
     }
   ]
 }

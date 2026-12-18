@@ -13,6 +13,8 @@
 - [x] Build a real-data dashboard with verified student, subject, material, question, activity, and registration metrics.
 - [x] Add subject, study-material, announcement, feedback, and settings management with private uploads and published student views.
 - [x] Add a separate student Courses/Lessons browsing page that uses existing Subjects and Study Materials and records authenticated lesson opens for real analytics.
+- [x] Extend existing lessons with administrator-managed PDF/video links and automatic/manual resource-search mode without duplicating course tables.
+- [ ] Finish live PDF/practice search after the workspace enables the search connector; finish YouTube search after the secure API key is configured, then verify with published lessons.
 - [ ] Verify lesson opens and most-viewed reports with a registered student account and a published lesson; the current database has no course or lesson records to exercise.
 - [x] Upgrade approved React Router and Zod major versions, update validation compatibility, and clear remaining high-severity dependency findings.
 - [ ] Complete the approved administrator’s email confirmation, then verify real admin sign-in and privileged actions; waits on the confirmation link in the owner’s inbox.

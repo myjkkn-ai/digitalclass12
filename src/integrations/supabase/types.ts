@@ -1458,9 +1458,12 @@ export type Database = {
           id: string
           is_published: boolean
           mime_type: string
+          pdf_resource_url: string | null
+          resource_search_mode: string
           subject_id: string
           title: string
           updated_at: string
+          youtube_video_url: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1471,9 +1474,12 @@ export type Database = {
           id?: string
           is_published?: boolean
           mime_type?: string
+          pdf_resource_url?: string | null
+          resource_search_mode?: string
           subject_id: string
           title: string
           updated_at?: string
+          youtube_video_url?: string | null
         }
         Update: {
           chapter?: string
@@ -1483,9 +1489,12 @@ export type Database = {
           id?: string
           is_published?: boolean
           mime_type?: string
+          pdf_resource_url?: string | null
+          resource_search_mode?: string
           subject_id?: string
           title?: string
           updated_at?: string
+          youtube_video_url?: string | null
         }
         Relationships: [
           {

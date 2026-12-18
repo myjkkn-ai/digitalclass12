@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
-import { BookOpen, FileText, LogOut, PlayCircle, Search } from "lucide-react";
+import { ArrowLeft, BookOpen, ClipboardList, ExternalLink, FileDown, FileText, LoaderCircle, LogOut, PlayCircle, Search, Youtube } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
@@ -12,6 +13,7 @@ import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { makeLessonViewActivity } from "./activity";
+import { pdfViewerUrl, type LearningResourceResult, type ResourceAction } from "./resource-search";
 import { StudentNavigation } from "@/components/StudentNavigation";
 
 type Course = Pick<Tables<"subjects">, "id" | "name" | "description">;
@@ -21,6 +23,93 @@ type PreparedLesson = { lesson: Lesson; url: string };
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Please try again.";
+}
+
+type ResourceSearchResponse = { results: LearningResourceResult[]; note?: string };
+
+async function searchLessonResources(lessonId: string, action: ResourceAction): Promise<ResourceSearchResponse> {
+  const { data, error } = await supabase.functions.invoke("learning-resource-search", { body: { lessonId, action } });
+  if (error) {
+    const context = (error as { context?: Response }).context;
+    const body = context ? await context.clone().json().catch(() => null) : null;
+    throw new Error(typeof body?.error === "string" ? body.error : "Learning resources could not be searched. Try again later.");
+  }
+  if (!data || !Array.isArray(data.results)) throw new Error("Learning resource results were not available.");
+  return data as ResourceSearchResponse;
+}
+
+function LessonResourceDialog({ lesson, courseName, action, onClose }: { lesson: Lesson; courseName: string; action: ResourceAction; onClose: () => void }) {
+  const [selectedPdf, setSelectedPdf] = useState<LearningResourceResult | null>(null);
+  const [selectedVideo, setSelectedVideo] = useState<LearningResourceResult | null>(null);
+  const resourceQuery = useQuery({
+    queryKey: ["lesson-resource-search", lesson.id, action],
+    queryFn: () => searchLessonResources(lesson.id, action),
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+  const title = action === "pdf" ? "PDF notes and study materials" : action === "youtube" ? "YouTube video lessons" : "Practice questions";
+  const items = resourceQuery.data?.results ?? [];
+  const googleViewerLink = selectedPdf ? `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(selectedPdf.url)}` : "";
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>{selectedPdf?.title ?? (selectedVideo ? selectedVideo.title : title)}</DialogTitle>
+          <DialogDescription>{courseName} · {lesson.title}{lesson.chapter ? ` · ${lesson.chapter}` : ""}</DialogDescription>
+        </DialogHeader>
+
+        {selectedPdf ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm"><a href={selectedPdf.url} target="_blank" rel="noreferrer" download><FileDown className="mr-2 size-4" />Download PDF</a></Button>
+              <Button asChild size="sm" variant="outline"><a href={selectedPdf.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 size-4" />Open in New Tab</a></Button>
+              <Button asChild size="sm" variant="outline"><a href={googleViewerLink} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 size-4" />Open with Google Drive viewer</a></Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedPdf(null)}><ArrowLeft className="mr-2 size-4" />Back to results</Button>
+            </div>
+            <iframe title={`PDF preview: ${selectedPdf.title}`} src={pdfViewerUrl(selectedPdf.url)} className="h-[65vh] min-h-[320px] w-full rounded-lg border bg-card" />
+            <p className="text-xs text-muted-foreground">If the preview is blocked by the source, open the original or use the Google Drive viewer above. Source: {selectedPdf.source}</p>
+          </div>
+        ) : selectedVideo ? (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground">{selectedVideo.source}{selectedVideo.duration ? ` · ${selectedVideo.duration}` : ""}</p>
+              <Button type="button" size="sm" variant="outline" onClick={onClose}><ArrowLeft className="mr-2 size-4" />Back to Lesson</Button>
+            </div>
+            {selectedVideo.videoId && selectedVideo.embeddable ? <iframe title={`YouTube video: ${selectedVideo.title}`} src={`https://www.youtube.com/embed/${selectedVideo.videoId}`} className="aspect-video w-full rounded-lg border bg-black" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> : <p role="status" className="rounded-lg border bg-muted/30 p-4 text-sm">This video can’t be embedded here. Open it directly on YouTube instead.</p>}
+            <Button asChild variant="outline"><a href={selectedVideo.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 size-4" />Open directly on YouTube</a></Button>
+          </div>
+        ) : resourceQuery.isPending ? (
+          <div role="status" className="grid min-h-40 place-items-center text-sm text-muted-foreground"><span className="inline-flex items-center gap-2"><LoaderCircle className="size-4 animate-spin" />Searching {title.toLowerCase()}…</span></div>
+        ) : resourceQuery.isError ? (
+          <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{errorMessage(resourceQuery.error)}</div>
+        ) : items.length === 0 ? (
+          <div className="rounded-xl border border-dashed p-8 text-center"><p className="font-medium">No related resources found</p><p className="mt-2 text-sm text-muted-foreground">Try a broader lesson topic, or ask an administrator to add a recommended link.</p></div>
+        ) : (
+          <div className="space-y-3">
+            {resourceQuery.data?.note && <p role="status" className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">{resourceQuery.data.note}</p>}
+            {items.map((item) => (
+              <article key={item.videoId ?? item.url} className="rounded-xl border p-3 sm:p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  {action === "youtube" && (item.thumbnailUrl ? <img src={item.thumbnailUrl} alt={`Thumbnail for ${item.title}`} className="aspect-video w-full rounded-md object-cover sm:w-40" /> : <span className="grid aspect-video w-full place-items-center rounded-md bg-muted text-primary sm:w-40"><Youtube className="size-8" /></span>)}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-medium">{item.title}</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">{action === "youtube" ? [item.channelName ?? item.source, item.duration].filter(Boolean).join(" · ") : item.source}</p>
+                  </div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {action === "pdf" ? <Button size="sm" onClick={() => setSelectedPdf(item)}><FileText className="mr-2 size-4" />Read PDF</Button> : action === "youtube" ? <>
+                    <Button asChild size="sm" variant="outline"><a href={item.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-2 size-4" />Open on YouTube</a></Button>
+                    {item.videoId && item.embeddable && <Button type="button" size="sm" onClick={() => setSelectedVideo(item)}><PlayCircle className="mr-2 size-4" />Watch inside app</Button>}
+                  </> : <Button asChild size="sm" variant="outline"><a href={item.url} target="_blank" rel="noreferrer"><ClipboardList className="mr-2 size-4" />Open practice resource</a></Button>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 export default function StudentCoursesPage() {
@@ -37,6 +126,7 @@ export default function StudentCoursesPage() {
   const selectedCourse = searchParams.get("course") ?? "all";
   const [openingLessonId, setOpeningLessonId] = useState<string | null>(null);
   const [preparedLesson, setPreparedLesson] = useState<PreparedLesson | null>(null);
+  const [activeResource, setActiveResource] = useState<{ lesson: Lesson; courseName: string; action: ResourceAction } | null>(null);
 
   const syncUser = async () => {
     const { data, error } = await supabase.auth.getUser();
@@ -198,6 +288,15 @@ export default function StudentCoursesPage() {
     }
   };
 
+  const openResourceSearch = async (lesson: Lesson, courseName: string, action: ResourceAction) => {
+    if (!user) {
+      toast.error("Sign in to open lesson resources.");
+      return;
+    }
+    void recordLessonView(lesson, user.id);
+    setActiveResource({ lesson, courseName, action });
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card/80">
@@ -250,7 +349,7 @@ export default function StudentCoursesPage() {
                       {filteredLessons.map((lesson) => {
                         const courseName = courses.find((course) => course.id === lesson.subject_id)?.name ?? "Course";
                         const isVideo = lesson.mime_type.startsWith("video/");
-                        return <Card key={lesson.id} className="border-border/70 shadow-none"><CardHeader className="pb-3"><div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{isVideo ? <PlayCircle className="size-5" /> : <FileText className="size-5" />}</span><div className="min-w-0"><CardTitle className="text-base">{lesson.title}</CardTitle><CardDescription className="mt-1">{courseName}{lesson.chapter ? ` · ${lesson.chapter}` : ""}</CardDescription></div></div></CardHeader><CardContent className="space-y-4"><p className="min-h-10 whitespace-pre-wrap text-sm leading-5 text-muted-foreground">{lesson.description || (isVideo ? "Video lesson" : "Learning resource")}</p><Button type="button" onClick={() => void openLesson(lesson)} disabled={!!openingLessonId}><span className="mr-2">{isVideo ? <PlayCircle className="size-4" /> : <FileText className="size-4" />}</span>{openingLessonId === lesson.id ? "Opening…" : isVideo ? "Open video lesson" : "Open lesson"}</Button></CardContent></Card>;
+                        return <Card key={lesson.id} className="border-border/70 shadow-none"><CardHeader className="pb-3"><div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{isVideo ? <PlayCircle className="size-5" /> : <FileText className="size-5" />}</span><div className="min-w-0"><CardTitle className="text-base">{lesson.title}</CardTitle><CardDescription className="mt-1">{courseName}{lesson.chapter ? ` · ${lesson.chapter}` : ""}</CardDescription></div></div></CardHeader><CardContent className="space-y-4"><p className="min-h-10 whitespace-pre-wrap text-sm leading-5 text-muted-foreground">{lesson.description || (isVideo ? "Video lesson" : "Learning resource")}</p><div className="grid gap-2 sm:grid-cols-2"><Button type="button" variant="outline" onClick={() => void openResourceSearch(lesson, courseName, "pdf")}><FileText className="mr-2 size-4" />Read PDF Notes</Button><Button type="button" variant="outline" onClick={() => void openResourceSearch(lesson, courseName, "youtube")}><Youtube className="mr-2 size-4" />Watch YouTube Video</Button><Button type="button" variant="outline" onClick={() => void openResourceSearch(lesson, courseName, "practice")}><ClipboardList className="mr-2 size-4" />Practice Questions</Button><Button type="button" variant="ghost" onClick={() => void openLesson(lesson)} disabled={!!openingLessonId}><span className="mr-2">{isVideo ? <PlayCircle className="size-4" /> : <FileText className="size-4" />}</span>{openingLessonId === lesson.id ? "Opening…" : "Open school lesson file"}</Button></div></CardContent></Card>;
                       })}
                     </div>
                   )}
@@ -261,6 +360,7 @@ export default function StudentCoursesPage() {
           </div>
         )}
       </main>
+      {activeResource && <LessonResourceDialog lesson={activeResource.lesson} courseName={activeResource.courseName} action={activeResource.action} onClose={() => setActiveResource(null)} />}
     </div>
   );
 }
