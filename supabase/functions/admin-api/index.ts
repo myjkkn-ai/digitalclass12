@@ -2,6 +2,7 @@ import { createClient, type User } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4.6.6";
 import { canDeactivateAdministrator, canManuallyAssignRole, canRemoveAdministrator } from "./authorization.ts";
+import { recruiterSelectionCountQuery } from "./selected-applications.ts";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
@@ -189,7 +190,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         service.from("user_roles").select("user_id", { count: "exact", head: true }).eq("role", "recruiter"),
         service.from("recruiter_accounts").select("id", { count: "exact", head: true }).eq("status", "pending"),
         service.from("job_listings").select("id", { count: "exact", head: true }).eq("source", "recruiter").eq("approval_status", "pending"),
-        service.from("job_applications").select("id", { count: "exact", head: true }).eq("status", "selected"),
+        recruiterSelectionCountQuery(service),
       ]);
       for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["active job count", jobListingCount], ["application count", applicationCount], ["recruiter count", recruiterCount], ["pending recruiter count", pendingRecruiterCount], ["pending recruiter job count", pendingRecruiterJobCount], ["selected application count", selectedApplicationCount]] as const) {
         if (result.error) throw new Error(`Unable to read ${name}.`);

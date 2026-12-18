@@ -435,6 +435,13 @@
       "when": 1797611988125,
       "tag": "0061_restrict_skill_progress_trigger_function_access",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797612505830,
+      "tag": "0062_active_admin_settings_access",
+      "breakpoints": true
     }
   ]
 }
