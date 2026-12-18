@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Activity, BookOpen, BriefcaseBusiness, Check, ClipboardCheck, Clock3, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
+import { Activity, BookOpen, BriefcaseBusiness, Building2, Check, ClipboardCheck, Clock3, GraduationCap, MessageSquareText, NotebookTabs, Star, UserRoundCheck, Users } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { adminAction, messageForError, type AdminStats } from "./api";
 
@@ -42,6 +42,10 @@ export default function AdminDashboard() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Registered students" value={data.totalStudents} detail="Confirmed student accounts" icon={GraduationCap} />
         <MetricCard label="Registered users" value={data.totalUsers} detail="All authenticated accounts" icon={Users} />
+        <MetricCard label="Approved recruiters" value={data.totalRecruiters} detail="Accounts with recruiter access" icon={Building2} />
+        <MetricCard label="Recruiter approvals" value={data.pendingRecruiters} detail="Company accounts awaiting review" icon={Clock3} />
+        <MetricCard label="Job approvals" value={data.pendingRecruiterJobs} detail="Recruiter listings awaiting review" icon={BriefcaseBusiness} />
+        <MetricCard label="Selected applicants" value={data.selectedApplications} detail="Employer-updated applications" icon={Check} />
         <MetricCard label="Courses" value={data.totalSubjects} detail="Existing subject records" icon={BookOpen} />
         <MetricCard label="Lessons" value={data.totalMaterials} detail="Existing study material records" icon={NotebookTabs} />
         <MetricCard label="Active students" value={data.activeStudents} detail="Student accounts active in the last 30 days" icon={UserRoundCheck} />

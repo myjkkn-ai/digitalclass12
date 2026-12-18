@@ -1,0 +1,1 @@
+DROP INDEX public.job_applications_profile_job_unique;

@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, ArrowLeft, Megaphone, BookOpen, ChevronRight,
-  FileStack, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText,
+  Activity, ArrowLeft, Megaphone, BookOpen, Building2, ChevronRight,
+  FileStack, LayoutDashboard, LogOut, Menu, MessageSquareText,
   Moon, Settings2, ShieldCheck, Sun, Users, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAppTheme } from "@/hooks/app-theme";
 import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 import { useAdminAuth } from "./AdminAuth";
 import AdminDashboard from "./AdminDashboard";
@@ -14,6 +15,7 @@ import AdminAnalytics from "./AdminAnalytics";
 import { AdminAnnouncements, AdminMaterials, AdminSubjects } from "./ContentAdmin";
 import { AdminSettings, AdminStudents } from "./AdminManagement";
 import { AdminFeedbackEvidence, AdminStudentFeedback, AdminStudentReplies } from "./StudentFeedbackAdmin";
+import AdminRecruiters from "./AdminRecruiters";
 
 const navigation = [
   { title: "Admin dashboard", path: "/admin/dashboard", icon: LayoutDashboard, roles: ["admin"] },
@@ -22,6 +24,7 @@ const navigation = [
   { title: "Admin replies", path: "/admin/replies", icon: MessageSquareText, roles: ["admin"] },
   { title: "Evidence", path: "/admin/evidence", icon: Activity, roles: ["admin"] },
   { title: "Students", path: "/admin/students", icon: Users, roles: ["admin"] },
+  { title: "Recruiters & jobs", path: "/admin/recruiters", icon: Building2, roles: ["admin"] },
   { title: "Courses", path: "/admin/courses", icon: BookOpen, roles: ["admin"] },
   { title: "Lessons", path: "/admin/lessons", icon: FileStack, roles: ["admin"] },
   { title: "Announcements", path: "/admin/announcements", icon: Megaphone, roles: ["admin"] },
@@ -35,6 +38,7 @@ const pageDetails: Record<string, { title: string; eyebrow: string }> = {
   replies: { title: "Admin replies", eyebrow: "Student voice" },
   evidence: { title: "Feedback evidence", eyebrow: "Feedback analytics" },
   students: { title: "Student management", eyebrow: "People" },
+  recruiters: { title: "Recruiters & jobs", eyebrow: "Recruitment" },
   courses: { title: "Course management", eyebrow: "Learning library" },
   lessons: { title: "Lesson management", eyebrow: "Learning library" },
   subjects: { title: "Course management", eyebrow: "Learning library" },
@@ -91,14 +95,11 @@ export default function AdminPortal() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dark, setDark] = useState(() => window.localStorage.getItem("digilearn-admin-theme") === "dark");
+  const { theme, toggleTheme } = useAppTheme();
+  const dark = theme === "dark";
   const rawSlug = location.pathname.replace(/^\/admin\/?/, "").split("/")[0];
   const slug = rawSlug || "dashboard";
   const details = pageDetails[slug];
-
-  useEffect(() => {
-    window.localStorage.setItem("digilearn-admin-theme", dark ? "dark" : "light");
-  }, [dark]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -117,6 +118,7 @@ export default function AdminPortal() {
       case "replies": return <AdminStudentReplies />;
       case "evidence": return <AdminFeedbackEvidence />;
       case "students": return <AdminStudents />;
+      case "recruiters": return <AdminRecruiters />;
       case "courses":
       case "subjects": return <AdminSubjects />;
       case "lessons":
@@ -135,7 +137,7 @@ export default function AdminPortal() {
           <div className="my-6 h-px bg-border" />
           <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[.19em] text-muted-foreground">Workspace</p>
           <NavigationItems role={role} />
-          <div className="mt-auto space-y-4"><SidebarFooter role={role} /><Link to="/student" className="flex items-center gap-2 px-3 text-xs text-muted-foreground hover:text-foreground"><GraduationCap className="size-4" /> Return to student app</Link></div>
+          <div className="mt-auto space-y-4"><SidebarFooter role={role} /></div>
         </aside>
 
         {mobileOpen && <div className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-[2px] lg:hidden" onClick={() => setMobileOpen(false)} />}
@@ -143,7 +145,7 @@ export default function AdminPortal() {
           <div className="flex items-center justify-between"><Brand /><Button aria-label="Close navigation" size="icon" variant="ghost" onClick={() => setMobileOpen(false)}><X className="size-4" /></Button></div>
           <div className="my-6 h-px bg-border" />
           <NavigationItems role={role} onNavigate={() => setMobileOpen(false)} />
-          <div className="mt-auto space-y-4"><SidebarFooter role={role} /><Link to="/student" className="flex items-center gap-2 px-3 text-xs text-muted-foreground"><GraduationCap className="size-4" /> Return to student app</Link></div>
+          <div className="mt-auto space-y-4"><SidebarFooter role={role} /></div>
         </aside>
 
         <div className="min-h-screen lg:pl-[260px]">
@@ -155,7 +157,7 @@ export default function AdminPortal() {
                 <div className="min-w-0"><p className="hidden text-[10px] font-semibold uppercase tracking-[.18em] text-muted-foreground sm:block">{details.eyebrow}</p><h1 className="truncate text-base font-semibold sm:mt-1 sm:text-lg">{details.title}</h1></div>
               </div>
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <Button size="icon" variant="ghost" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setDark((value) => !value)}>{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</Button>
+                <Button size="icon" variant="ghost" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</Button>
                 <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground md:block">{user?.email}</span>
                 <Button size="sm" variant="outline" onClick={signOut}><LogOut className="mr-2 size-4" /><span className="hidden sm:inline">Logout</span></Button>
               </div>

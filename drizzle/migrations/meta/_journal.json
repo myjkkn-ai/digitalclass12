@@ -351,6 +351,90 @@
       "when": 1797607871264,
       "tag": "0049_block_deactivated_student_skills_access",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797609616268,
+      "tag": "0050_add_recruiter_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797609752665,
+      "tag": "0051_recruiter_accounts_and_job_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797609825639,
+      "tag": "0052_recruiter_review_search_and_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797609881666,
+      "tag": "0053_harden_recruiter_deactivation_and_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797610024600,
+      "tag": "0054_require_current_recruiter_verification_document",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797610291603,
+      "tag": "0055_enforce_recruiter_roles_and_unique_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797610323905,
+      "tag": "0056_remove_duplicate_job_application_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797610375657,
+      "tag": "0057_protect_recruiter_application_sharing",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797610487990,
+      "tag": "0058_require_approved_jobs_for_recruiter_applications",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797610934909,
+      "tag": "0059_restrict_recruiter_trigger_function_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797611181800,
+      "tag": "0060_student_career_practice_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797611988125,
+      "tag": "0061_restrict_skill_progress_trigger_function_access",
+      "breakpoints": true
     }
   ]
 }

@@ -6,7 +6,7 @@ import {
   PermissionDeniedError,
   RateLimitError,
   streamChatCompletion,
-} from "npm:@lovable.dev/ai-gateway@0.3.7";
+} from "npm:@lovable.dev/ai-gateway@0.3.8";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 import { GENERAL_ASSISTANT_GUIDANCE } from "../_shared/assistant-guidance.ts";
 import { toServerUserMessages } from "../_shared/user-message-history.ts";

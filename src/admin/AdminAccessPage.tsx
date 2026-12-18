@@ -2,15 +2,17 @@ import { ArrowLeft, ArrowRight, KeyRound, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ThemeModeToggle } from "@/components/ThemeModeToggle";
 
 export default function AdminAccessPage() {
   return (
     <main className="min-h-screen bg-background px-4 py-6 pb-28 text-foreground sm:px-8 sm:py-10 sm:pb-32 lg:pb-10">
       <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-6xl flex-col">
-        <header>
+        <header className="flex items-center justify-between gap-3">
           <Button asChild variant="ghost" className="-ml-3 gap-2 text-muted-foreground">
             <Link to="/"><ArrowLeft className="size-4" aria-hidden="true" />Back to Home</Link>
           </Button>
+          <ThemeModeToggle />
         </header>
 
         <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center py-12 sm:py-16">

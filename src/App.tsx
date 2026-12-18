@@ -29,10 +29,18 @@ import StudentJobApplicationsPage from "@/student-career/StudentJobApplicationsP
 import StudentSkillAssessmentPage from "@/student-career/StudentSkillAssessmentPage";
 import StudentCareerAssistantPage from "@/student-career/StudentCareerAssistantPage";
 import StudentDevelopmentPage from "@/student-career/StudentDevelopmentPage";
+import StudentNotificationsPage from "@/student-career/StudentNotificationsPage";
 import StudentChatPage from "@/student-chat/StudentChatPage";
 import DigiLearnChatLauncher from "@/student-chat/DigiLearnChatLauncher";
 import StudentLoginPage from "./pages/StudentLoginPage";
 import { StudentProtectedRoute } from "./components/StudentProtectedRoute";
+import { AppThemeProvider } from "@/hooks/app-theme";
+import RecruiterAccessPage from "@/recruiter/RecruiterAccessPage";
+import RecruiterRegisterPage from "@/recruiter/RecruiterRegisterPage";
+import RecruiterLoginPage from "@/recruiter/RecruiterLoginPage";
+import RecruiterPendingPage from "@/recruiter/RecruiterPendingPage";
+import RecruiterDashboardPage from "@/recruiter/RecruiterDashboardPage";
+import { RecruiterProtectedRoute } from "@/recruiter/RecruiterProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -43,6 +51,13 @@ function RoutedApplication() {
         <Route path="/" element={<EntryPage />} />
         <Route path="/student/login" element={<StudentLoginPage />} />
         <Route path="/student/register" element={<StudentRegistrationPage />} />
+        <Route path="/recruiter/access" element={<RecruiterAccessPage />} />
+        <Route path="/recruiter/register" element={<RecruiterRegisterPage />} />
+        <Route path="/recruiter/login" element={<RecruiterLoginPage />} />
+        <Route path="/recruiter/pending" element={<RecruiterPendingPage />} />
+        <Route element={<RecruiterProtectedRoute />}>
+          <Route path="/recruiter/dashboard" element={<RecruiterDashboardPage />} />
+        </Route>
         <Route element={<StudentProtectedRoute />}>
           <Route path="/student" element={<StudentDashboardPage />} />
           <Route path="/student/guidance" element={<Index />} />
@@ -61,6 +76,7 @@ function RoutedApplication() {
           <Route path="/student/chat/:threadId" element={<StudentChatPage />} />
           <Route path="/student/development" element={<StudentDevelopmentPage />} />
           <Route path="/student/skill-improvement" element={<StudentSkillImprovementPage />} />
+          <Route path="/student/notifications" element={<StudentNotificationsPage />} />
         </Route>
         <Route path="/index" element={<Navigate to="/" replace />} />
         <Route path="/reset-password" element={<ResetPassword />} />
@@ -91,16 +107,18 @@ function RemoveLegacyChatHistory() {
 }
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <BrowserRouter>
-        <RemoveLegacyChatHistory />
-        <DigiLearnChatLauncher />
-        <RoutedApplication />
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <AppThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <BrowserRouter>
+          <RemoveLegacyChatHistory />
+          <DigiLearnChatLauncher />
+          <RoutedApplication />
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </AppThemeProvider>
 );
 
 export default App;

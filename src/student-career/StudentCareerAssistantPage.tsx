@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { StudentCareerNavigation } from "./StudentCareerShared";
 import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
+import { CareerPracticePanel } from "./CareerPracticePanel";
+import { CareerReadinessPanel } from "./CareerReadinessPanel";
 
 type StudentIdentity = { id: string; email: string | null };
 type CareerMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string };
@@ -121,6 +123,8 @@ export default function StudentCareerAssistantPage() {
               <form onSubmit={handleSubmit} className="flex items-end gap-2"><div className="min-w-0 flex-1 space-y-2"><Label className="sr-only" htmlFor="career-ai-question">Ask a career question</Label><Input id="career-ai-question" maxLength={2000} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about roles, skills, or your next step…" disabled={isSending} /></div><Button type="submit" aria-label="Send career question" disabled={isSending || !question.trim()}><Send className="size-4" /><span className="ml-2 hidden sm:inline">Send</span></Button></form>
               <p className="text-xs leading-5 text-muted-foreground">AI guidance can be incomplete. Confirm job requirements on the original listing. Your current location is used only when location-based recommendations are enabled in your profile.</p>
             </CardContent></Card>
+            <CareerPracticePanel userId={user.id} />
+            <CareerReadinessPanel />
           </>
         )}
       </main>

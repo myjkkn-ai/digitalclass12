@@ -4,6 +4,7 @@ import { Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ThemeModeToggle } from "@/components/ThemeModeToggle";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "./AdminAuth";
 import { canAccessAdminPortal } from "./access";
@@ -143,6 +144,7 @@ export default function AdminLogin() {
 
   return (
     <main className="relative grid min-h-screen bg-background lg:grid-cols-[1.05fr_.95fr]">
+      <ThemeModeToggle className="absolute right-4 top-4 z-30 sm:right-8 sm:top-8" />
       <section className="relative hidden overflow-hidden bg-primary p-12 text-primary-foreground lg:flex lg:flex-col lg:justify-between">
         <div className="absolute -right-32 -top-32 size-[28rem] rounded-full border border-primary-foreground/10" />
         <div className="absolute -bottom-48 -left-24 size-[32rem] rounded-full border border-primary-foreground/10" />

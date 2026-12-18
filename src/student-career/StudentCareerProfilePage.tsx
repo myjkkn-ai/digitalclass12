@@ -33,7 +33,7 @@ const emptyProfile: CareerProfileFormValues = {
   careerInterests: "", preferredLocations: "", locationRecommendationsEnabled: false,
 };
 
-const profileColumns = "id,display_name,phone_number,date_of_birth,gender,college_name,college_id,degree,department,graduation_year,current_semester_label,gpa_value,current_location,current_location_details,career_objective,linkedin_url,career_interests,preferred_locations,preferred_location_details,location_recommendations_enabled";
+const profileColumns = "id,display_name,phone_number,date_of_birth,gender,college_name,college_id,degree,department,graduation_year,current_semester_label,gpa_value,current_location,current_location_details,career_objective,linkedin_url,career_interests,preferred_locations,preferred_location_details,location_recommendations_enabled,recruiter_discoverable,recruiter_resume_discoverable";
 
 function toProfileForm(profile: StudentProfile): CareerProfileFormValues {
   return {
@@ -74,6 +74,8 @@ export default function StudentCareerProfilePage() {
   const [signInError, setSignInError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [profileForm, setProfileForm] = useState<CareerProfileFormValues>(emptyProfile);
+  const [recruiterDiscoverable, setRecruiterDiscoverable] = useState(false);
+  const [recruiterResumeDiscoverable, setRecruiterResumeDiscoverable] = useState(false);
   const [selectedCollegeId, setSelectedCollegeId] = useState<string | null>(null);
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [preferredLocationInput, setPreferredLocationInput] = useState("");
@@ -148,6 +150,8 @@ export default function StudentCareerProfilePage() {
   useEffect(() => {
     if (profileQuery.data) {
       setProfileForm(toProfileForm(profileQuery.data as StudentProfile));
+      setRecruiterDiscoverable(Boolean(profileQuery.data.recruiter_discoverable));
+      setRecruiterResumeDiscoverable(Boolean(profileQuery.data.recruiter_resume_discoverable));
       setSelectedCollegeId(profileQuery.data.college_id ?? null);
       const locations = normalizePreferredLocations(profileQuery.data.preferred_locations ?? []);
       setPreferredLocations(locations);
@@ -197,6 +201,8 @@ export default function StudentCareerProfilePage() {
         preferred_locations: selectedPreferredLocations,
         preferred_location_details: preferredLocationsChanged ? null : profileQuery.data?.preferred_location_details ?? null,
         location_recommendations_enabled: values.locationRecommendationsEnabled,
+        recruiter_discoverable: recruiterDiscoverable,
+        recruiter_resume_discoverable: recruiterDiscoverable && recruiterResumeDiscoverable,
         updated_at: new Date().toISOString(),
       }).eq("id", user.id).select("id").maybeSingle();
       if (error) throw error;
@@ -336,7 +342,7 @@ export default function StudentCareerProfilePage() {
             </section>
 
             <form onSubmit={saveProfile} className="space-y-6" noValidate>
-              <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="size-5 text-primary" />Personal and academic details</CardTitle><CardDescription>These details are editable and visible only to you and authorized administrators.</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><UserRound className="size-5 text-primary" />Personal and academic details</CardTitle><CardDescription>These details are private by default. Recruiter access follows the separate discovery choices below.</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <ProfileField label="Full name" id="career-profile-name" error={profileErrors.displayName}><Input id="career-profile-name" autoComplete="name" value={profileForm.displayName} onChange={(event) => updateForm("displayName", event.target.value)} /></ProfileField>
                 <ProfileField label="Email address" id="career-profile-email"><Input id="career-profile-email" type="email" value={user.email ?? ""} readOnly disabled /></ProfileField>
                 <ProfileField label="Phone number" id="career-profile-phone" error={profileErrors.phoneNumber}><Input id="career-profile-phone" type="tel" autoComplete="tel" value={profileForm.phoneNumber} onChange={(event) => updateForm("phoneNumber", event.target.value)} /></ProfileField>
@@ -363,6 +369,11 @@ export default function StudentCareerProfilePage() {
                 </div>
                 <ProfileField label="Career interests (comma-separated)" id="career-profile-interests" error={profileErrors.careerInterests}><Input id="career-profile-interests" placeholder="Software development, Data analytics" value={profileForm.careerInterests} onChange={(event) => updateForm("careerInterests", event.target.value)} /></ProfileField>
                 <div className="flex items-center gap-3 rounded-lg border p-3"><input id="career-location-recommendations" type="checkbox" checked={profileForm.locationRecommendationsEnabled} onChange={(event) => updateForm("locationRecommendationsEnabled", event.target.checked)} className="size-4 accent-primary" /><Label htmlFor="career-location-recommendations" className="cursor-pointer leading-5">Use my manually saved locations when filtering recommendations</Label></div>
+                <div className="space-y-3 rounded-xl border bg-muted/15 p-4 sm:col-span-2">
+                  <div><h3 className="font-semibold">Recruiter visibility (optional)</h3><p className="mt-1 text-sm text-muted-foreground">Both choices are off by default. You can turn them off at any time; private application notes are never shared.</p></div>
+                  <label className="flex items-start gap-3 text-sm"><input id="career-recruiter-discovery" type="checkbox" checked={recruiterDiscoverable} onChange={(event) => { setRecruiterDiscoverable(event.target.checked); if (!event.target.checked) setRecruiterResumeDiscoverable(false); }} className="mt-0.5 size-4 accent-primary" /><span><span className="font-medium">Let approved recruiters find my profile</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Shares your name, email, education, location, career objective, interests, and listed skills with approved recruiters while enabled.</span></span></label>
+                  <label className={`flex items-start gap-3 text-sm ${recruiterDiscoverable ? "" : "opacity-60"}`}><input id="career-recruiter-resume" type="checkbox" checked={recruiterResumeDiscoverable} disabled={!recruiterDiscoverable} onChange={(event) => setRecruiterResumeDiscoverable(event.target.checked)} className="mt-0.5 size-4 accent-primary" /><span><span className="font-medium">Also share my newest saved resume with recruiters</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Resume sharing is separate. When off, recruiters cannot open your saved resumes through profile search.</span></span></label>
+                </div>
                 <div className="space-y-2 sm:col-span-2"><Label htmlFor="career-profile-objective">Career objective</Label><Textarea id="career-profile-objective" rows={3} value={profileForm.careerObjective} onChange={(event) => updateForm("careerObjective", event.target.value)} placeholder="What kind of work are you aiming for?" />{profileErrors.careerObjective && <p className="text-sm text-destructive">{profileErrors.careerObjective}</p>}</div>
                 <ProfileField label="LinkedIn profile" id="career-profile-linkedin" error={profileErrors.linkedinUrl}><Input id="career-profile-linkedin" type="url" placeholder="https://…" value={profileForm.linkedinUrl} onChange={(event) => updateForm("linkedinUrl", event.target.value)} /></ProfileField>
                 <div className="flex items-end"><Button type="submit" disabled={saveProfileMutation.isPending} className="w-full sm:w-auto">{saveProfileMutation.isPending ? "Saving profile…" : <><Save className="mr-2 size-4" />Save profile</>}</Button></div>
@@ -381,7 +392,7 @@ export default function StudentCareerProfilePage() {
             </CardContent></Card>
 
             <SkillProgressChart history={(historyQuery.data ?? []) as SkillHistory[]} skills={skills as StudentSkill[]} />
-            <p className="text-xs text-muted-foreground">Your profile details and skill ratings are available only to your signed-in account and authorized administrators.</p>
+            <p className="text-xs text-muted-foreground">Your profile and skill ratings stay private unless you enable recruiter discovery. Resume sharing is a separate optional choice; private application notes are not shared.</p>
           </>
         )}
       </main>

@@ -559,6 +559,8 @@ export type Database = {
           job_listing_id: string
           notes: string
           profile_id: string
+          resume_id: string | null
+          share_contact: boolean
           status: string
           updated_at: string
         }
@@ -571,6 +573,8 @@ export type Database = {
           job_listing_id: string
           notes?: string
           profile_id: string
+          resume_id?: string | null
+          share_contact?: boolean
           status?: string
           updated_at?: string
         }
@@ -582,6 +586,8 @@ export type Database = {
           job_listing_id?: string
           notes?: string
           profile_id?: string
+          resume_id?: string | null
+          share_contact?: boolean
           status?: string
           updated_at?: string
         }
@@ -598,6 +604,13 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_applications_resume_id_fkey"
+            columns: ["resume_id"]
+            isOneToOne: false
+            referencedRelation: "student_resumes"
             referencedColumns: ["id"]
           },
         ]
@@ -630,6 +643,8 @@ export type Database = {
       job_listings: {
         Row: {
           application_url: string
+          approval_note: string | null
+          approval_status: string
           company_logo: string | null
           company_name: string
           country: string | null
@@ -645,8 +660,11 @@ export type Database = {
           minimum_experience: string | null
           published_at: string | null
           qualification: string | null
+          recruiter_owner_id: string | null
           relocation_available: boolean | null
           required_skills: string[]
+          reviewed_at: string | null
+          reviewed_by: string | null
           salary_text: string | null
           source: string
           source_updated_at: string | null
@@ -659,6 +677,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           application_url: string
+          approval_note?: string | null
+          approval_status?: string
           company_logo?: string | null
           company_name: string
           country?: string | null
@@ -674,8 +694,11 @@ export type Database = {
           minimum_experience?: string | null
           published_at?: string | null
           qualification?: string | null
+          recruiter_owner_id?: string | null
           relocation_available?: boolean | null
           required_skills?: string[]
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           salary_text?: string | null
           source: string
           source_updated_at?: string | null
@@ -687,6 +710,8 @@ export type Database = {
         }
         Update: {
           application_url?: string
+          approval_note?: string | null
+          approval_status?: string
           company_logo?: string | null
           company_name?: string
           country?: string | null
@@ -702,8 +727,11 @@ export type Database = {
           minimum_experience?: string | null
           published_at?: string | null
           qualification?: string | null
+          recruiter_owner_id?: string | null
           relocation_available?: boolean | null
           required_skills?: string[]
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           salary_text?: string | null
           source?: string
           source_updated_at?: string | null
@@ -713,7 +741,22 @@ export type Database = {
           visa_sponsorship?: string | null
           work_authorization?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "job_listings_recruiter_owner_id_fkey"
+            columns: ["recruiter_owner_id"]
+            isOneToOne: false
+            referencedRelation: "recruiter_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_listings_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -748,6 +791,8 @@ export type Database = {
           preferences: NonNullable<Json>
           preferred_location_details: Json | null
           preferred_locations: string[]
+          recruiter_discoverable: boolean
+          recruiter_resume_discoverable: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -783,6 +828,8 @@ export type Database = {
           preferences?: NonNullable<Json>
           preferred_location_details?: Json | null
           preferred_locations?: string[]
+          recruiter_discoverable?: boolean
+          recruiter_resume_discoverable?: boolean
           updated_at?: string
         }
         Update: {
@@ -817,6 +864,8 @@ export type Database = {
           preferences?: NonNullable<Json>
           preferred_location_details?: Json | null
           preferred_locations?: string[]
+          recruiter_discoverable?: boolean
+          recruiter_resume_discoverable?: boolean
           updated_at?: string
         }
         Relationships: [
@@ -893,6 +942,82 @@ export type Database = {
         }
         Relationships: []
       }
+      recruiter_accounts: {
+        Row: {
+          company_description: string
+          company_location: string
+          company_name: string
+          company_website: string | null
+          created_at: string
+          id: string
+          identity_updated_at: string
+          official_email: string
+          phone_number: string
+          recruiter_name: string
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          verification_document_path: string | null
+          verification_document_submitted_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          company_description?: string
+          company_location?: string
+          company_name: string
+          company_website?: string | null
+          created_at?: string
+          id: string
+          identity_updated_at?: string
+          official_email: string
+          phone_number: string
+          recruiter_name: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          verification_document_path?: string | null
+          verification_document_submitted_at?: string | null
+        }
+        Update: {
+          company_description?: string
+          company_location?: string
+          company_name?: string
+          company_website?: string | null
+          created_at?: string
+          id?: string
+          identity_updated_at?: string
+          official_email?: string
+          phone_number?: string
+          recruiter_name?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          verification_document_path?: string | null
+          verification_document_submitted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recruiter_accounts_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recruiter_accounts_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       saved_jobs: {
         Row: {
           created_at: string
@@ -966,6 +1091,51 @@ export type Database = {
             columns: ["subject_id"]
             isOneToOne: false
             referencedRelation: "subjects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_career_practice_sessions: {
+        Row: {
+          completed_at: string
+          created_at: string
+          feedback: NonNullable<Json>
+          id: string
+          language: string
+          practice_type: string
+          profile_id: string
+          score_percent: number
+          track: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string
+          created_at?: string
+          feedback: NonNullable<Json>
+          id?: string
+          language?: string
+          practice_type: string
+          profile_id: string
+          score_percent: number
+          track: string
+        }
+        Update: {
+          completed_at?: string
+          created_at?: string
+          feedback?: NonNullable<Json>
+          id?: string
+          language?: string
+          practice_type?: string
+          profile_id?: string
+          score_percent?: number
+          track?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_career_practice_sessions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1219,6 +1389,58 @@ export type Database = {
             columns: ["target_job_listing_id"]
             isOneToOne: false
             referencedRelation: "job_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          href: string
+          id: string
+          notification_type: string
+          profile_id: string
+          read_at: string | null
+          related_job_application_id: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          href: string
+          id?: string
+          notification_type: string
+          profile_id: string
+          read_at?: string | null
+          related_job_application_id?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          href?: string
+          id?: string
+          notification_type?: string
+          profile_id?: string
+          read_at?: string | null
+          related_job_application_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_notifications_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_notifications_related_job_application_id_fkey"
+            columns: ["related_job_application_id"]
+            isOneToOne: false
+            referencedRelation: "job_applications"
             referencedColumns: ["id"]
           },
         ]
@@ -1686,6 +1908,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      get_recruiter_candidate_resume: {
+        Args: { p_profile_id: string }
+        Returns: {
+          content: Json
+          resume_id: string
+          target_role: string
+          template_key: string
+          title: string
+          updated_at: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1713,6 +1946,27 @@ export type Database = {
           state_name: string
         }[]
       }
+      list_recruiter_applicants: {
+        Args: { p_job_listing_id: string }
+        Returns: {
+          application_id: string
+          applied_at: string
+          college_name: string
+          current_location: string
+          degree: string
+          department: string
+          interview_at: string
+          profile_id: string
+          resume_shared: boolean
+          status: string
+          student_email: string
+          student_name: string
+        }[]
+      }
+      mark_student_notification_read: {
+        Args: { p_notification_id: string }
+        Returns: boolean
+      }
       review_college_directory_request: {
         Args: {
           p_decision: string
@@ -1720,6 +1974,14 @@ export type Database = {
           p_review_note?: string
         }
         Returns: undefined
+      }
+      review_recruiter_account: {
+        Args: {
+          p_decision: string
+          p_recruiter_id: string
+          p_review_note?: string
+        }
+        Returns: boolean
       }
       search_college_directory: {
         Args: {
@@ -1740,6 +2002,28 @@ export type Database = {
           state: string
         }[]
       }
+      search_recruiter_candidates: {
+        Args: {
+          p_limit?: number
+          p_location?: string
+          p_query?: string
+          p_skill?: string
+        }
+        Returns: {
+          career_interests: string[]
+          career_objective: string
+          college_name: string
+          current_location: string
+          degree: string
+          department: string
+          display_name: string
+          email: string
+          graduation_year: number
+          profile_id: string
+          resume_available: boolean
+          skills: string[]
+        }[]
+      }
       student_feedback_admin_metrics: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -1748,9 +2032,17 @@ export type Database = {
         Args: { _user_id: string }
         Returns: undefined
       }
+      update_recruiter_application_status: {
+        Args: {
+          p_application_id: string
+          p_interview_at?: string
+          p_status: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      app_role: "admin" | "moderator"
+      app_role: "admin" | "moderator" | "recruiter"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1878,7 +2170,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator"],
+      app_role: ["admin", "moderator", "recruiter"],
     },
   },
 } as const

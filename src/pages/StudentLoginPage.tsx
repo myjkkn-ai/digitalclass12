@@ -5,12 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ThemeModeToggle } from "@/components/ThemeModeToggle";
 import { supabase } from "@/integrations/supabase/client";
 import { studentReturnPath } from "@/student-career/student-login";
+import { useAdminAuth } from "@/admin/AdminAuth";
 
 export default function StudentLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { refresh: refreshAdmin } = useAdminAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -27,13 +30,33 @@ export default function StudentLoginPage() {
       setError("Sign-in failed. Check your student email and password, then try again.");
       return;
     }
+    const [adminRole, recruiterRole, recruiterAccount] = await Promise.all([
+      supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" }),
+      supabase.rpc("has_role", { _user_id: data.user.id, _role: "recruiter" }),
+      supabase.from("recruiter_accounts").select("status").eq("id", data.user.id).maybeSingle(),
+    ]);
+    if (adminRole.error || recruiterRole.error || recruiterAccount.error) {
+      await supabase.auth.signOut();
+      setError("Your account type could not be verified. Please try again.");
+      return;
+    }
     setPassword("");
+    if (adminRole.data === true) {
+      await refreshAdmin();
+      navigate("/admin/dashboard", { replace: true });
+      return;
+    }
+    if (recruiterAccount.data) {
+      navigate(recruiterAccount.data.status === "approved" && recruiterRole.data === true ? "/recruiter/dashboard" : "/recruiter/pending", { replace: true });
+      return;
+    }
     const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from;
     navigate(`${studentReturnPath(from?.pathname)}${from?.search ?? ""}${from?.hash ?? ""}`, { replace: true });
   };
 
   return (
     <main className="grid min-h-screen place-items-center bg-background px-4 py-10 text-foreground">
+      <ThemeModeToggle className="fixed right-4 top-4 z-50" />
       <Card className="w-full max-w-md border-border/70 shadow-sm">
         <CardHeader className="space-y-3">
           <span className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary"><GraduationCap className="size-5" /></span>

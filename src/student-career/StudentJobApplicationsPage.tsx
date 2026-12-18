@@ -102,18 +102,42 @@ export default function StudentJobApplicationsPage() {
   }, [applicationsQuery.data]);
 
   const updateApplicationMutation = useMutation({
-    mutationFn: async ({ id, draft }: { id: string; draft: Draft }) => {
+    mutationFn: async ({ id, draft, source }: { id: string; draft: Draft; source: string | null }) => {
       if (!user) throw new Error("Sign in again to update your tracker.");
-      const { error } = await supabase.from("job_applications").update({
-        status: draft.status,
-        interview_at: draft.interviewAt ? new Date(draft.interviewAt).toISOString() : null,
-        notes: draft.notes.trim(),
-        updated_at: new Date().toISOString(),
-      }).eq("id", id).eq("profile_id", user.id);
+      const employerControlled = source === "recruiter";
+      const changes = employerControlled
+        ? { notes: draft.notes.trim(), updated_at: new Date().toISOString() }
+        : {
+          status: draft.status,
+          interview_at: draft.interviewAt ? new Date(draft.interviewAt).toISOString() : null,
+          notes: draft.notes.trim(),
+          updated_at: new Date().toISOString(),
+        };
+      const { error } = await supabase.from("job_applications").update(changes).eq("id", id).eq("profile_id", user.id);
       if (error) throw error;
     },
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: studentApplicationsQueryKey(user?.id) }); toast.success("Application updated."); },
     onError: () => toast.error("Your application details could not be saved."),
+  });
+
+  const withdrawSharingMutation = useMutation({
+    mutationFn: async (application: ApplicationRow) => {
+      if (!user) throw new Error("Sign in again to update application sharing.");
+      const { data, error } = await supabase.from("job_applications")
+        .update({ share_contact: false, resume_id: null, updated_at: new Date().toISOString() })
+        .eq("id", application.id)
+        .eq("profile_id", user.id)
+        .select("id")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("That application is no longer available.");
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: studentApplicationsQueryKey(user?.id) });
+      await queryClient.invalidateQueries({ queryKey: ["recruiter-applicants"] });
+      toast.success("Your contact and resume sharing were withdrawn from this application.");
+    },
+    onError: () => toast.error("Application sharing could not be withdrawn."),
   });
 
   const deleteApplicationMutation = useMutation({
@@ -178,9 +202,10 @@ export default function StudentJobApplicationsPage() {
                 const draft = drafts[application.id] ?? { status: application.status as ApplicationStatus, interviewAt: toLocalDateTime(application.interview_at), notes: application.notes };
                 return <Card key={application.id} className="min-w-0 border-border/70 shadow-none"><CardHeader className="pb-3"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><CardTitle className="break-words text-base">{job?.title ?? "Listing no longer available"}</CardTitle><CardDescription className="mt-1">{job?.company_name ?? "Original details were removed by the source"}{job?.location ? ` · ${job.location}` : ""}</CardDescription></div><span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">{applicationStatusLabels[application.status as ApplicationStatus] ?? application.status}</span></div></CardHeader><CardContent className="space-y-4">
                   {job && !job.is_active && <p className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">This listing is no longer in the current feed. Use the original link to confirm it is still open.</p>}
-                  <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor={`application-status-${application.id}`}>Application status</Label><select id={`application-status-${application.id}`} value={draft.status} onChange={(event) => updateDraft(application.id, "status", event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{applicationStatusLabels[status]}</option>)}</select></div><div className="space-y-2"><Label htmlFor={`application-interview-${application.id}`}>Interview date (optional)</Label><Input id={`application-interview-${application.id}`} type="datetime-local" value={draft.interviewAt} onChange={(event) => updateDraft(application.id, "interviewAt", event.target.value)} /></div></div>
+                  <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor={`application-status-${application.id}`}>Application status</Label><select id={`application-status-${application.id}`} disabled={job?.source === "recruiter"} value={draft.status} onChange={(event) => updateDraft(application.id, "status", event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{applicationStatusLabels[status]}</option>)}</select></div><div className="space-y-2"><Label htmlFor={`application-interview-${application.id}`}>Interview date (optional)</Label><Input id={`application-interview-${application.id}`} type="datetime-local" disabled={job?.source === "recruiter"} value={draft.interviewAt} onChange={(event) => updateDraft(application.id, "interviewAt", event.target.value)} /></div></div>
+                  {job?.source === "recruiter" && <p className="text-xs text-muted-foreground">The employer controls this application status and any interview time. Your notes remain private.</p>}
                   <div className="space-y-2"><Label htmlFor={`application-notes-${application.id}`}>Private notes</Label><Textarea id={`application-notes-${application.id}`} maxLength={3000} rows={3} value={draft.notes} onChange={(event) => updateDraft(application.id, "notes", event.target.value)} placeholder="Next steps, contact details, or interview preparation…" /></div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"><span className="text-xs text-muted-foreground">Applied {application.applied_at ? new Date(application.applied_at).toLocaleDateString() : "date not recorded"}</span><div className="flex gap-2"><Button type="button" size="sm" disabled={updateApplicationMutation.isPending} onClick={() => updateApplicationMutation.mutate({ id: application.id, draft })}><Save className="mr-2 size-4" />Save</Button>{job?.application_url && <Button asChild type="button" size="sm" variant="outline"><a href={job.application_url} target="_blank" rel="noreferrer">Original listing <ExternalLink className="ml-2 size-3.5" /></a></Button>}<Button type="button" size="icon" variant="ghost" aria-label={`Remove ${job?.title ?? "application"}`} disabled={deleteApplicationMutation.isPending} onClick={() => { if (window.confirm("Remove this application from your tracker?")) deleteApplicationMutation.mutate(application); }}><Trash2 className="size-4" /></Button></div></div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"><span className="text-xs text-muted-foreground">Applied {application.applied_at ? new Date(application.applied_at).toLocaleDateString() : "date not recorded"}</span><div className="flex flex-wrap gap-2"><Button type="button" size="sm" disabled={updateApplicationMutation.isPending} onClick={() => updateApplicationMutation.mutate({ id: application.id, draft, source: job?.source ?? null })}><Save className="mr-2 size-4" />{job?.source === "recruiter" ? "Save private notes" : "Save"}</Button>{job?.source === "recruiter" && application.share_contact && <Button type="button" size="sm" variant="outline" disabled={withdrawSharingMutation.isPending} onClick={() => { if (window.confirm("Withdraw the contact and resume details you shared with this employer?")) withdrawSharingMutation.mutate(application); }}>Withdraw shared details</Button>}{job?.source !== "recruiter" && job?.application_url && <Button asChild type="button" size="sm" variant="outline"><a href={job.application_url} target="_blank" rel="noreferrer">Original listing <ExternalLink className="ml-2 size-3.5" /></a></Button>}<Button type="button" size="icon" variant="ghost" aria-label={`Remove ${job?.title ?? "application"}`} disabled={deleteApplicationMutation.isPending} onClick={() => { if (window.confirm("Remove this application from your tracker?")) deleteApplicationMutation.mutate(application); }}><Trash2 className="size-4" /></Button></div></div>
                 </CardContent></Card>;
               })}</div>}
             </section>}

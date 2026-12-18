@@ -33,6 +33,10 @@ export interface AdminStats {
   activeStudents: number;
   activeJobListings: number;
   totalApplications: number;
+  totalRecruiters: number;
+  pendingRecruiters: number;
+  pendingRecruiterJobs: number;
+  selectedApplications: number;
   registrationsByMonth: TrendPoint[];
   activeByDay: TrendPoint[];
   activeByMonth: TrendPoint[];

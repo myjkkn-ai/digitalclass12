@@ -1,8 +1,10 @@
-import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   BookOpenCheck,
   BriefcaseBusiness,
+  Bell,
   Bot,
   ClipboardCheck,
   FileText,
@@ -17,6 +19,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ThemeModeToggle } from "@/components/ThemeModeToggle";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Sheet,
   SheetContent,
@@ -44,9 +48,34 @@ const navItems = [
 
 export function StudentNavigation() {
   const [open, setOpen] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    const sync = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (active) setUserId(error ? null : data.user?.id ?? null);
+    };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) setUserId(null);
+      else queueMicrotask(() => { if (active) void sync(); });
+    });
+    void sync();
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+  const unreadQuery = useQuery({
+    queryKey: ["student-notifications-unread", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { count, error } = await supabase.from("student_notifications").select("id", { count: "exact", head: true }).eq("profile_id", userId!).is("read_at", null);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+  const unreadCount = unreadQuery.data ?? 0;
 
   return (
     <div className="mx-auto flex max-w-6xl items-center px-4 pb-3 sm:px-6">
+      <div className="flex w-full items-center justify-between gap-3">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button
@@ -99,6 +128,12 @@ export function StudentNavigation() {
           </div>
         </SheetContent>
       </Sheet>
+      <ThemeModeToggle />
+      <Link to="/student/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative inline-flex size-10 items-center justify-center rounded-md border bg-background text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Bell className="size-4" aria-hidden="true" />
+        {unreadCount > 0 && <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+      </Link>
+      </div>
     </div>
   );
 }

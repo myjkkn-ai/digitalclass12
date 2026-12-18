@@ -6,6 +6,7 @@ import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ThemeModeToggle } from "@/components/ThemeModeToggle";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { studentAgeSchema, studentRegistrationSchema } from "./validation";
@@ -166,6 +167,7 @@ export default function StudentRegistrationPage() {
 
   return (
     <main className="min-h-screen bg-background px-4 py-4 pb-28 text-foreground sm:px-6 sm:py-12 sm:pb-28">
+      <ThemeModeToggle className="fixed right-4 top-4 z-50" />
       <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-5xl items-center gap-8 lg:grid-cols-[.9fr_1.1fr]">
         <section className="hidden space-y-7 lg:block">
           <Link to="/admin/login" className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="size-4" /> Admin Portal</Link>

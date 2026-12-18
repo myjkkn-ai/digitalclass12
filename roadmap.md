@@ -1,5 +1,17 @@
 # Digital Class 12 Admin Portal
 
+## DIGITALCLASS12 platform expansion
+- [x] Stage 1 implementation: add recruiter registration, pending company verification, private document review, admin recruiter/job approvals, recruiter job management, applicant status workflows, and student-controlled discovery without changing student or admin login.
+- [ ] Verify recruiter registration, document review, job approval, applications, and status notifications end to end with an owner-authorized recruiter/student account.
+- [x] Limit recruiter candidate visibility to applicants for their own approved jobs and students who explicitly opt in; keep resumes separately consented and private notes hidden.
+- [ ] Stage 2: complete AI career intelligence, including the remaining goal-based 30/60/90-day roadmap and any supported voice practice.
+- [x] Add English/Tamil mock-interview and group-discussion practice, private score history without transcripts, an evidence-based readiness score, and feedback for selected approved active jobs.
+- [ ] Stage 3: extend Courses & Lessons with learner progress, quizzes, assignments, coding practice, and completion certificates.
+- [ ] Stage 4: add shareable student portfolios, mentor requests and scheduling, professional community tools, notifications, and suspicious-job reporting.
+- [ ] Stage 5: add international job sources and filters only where trusted listings provide the required fields; retain original sources and never invent listings or visa eligibility.
+- [x] Add a shared persistent light/dark choice to the entry, student navigation, recruiter access/workspace, and admin workspace.
+- [ ] Stage 6: unify the visual system across student, recruiter, and admin areas, including responsive layouts and a user-accessible light/dark choice.
+
 ## Latest student-app functionality update
 - [x] Centralize student/admin logout, clear cached account data, return to the appropriate Login page, and protect private student routes from direct access and browser Back.
 - [x] Replace current/preferred job-location suggestions with manual entries; support preferred-location edits, show saved locations on the dashboard, and apply opted-in locations to job filtering and recommendation tie-breaks.
@@ -83,10 +95,11 @@
 - [x] Keep location entry manual and use the student's saved city/state text for local job filters and opted-in recommendations; do not request device geolocation.
 - [ ] Build admin-approved company accounts and student-controlled live location sharing; only administrators and verified company accounts may see a location while sharing is active.
 - [x] Extend protected Admin Portal student records and real dashboard totals for active job listings and tracked applications.
-- [ ] Add recruiter accounts, recruiter verification, job moderation, and corresponding protected Admin Portal management.
-- [ ] Add a dedicated Career Intelligence page with evidence-grounded eligibility, resume, interview, and skill-gap guidance.
-- [ ] Add secure recruiter invitations, candidate search, interview scheduling, application updates, and authorized messaging.
-- [ ] Add student notifications, report/fake-job review, and global location-aware search only when trusted data sources support them.
+- [x] Add recruiter accounts, recruiter verification, job moderation, and corresponding protected Admin Portal management.
+- [x] Add a dedicated Career Intelligence experience with evidence-grounded job advice, readiness, resume, interview, and skill-gap guidance.
+- [x] Add candidate search, interview scheduling, and employer-controlled application updates with student notification history.
+- [ ] Add recruiter invitations and secure recruiter-to-applicant messaging.
+- [ ] Add suspicious-job reports, course/learning notifications, and global location-aware search only when trusted data sources support them.
 - [x] Browser-test the main student flow using a temporary student account and real feed listings: document upload/view/download/delete, skills/targets, scored quiz and saved-answer review, recommendations, location filters, company pages, and application tracking.
 - [ ] Complete the broader platform security/performance audit and verify profile-field edits with an owner-provided student account.
 - [x] Repair multi-administrator registration: verify sent invitations, complete registration server-side, and add admin account management without changing existing accounts.

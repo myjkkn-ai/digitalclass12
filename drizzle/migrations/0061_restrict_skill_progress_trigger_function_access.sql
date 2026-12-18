@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.record_student_skill_progress() FROM PUBLIC, anon, authenticated;

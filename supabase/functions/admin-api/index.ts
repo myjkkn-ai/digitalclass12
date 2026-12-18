@@ -141,10 +141,15 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     if (action === "stats") {
       const allUsers = await allAuthUsers(service);
-      const { data: assignedRoles, error: roleError } = await service.from("user_roles").select("user_id,role");
-      if (roleError) throw roleError;
+      const [roleResult, recruiterAccountRows] = await Promise.all([
+        service.from("user_roles").select("user_id,role"),
+        readAllRows<{ id: string }>((from, to) => service.from("recruiter_accounts").select("id").order("id").range(from, to)),
+      ]);
+      if (roleResult.error) throw roleResult.error;
+      const assignedRoles = roleResult.data;
       const privilegedIds = new Set((assignedRoles ?? []).map((row) => row.user_id));
-      const students = allUsers.filter((user) => Boolean(user.email_confirmed_at) && !privilegedIds.has(user.id));
+      const recruiterIds = new Set(recruiterAccountRows.map((row) => row.id));
+      const students = allUsers.filter((user) => Boolean(user.email_confirmed_at) && !privilegedIds.has(user.id) && !recruiterIds.has(user.id));
       const studentIds = new Set(students.map((student) => student.id));
       const registrations = lastMonths(12);
       const registrationCounts = new Map(registrations.map((item) => [item.key, 0]));
@@ -176,13 +181,17 @@ Deno.serve(async (request: Request): Promise<Response> => {
         month?.add(event.profile_id);
         if (at.getTime() >= activeCutoff) activeRecently.add(event.profile_id);
       }
-      const [subjectCount, materialCount, jobListingCount, applicationCount] = await Promise.all([
+      const [subjectCount, materialCount, jobListingCount, applicationCount, recruiterCount, pendingRecruiterCount, pendingRecruiterJobCount, selectedApplicationCount] = await Promise.all([
         service.from("subjects").select("id", { count: "exact", head: true }),
         service.from("study_materials").select("id", { count: "exact", head: true }),
         service.from("job_listings").select("id", { count: "exact", head: true }).eq("is_active", true),
         service.from("job_applications").select("id", { count: "exact", head: true }),
+        service.from("user_roles").select("user_id", { count: "exact", head: true }).eq("role", "recruiter"),
+        service.from("recruiter_accounts").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        service.from("job_listings").select("id", { count: "exact", head: true }).eq("source", "recruiter").eq("approval_status", "pending"),
+        service.from("job_applications").select("id", { count: "exact", head: true }).eq("status", "selected"),
       ]);
-      for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["active job count", jobListingCount], ["application count", applicationCount]] as const) {
+      for (const [name, result] of [["subject count", subjectCount], ["material count", materialCount], ["active job count", jobListingCount], ["application count", applicationCount], ["recruiter count", recruiterCount], ["pending recruiter count", pendingRecruiterCount], ["pending recruiter job count", pendingRecruiterJobCount], ["selected application count", selectedApplicationCount]] as const) {
         if (result.error) throw new Error(`Unable to read ${name}.`);
       }
       const { data: recentActivityRows, error: recentActivityError } = await service
@@ -255,6 +264,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
         activeStudents: activeUsers,
         activeJobListings: jobListingCount.count ?? 0,
         totalApplications: applicationCount.count ?? 0,
+        totalRecruiters: recruiterCount.count ?? 0,
+        pendingRecruiters: pendingRecruiterCount.count ?? 0,
+        pendingRecruiterJobs: pendingRecruiterJobCount.count ?? 0,
+        selectedApplications: selectedApplicationCount.count ?? 0,
         registrationsByMonth: registrations.map((item) => ({ label: item.label, value: registrationCounts.get(item.key) ?? 0 })),
         activeByDay: dayStarts.map((item) => ({ label: item.label, value: dayActive.get(item.key)?.size ?? 0 })),
         activeByMonth: registrations.map((item) => ({ label: item.label, value: monthActive.get(item.key)?.size ?? 0 })),
@@ -267,6 +280,8 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (action === "list-users") {
       const allUsers = await allAuthUsers(service);
       const userIds = allUsers.map((user) => user.id);
+      const recruiterAccountRows = await readAllRows<{ id: string }>((from, to) => service.from("recruiter_accounts").select("id").order("id").range(from, to));
+      const recruiterIds = new Set(recruiterAccountRows.map((row) => row.id));
       const roleRows: Array<{ user_id: string; role: string }> = [];
       const profileRows: Array<{ id: string; display_name: string; avatar_url: string | null; age: number | null; phone_number: string | null; college_name: string | null; degree: string | null; department: string | null; graduation_year: number | null; current_location: string | null }> = [];
       const skillRows: Array<{ profile_id: string; skill_name: string; self_assessed_percentage: number }> = [];
@@ -307,7 +322,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
           isActive: userIsActive(user),
           roles: rolesByUser.get(user.id) ?? [],
         };
-      }).filter((student) => !student.roles.includes("admin") && !student.roles.includes("moderator"));
+      }).filter((student) => !student.roles.includes("admin") && !student.roles.includes("moderator") && !student.roles.includes("recruiter") && !recruiterIds.has(student.id));
       const needle = parsed.data.search?.toLocaleLowerCase();
       if (needle) students = students.filter((student) => [student.email, student.displayName, student.collegeName ?? "", student.degree ?? "", student.department ?? ""].some((value) => value.toLocaleLowerCase().includes(needle)));
       if (parsed.data.status === "active") students = students.filter((student) => student.isActive);
@@ -394,6 +409,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
       if (!target) return jsonResponse({ error: "No registered account uses that email." }, 404, origin);
       if (!parsed.data.role) {
         if (target.id === identity.user.id) return jsonResponse({ error: "You cannot remove your own portal access while signed in." }, 400, origin);
+        const { data: recruiterAccount, error: recruiterAccountError } = await service.from("recruiter_accounts").select("id").eq("id", target.id).maybeSingle();
+        if (recruiterAccountError) throw new Error("The account type could not be verified.");
+        if (recruiterAccount) return jsonResponse({ error: "Recruiter access must be suspended through Recruiters & jobs so its listings are hidden safely." }, 403, origin);
         const { data: admins, error } = await service.from("user_roles").select("user_id").eq("role", "admin");
         if (error) throw error;
         const isAdminTarget = (admins ?? []).some((item) => item.user_id === target.id);
@@ -412,6 +430,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
         if (!canManuallyAssignRole(parsed.data.role)) {
           return jsonResponse({ error: "New administrator access must be completed through the secure invitation flow." }, 403, origin);
         }
+        const { data: recruiterAccount, error: recruiterAccountError } = await service.from("recruiter_accounts").select("id").eq("id", target.id).maybeSingle();
+        if (recruiterAccountError) throw new Error("The account type could not be verified.");
+        if (recruiterAccount) return jsonResponse({ error: "Recruiter accounts cannot be converted into administrator accounts. Use separate accounts for each role." }, 409, origin);
         const { error } = await service.from("user_roles").upsert({ user_id: target.id, role: parsed.data.role }, { onConflict: "user_id,role" });
         if (error) throw new Error("That role could not be assigned.");
       }

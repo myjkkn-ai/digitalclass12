@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { GatewayError, streamResponse } from "npm:@lovable.dev/ai-gateway@0.3.7";
+import { GatewayError, streamResponse } from "npm:@lovable.dev/ai-gateway@0.3.8";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 import { GENERAL_ASSISTANT_GUIDANCE } from "../_shared/assistant-guidance.ts";
 import { toServerUserMessages } from "../_shared/user-message-history.ts";

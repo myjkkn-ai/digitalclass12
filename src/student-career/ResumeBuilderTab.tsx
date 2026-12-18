@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { ExternalLink, FileText, LoaderCircle, Plus, Save, Sparkles, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -22,6 +23,9 @@ type ResumeReview = {
   evidenceGaps: string[];
   suggestedBullets: string[];
   atsChecks: Array<{ label: string; passed: boolean; detail: string }>;
+  atsChecklistScore?: number;
+  jobTarget?: { id: string; title: string; companyName: string } | null;
+  jobAlignment?: { matchSummary: string; matchedRequirements: string[]; gaps: string[]; tailoredSummary: string; suggestedBullets: string[] } | null;
 };
 type ResumeDraft = { title: string; targetRole: string; templateKey: "classic" | "modern" | "compact"; content: ResumeContent };
 const resumeSteps = ["Personal details", "Education & skills", "Experience & projects", "Additional details"];
@@ -33,6 +37,15 @@ const resumeReviewSchema = z.object({
   evidenceGaps: z.array(z.string()),
   suggestedBullets: z.array(z.string()),
   atsChecks: z.array(z.object({ label: z.string(), passed: z.boolean(), detail: z.string() })),
+  atsChecklistScore: z.number().int().min(0).max(100).optional(),
+  jobTarget: z.object({ id: z.string(), title: z.string(), companyName: z.string() }).nullable().optional(),
+  jobAlignment: z.object({
+    matchSummary: z.string(),
+    matchedRequirements: z.array(z.string()),
+    gaps: z.array(z.string()),
+    tailoredSummary: z.string(),
+    suggestedBullets: z.array(z.string()),
+  }).nullable().optional(),
 });
 
 function contentFromRow(value: unknown): ResumeContent {
@@ -68,6 +81,7 @@ export default function ResumeBuilderTab({ profileId, email }: { profileId: stri
   const [isDirty, setIsDirty] = useState(false);
   const [formError, setFormError] = useState("");
   const [activeStep, setActiveStep] = useState(0);
+  const [targetJobListingId, setTargetJobListingId] = useState("");
 
   const resumesQuery = useQuery({
     queryKey: ["student-resume-versions", profileId],
@@ -101,6 +115,20 @@ export default function ResumeBuilderTab({ profileId, email }: { profileId: stri
     if (error) throw error;
     return data ?? [];
   } });
+  const targetJobsQuery = useQuery({
+    queryKey: ["student-resume-target-jobs", profileId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("job_listings")
+        .select("id,title,company_name,location,country,required_skills,source")
+        .eq("is_active", true)
+        .eq("approval_status", "approved")
+        .order("published_at", { ascending: false, nullsFirst: false })
+        .order("id")
+        .limit(100);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
 
   const rows = resumesQuery.data ?? [];
   const selectedResume = useMemo(() => rows.find((row) => row.id === selectedId) ?? rows[0] ?? null, [rows, selectedId]);
@@ -169,8 +197,19 @@ export default function ResumeBuilderTab({ profileId, email }: { profileId: stri
   const reviewMutation = useMutation({
     mutationFn: async () => {
       if (!selectedResume || isDirty) throw new Error("Save this resume version before requesting feedback.");
-      const { data, error } = await supabase.functions.invoke("student-resume-review", { body: { resumeId: selectedResume.id } });
-      if (error) throw error;
+      const { data, error } = await supabase.functions.invoke("student-resume-review", { body: { resumeId: selectedResume.id, ...(targetJobListingId ? { jobListingId: targetJobListingId } : {}) } });
+      if (error) {
+        if (error instanceof FunctionsHttpError) {
+          const responseText = await error.context.text().catch(() => "");
+          try {
+            const responseBody: unknown = JSON.parse(responseText);
+            if (responseBody && typeof responseBody === "object" && "error" in responseBody && typeof responseBody.error === "string") throw new Error(responseBody.error);
+          } catch (parseError) {
+            if (parseError instanceof Error && parseError.message !== "Unexpected end of JSON input") throw parseError;
+          }
+        }
+        throw error;
+      }
       const parsed = resumeReviewSchema.safeParse(data?.analysis);
       if (!parsed.success) throw new Error("Resume feedback could not be validated. Please try again later.");
       return parsed.data;
@@ -217,6 +256,7 @@ export default function ResumeBuilderTab({ profileId, email }: { profileId: stri
         <div className="space-y-2"><Label htmlFor="resume-template">Template</Label><select id="resume-template" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={draft.templateKey} disabled={!selectedResume} onChange={(event) => updateDraft({ templateKey: event.target.value as ResumeDraft["templateKey"] })}><option value="classic">Classic ATS</option><option value="modern">Modern</option><option value="compact">Compact</option></select></div>
         <Button type="button" variant="outline" disabled={!selectedResume || saveResumeMutation.isPending} onClick={() => saveResumeMutation.mutate()}><Save className="mr-2 size-4" />{saveResumeMutation.isPending ? "Saving…" : isDirty ? "Save changes" : "Saved"}</Button>
         <Button type="button" variant="outline" disabled={!selectedResume || deleteResumeMutation.isPending} onClick={() => { if (window.confirm(`Delete the resume version “${draft.title}”?`)) deleteResumeMutation.mutate(); }}><Trash2 className="mr-2 size-4" />Delete</Button>
+        <div className="space-y-2 md:col-span-4"><Label htmlFor="resume-target-job">Optional approved active job</Label><select id="resume-target-job" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={targetJobListingId} disabled={!selectedResume || reviewMutation.isPending} onChange={(event) => setTargetJobListingId(event.target.value)}><option value="">General resume feedback</option>{(targetJobsQuery.data ?? []).map((job) => <option key={job.id} value={job.id}>{job.title} · {job.company_name}{job.location ? ` · ${job.location}` : ""}</option>)}</select><p className="text-xs text-muted-foreground">Job-specific suggestions compare your saved resume with current approved listings and never add unsupported claims.</p>{targetJobsQuery.isError && <p role="status" className="text-xs text-amber-700">Active listings could not be loaded; general resume feedback is still available.</p>}</div>
       </CardContent></Card>
 
       {!selectedResume ? <Card className="border-dashed shadow-none"><CardContent className="p-10 text-center"><FileText className="mx-auto size-7 text-muted-foreground" /><p className="mt-3 font-medium">No resume versions yet</p><p className="mt-1 text-sm text-muted-foreground">Start with your saved profile, then edit the version for a specific role.</p></CardContent></Card> : (
@@ -245,7 +285,7 @@ export default function ResumeBuilderTab({ profileId, email }: { profileId: stri
               <div className="space-y-2"><Label htmlFor="resume-activities">Extra activities (one per line)</Label><Textarea id="resume-activities" rows={3} value={draft.content.extraActivities.join("\n")} onChange={(event) => updateTextList("extraActivities", event.target.value)} /></div>
             </section>}
             {formError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{formError}</p>}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4"><div className="flex gap-2"><Button type="button" variant="outline" disabled={activeStep === 0} onClick={() => setActiveStep((step) => Math.max(0, step - 1))}>Previous</Button><Button type="button" variant="outline" disabled={activeStep === resumeSteps.length - 1} onClick={() => setActiveStep((step) => Math.min(resumeSteps.length - 1, step + 1))}>Next step</Button></div><div className="flex flex-wrap gap-2"><Button type="button" disabled={saveResumeMutation.isPending} onClick={() => saveResumeMutation.mutate()}><Save className="mr-2 size-4" />{saveResumeMutation.isPending ? "Saving…" : isDirty ? "Save resume" : "Saved"}</Button><Button type="button" variant="outline" disabled={reviewMutation.isPending || isDirty} onClick={() => reviewMutation.mutate()}>{reviewMutation.isPending ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Sparkles className="mr-2 size-4" />}{reviewMutation.isPending ? "Reviewing…" : "AI resume feedback"}</Button><Button type="button" variant="outline" onClick={downloadPdf}><FileText className="mr-2 size-4" />Download PDF</Button></div></div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4"><div className="flex gap-2"><Button type="button" variant="outline" disabled={activeStep === 0} onClick={() => setActiveStep((step) => Math.max(0, step - 1))}>Previous</Button><Button type="button" variant="outline" disabled={activeStep === resumeSteps.length - 1} onClick={() => setActiveStep((step) => Math.min(resumeSteps.length - 1, step + 1))}>Next step</Button></div><div className="flex flex-wrap gap-2"><Button type="button" disabled={saveResumeMutation.isPending} onClick={() => saveResumeMutation.mutate()}><Save className="mr-2 size-4" />{saveResumeMutation.isPending ? "Saving…" : isDirty ? "Save resume" : "Saved"}</Button><Button type="button" variant="outline" disabled={reviewMutation.isPending || isDirty} onClick={() => reviewMutation.mutate()}>{reviewMutation.isPending ? <LoaderCircle className="mr-2 size-4 animate-spin" /> : <Sparkles className="mr-2 size-4" />}{reviewMutation.isPending ? "Reviewing…" : targetJobListingId ? "Optimize for selected job" : "AI resume feedback"}</Button><Button type="button" variant="outline" onClick={downloadPdf}><FileText className="mr-2 size-4" />Download PDF</Button></div></div>
             <p className="text-xs leading-5 text-muted-foreground">AI feedback reviews the saved resume version and does not verify credentials. PDF download uses the details currently shown in the preview.</p>
           </CardContent></Card>
 
@@ -265,7 +305,7 @@ export default function ResumeBuilderTab({ profileId, email }: { profileId: stri
               {!draft.content.summary && !draft.content.skills.length && !draft.content.experience && !draft.content.education.length && !draft.content.projects.length && !draft.content.certifications.length && !draft.content.achievements.length && !draft.content.workshops.length && !draft.content.languagesKnown.length && !draft.content.extraActivities.length && <p className="py-10 text-center text-sm text-muted-foreground">Add resume details to see your preview.</p>}
             </section>
             {reviewMutation.isPending && <Card className="border-border/70 shadow-none"><CardContent className="flex items-center gap-3 p-4 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin text-primary" />Reviewing the saved resume. Please keep this page open until it finishes.</CardContent></Card>}
-            {savedAnalysis && <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Sparkles className="size-4 text-primary" />AI resume feedback</CardTitle><CardDescription>Suggestions are based on this saved version; verify every statement before using it.</CardDescription></CardHeader><CardContent className="space-y-4"><p className="text-sm leading-6">{savedAnalysis.overall}</p><ReviewList title="Strengths" items={savedAnalysis.strengths} /><ReviewList title="Suggested improvements" items={savedAnalysis.improvements} /><ReviewList title="Evidence gaps to fill" items={savedAnalysis.evidenceGaps} /><ReviewList title="Possible bullet rewrites" items={savedAnalysis.suggestedBullets} /><div className="space-y-2"><h3 className="text-sm font-semibold">ATS-friendly checks</h3>{savedAnalysis.atsChecks.map((check) => <div key={check.label} className="flex items-start gap-2 text-xs"><span aria-label={check.passed ? "Looks present" : "Needs attention"} className={check.passed ? "text-primary" : "text-muted-foreground"}>{check.passed ? "✓" : "•"}</span><p><span className="font-medium">{check.label}:</span> {check.detail}</p></div>)}</div></CardContent></Card>}
+            {savedAnalysis && <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Sparkles className="size-4 text-primary" />AI resume feedback</CardTitle><CardDescription>Suggestions are based on this saved version; verify every statement before using it.</CardDescription></CardHeader><CardContent className="space-y-4"><p className="text-sm leading-6">{savedAnalysis.overall}</p>{savedAnalysis.atsChecklistScore !== undefined && <div className="rounded-lg border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">ATS-friendly checklist coverage · not a real ATS scan</p><p className="text-2xl font-semibold">{savedAnalysis.atsChecklistScore}<span className="text-sm font-normal text-muted-foreground"> / 100</span></p></div>}{savedAnalysis.jobTarget && savedAnalysis.jobAlignment && <section className="space-y-3 rounded-lg border bg-primary/5 p-4"><div><h3 className="font-semibold">Tailored for {savedAnalysis.jobTarget.title} · {savedAnalysis.jobTarget.companyName}</h3><p className="mt-1 text-sm text-muted-foreground">{savedAnalysis.jobAlignment.matchSummary}</p></div><ReviewList title="Requirements supported by your resume" items={savedAnalysis.jobAlignment.matchedRequirements} /><ReviewList title="Gaps to address honestly" items={savedAnalysis.jobAlignment.gaps} /><div><h4 className="text-sm font-semibold">Suggested tailored summary</h4><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{savedAnalysis.jobAlignment.tailoredSummary}</p></div><ReviewList title="Fact-preserving bullet suggestions" items={savedAnalysis.jobAlignment.suggestedBullets} /></section>}<ReviewList title="Strengths" items={savedAnalysis.strengths} /><ReviewList title="Suggested improvements" items={savedAnalysis.improvements} /><ReviewList title="Evidence gaps to fill" items={savedAnalysis.evidenceGaps} /><ReviewList title="Possible bullet rewrites" items={savedAnalysis.suggestedBullets} /><div className="space-y-2"><h3 className="text-sm font-semibold">ATS-friendly checks</h3>{savedAnalysis.atsChecks.map((check) => <div key={check.label} className="flex items-start gap-2 text-xs"><span aria-label={check.passed ? "Looks present" : "Needs attention"} className={check.passed ? "text-primary" : "text-muted-foreground"}>{check.passed ? "✓" : "•"}</span><p><span className="font-medium">{check.label}:</span> {check.detail}</p></div>)}</div></CardContent></Card>}
           </div>
         </div>
       )}
