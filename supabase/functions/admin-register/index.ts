@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { isPendingApproval, parseAdminRegistrationRequest } from "./request.ts";
+import { canSendAdminInvite, parseAdminInviteRequest } from "./request.ts";
 
 const allowedOrigins = new Set([
   "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
@@ -10,8 +10,6 @@ const allowedOrigins = new Set([
   "http://localhost:5173",
   "http://127.0.0.1:8080",
 ]);
-
-const genericMessage = "If this email is approved, registration instructions will be sent. Confirm your email before signing in.";
 
 function jsonResponse(body: Record<string, unknown>, status: number, origin: string | null) {
   return new Response(JSON.stringify(body), {
@@ -34,37 +32,56 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
   if (request.method !== "POST") return jsonResponse({ error: "This request is not supported." }, 405, origin);
 
-  const registration = parseAdminRegistrationRequest(await request.json().catch(() => null));
-  if (!registration) return jsonResponse({ error: "Enter valid registration details and matching passwords." }, 400, origin);
+  const invite = parseAdminInviteRequest(await request.json().catch(() => null));
+  if (!invite) return jsonResponse({ error: "Enter a valid approved email address." }, 400, origin);
+
+  const authorization = request.headers.get("Authorization");
+  if (!authorization?.startsWith("Bearer ")) return jsonResponse({ error: "Administrator sign-in is required." }, 401, origin);
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token) return jsonResponse({ error: "Administrator sign-in is required." }, 401, origin);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) return jsonResponse({ error: "Administrator registration is temporarily unavailable." }, 503, origin);
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) return jsonResponse({ error: "Administrator invitations are temporarily unavailable." }, 503, origin);
 
   try {
     const service = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const callerClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data: claimsResult, error: claimsError } = await callerClient.auth.getClaims(token);
+    const callerId = typeof claimsResult?.claims?.sub === "string" ? claimsResult.claims.sub : null;
+    if (claimsError || !callerId) return jsonResponse({ error: "Administrator sign-in is required." }, 401, origin);
+
+    const { data: adminRole, error: roleError } = await service
+      .from("user_roles")
+      .select("user_id")
+      .eq("user_id", callerId)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (roleError) return jsonResponse({ error: "Administrator invitations are temporarily unavailable." }, 503, origin);
+    if (!adminRole) return jsonResponse({ error: "Administrator access is required to send invitations." }, 403, origin);
+
     const { data: approval, error: approvalError } = await service
       .from("admin_registration_approvals")
       .select("id,status")
-      .eq("email", registration.email)
+      .eq("email", invite.email)
       .maybeSingle();
-    if (approvalError) return jsonResponse({ error: "Administrator registration is temporarily unavailable." }, 503, origin);
-
-    if (isPendingApproval(approval)) {
-      const signupClient = createClient(supabaseUrl, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
-      await signupClient.auth.signUp({
-        email: registration.email,
-        password: registration.password,
-        options: {
-          emailRedirectTo: `${origin ?? "https://skilltrack-journey-guy.gptengineer.run"}/admin/register?verified=1`,
-          data: { display_name: registration.fullName },
-        },
-      });
+    if (approvalError) return jsonResponse({ error: "Administrator invitations are temporarily unavailable." }, 503, origin);
+    if (!canSendAdminInvite({ userId: callerId, isAdmin: true, approval })) {
+      return jsonResponse({ error: "No pending administrator approval is available for that address." }, 404, origin);
     }
 
-    return jsonResponse({ success: true, message: genericMessage }, 202, origin);
+    const { error: inviteError } = await service.auth.admin.inviteUserByEmail(invite.email, {
+      redirectTo: `${origin ?? "https://skilltrack-journey-guy.gptengineer.run"}/admin/complete-setup`,
+      data: { display_name: invite.email.split("@")[0].slice(0, 100) || "Administrator" },
+    });
+    if (inviteError) return jsonResponse({ error: "The invitation could not be sent. Check for an existing account and try again." }, 409, origin);
+
+    return jsonResponse({ success: true, message: "A secure administrator invitation has been sent." }, 200, origin);
   } catch {
-    return jsonResponse({ success: true, message: genericMessage }, 202, origin);
+    return jsonResponse({ error: "Administrator invitations are temporarily unavailable." }, 503, origin);
   }
 });

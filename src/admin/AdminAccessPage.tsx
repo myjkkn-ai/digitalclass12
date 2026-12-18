@@ -24,7 +24,7 @@ export default function AdminAccessPage() {
             <Card className="h-full border-border/70 shadow-sm transition-colors hover:border-primary/40">
               <CardHeader className="space-y-4 p-5 sm:p-7">
                 <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><UserPlus className="size-6" aria-hidden="true" /></span>
-                <div className="space-y-2"><CardTitle className="text-xl">Admin Register</CardTitle><CardDescription className="leading-6">Create an administrator account only after the required approval is verified.</CardDescription></div>
+                <div className="space-y-2"><CardTitle className="text-xl">Admin Register</CardTitle><CardDescription className="leading-6">Approved addresses receive a secure invitation from an existing administrator.</CardDescription></div>
               </CardHeader>
               <CardContent className="px-5 pb-5 sm:px-7 sm:pb-7">
                 <Button asChild variant="outline" className="h-11 w-full justify-between">

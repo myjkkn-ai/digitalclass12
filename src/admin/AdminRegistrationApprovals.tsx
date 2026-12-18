@@ -17,6 +17,7 @@ export default function AdminRegistrationApprovals() {
   const { user } = useAdminAuth();
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
+  const [invitingId, setInvitingId] = useState<string | null>(null);
   const approvalsQuery = useQuery({
     queryKey: ["admin-registration-approvals"],
     queryFn: async () => {
@@ -43,10 +44,24 @@ export default function AdminRegistrationApprovals() {
       toast.error(error.code === "23505" ? "This email is already on the approval list." : "The email could not be approved. Please try again.");
     } else {
       setEmail("");
-      toast.success("Email approved for one-time administrator registration.");
+      toast.success("Email approved. Send its invitation from the list when ready.");
       await queryClient.invalidateQueries({ queryKey: ["admin-registration-approvals"] });
     }
     setSaving(false);
+  };
+
+  const sendInvitation = async (id: string, approvedEmail: string) => {
+    if (!user || invitingId) return;
+    setInvitingId(id);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-register", { body: { email: approvedEmail } });
+      if (error || data?.error) throw error ?? new Error(String(data.error));
+      toast.success(`Administrator invitation sent to ${approvedEmail}.`);
+    } catch {
+      toast.error("The invitation could not be sent. Check the approval and existing account, then try again.");
+    } finally {
+      setInvitingId(null);
+    }
   };
 
   const removeEmail = async (id: string, approvedEmail: string) => {
@@ -64,7 +79,7 @@ export default function AdminRegistrationApprovals() {
     <Card className="border-border/70 shadow-none">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base"><Mail className="size-4 text-primary" aria-hidden="true" />Pre-approved administrator emails</CardTitle>
-        <CardDescription>Only approved addresses can register. The administrator role is granted after the account confirms that email.</CardDescription>
+        <CardDescription>Only an administrator can invite an approved address. Access is granted after the invitee confirms that email.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <form onSubmit={(event) => void addEmail(event)} className="flex flex-col gap-3 sm:flex-row">
@@ -80,7 +95,7 @@ export default function AdminRegistrationApprovals() {
                 <TableRow key={approval.id}>
                   <TableCell className="min-w-[210px] font-medium">{approval.email}<span className="mt-1 block text-xs text-muted-foreground">Approved {new Date(approval.created_at).toLocaleDateString()}</span></TableCell>
                   <TableCell><span className={`rounded-full px-2.5 py-1 text-xs ${approval.status === "registered" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>{approval.status === "registered" ? "Registered" : "Pending"}</span></TableCell>
-                  <TableCell className="text-right">{approval.status === "pending" ? <Button size="sm" variant="ghost" onClick={() => void removeEmail(approval.id, approval.email)}><Trash2 className="mr-2 size-4" aria-hidden="true" />Remove approval</Button> : <span className="text-xs text-muted-foreground">Used</span>}</TableCell>
+                  <TableCell className="text-right">{approval.status === "pending" ? <div className="flex flex-wrap justify-end gap-2"><Button size="sm" onClick={() => void sendInvitation(approval.id, approval.email)} disabled={!!invitingId || !user}>{invitingId === approval.id ? "Sending…" : "Send invitation"}</Button><Button size="sm" variant="ghost" onClick={() => void removeEmail(approval.id, approval.email)}><Trash2 className="mr-2 size-4" aria-hidden="true" />Remove approval</Button></div> : <span className="text-xs text-muted-foreground">Used</span>}</TableCell>
                 </TableRow>
               ))}</TableBody>
             </Table>
