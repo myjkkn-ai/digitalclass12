@@ -6,6 +6,7 @@ describe("shared AI assistant guidance", () => {
     expect(GENERAL_ASSISTANT_GUIDANCE).toContain("Reply in the same language the user uses");
     expect(GENERAL_ASSISTANT_GUIDANCE).toContain("Give the direct answer first, then explain step by step");
     expect(GENERAL_ASSISTANT_GUIDANCE).toContain("For coding, provide working code where practical");
+    expect(GENERAL_ASSISTANT_GUIDANCE).toContain("never promise a job or guaranteed result");
   });
 
   it("preserves factuality, safety, and application-enforced access boundaries", () => {
