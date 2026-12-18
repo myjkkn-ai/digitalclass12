@@ -74,4 +74,5 @@
 - [x] Remove first-administrator setup endpoints after the approved setup was claimed.
 - [x] Protect job-feed refresh behind a managed six-hour schedule while preserving public job browsing.
 - [x] Replace reusable lesson links with previews that recheck current sign-in, administrator access, or course publication before streaming.
-- [ ] After the owner publishes the updated Courses page, remove shared direct file reads; until then, the published version can still create reusable lesson links. The new version checks access on every open, so the final storage change waits for publish timing confirmation.
+- [x] Restrict direct learning-file reads to administrators; students use the authenticated preview that rechecks publication on every request.
+- [ ] Publish the updated Courses and Admin pages so the live screens use the protected preview flow.

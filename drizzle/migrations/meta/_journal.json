@@ -211,6 +211,13 @@
       "when": 1797579165646,
       "tag": "0029_assessment_answer_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797582656927,
+      "tag": "0030_restrict_learning_resource_storage_reads",
+      "breakpoints": true
     }
   ]
 }
