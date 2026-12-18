@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { clearLegacyChatHistory } from "@/lib/clear-legacy-chat-history";
 import Index from "./pages/Index";
+import EntryPage from "./pages/EntryPage";
 import AdminLogin from "@/admin/AdminLogin";
 import AdminPortal from "@/admin/AdminPortal";
 import { AdminAuthProvider, AdminProtectedRoute } from "@/admin/AdminAuth";
@@ -35,7 +36,7 @@ function RoutedApplication() {
   return (
     <AdminAuthProvider>
       <Routes>
-        <Route path="/" element={<Navigate to="/admin/login" replace />} />
+        <Route path="/" element={<EntryPage />} />
         <Route path="/student" element={<StudentDashboardPage />} />
         <Route path="/student/guidance" element={<Index />} />
         <Route path="/student/register" element={<StudentRegistrationPage />} />
@@ -53,7 +54,7 @@ function RoutedApplication() {
         <Route path="/student/chat/:threadId" element={<StudentChatPage />} />
         <Route path="/student/development" element={<StudentDevelopmentPage />} />
         <Route path="/student/skill-improvement" element={<StudentSkillImprovementPage />} />
-        <Route path="/index" element={<Navigate to="/admin/login" replace />} />
+        <Route path="/index" element={<Navigate to="/" replace />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />
         <Route path="/feedback/*" element={<StudentFeedbackPage />} />
