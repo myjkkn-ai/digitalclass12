@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, NavLink, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut, MessageSquareText, Send, Star } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { cn } from "@/lib/utils";
+import { StudentNavigation } from "@/components/StudentNavigation";
 
 type StudentFeedbackRow = Tables<"student_feedback">;
 type StudentUser = { id: string; email: string | null };
@@ -163,8 +164,6 @@ export default function StudentFeedbackPage() {
   };
 
   const totalPages = Math.max(1, Math.ceil((feedbackQuery.data?.total ?? 0) / PAGE_SIZE));
-  const navClass = ({ isActive }: { isActive: boolean }) => cn("inline-flex min-h-10 items-center rounded-lg px-3 text-sm font-medium transition-colors", isActive ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground");
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card/80">
@@ -172,19 +171,7 @@ export default function StudentFeedbackPage() {
           <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><MessageSquareText className="size-5" /></span><div><p className="font-semibold">Digital Class 12</p><p className="text-xs text-muted-foreground">Student feedback</p></div></div>
           <div className="flex items-center gap-2">{user && <><span className="hidden max-w-48 truncate text-xs text-muted-foreground sm:block">{user.email}</span><Button type="button" size="sm" variant="outline" onClick={() => void signOut()}><LogOut className="mr-2 size-4" />Logout</Button></>}</div>
         </div>
-        <nav aria-label="Student navigation" className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 pb-4 sm:px-6">
-          <NavLink to="/student" end className={navClass}>Student Dashboard</NavLink>
-          <NavLink to="/student/profile" className={navClass}>Career Profile</NavLink>
-          <NavLink to="/student/assessment" className={navClass}>Skill Assessment</NavLink>
-          <NavLink to="/student/career-assistant" className={navClass}>Career AI</NavLink>
-          <NavLink to="/student/jobs" className={navClass}>Find Jobs</NavLink>
-          <NavLink to="/student/applications" className={navClass}>Applications</NavLink>
-          <NavLink to="/student/saved-jobs" className={navClass}>Saved Jobs</NavLink>
-          <NavLink to="/courses" className={navClass}>Courses &amp; Lessons</NavLink>
-          <NavLink to="/feedback" end className={navClass}>Feedback</NavLink>
-          <NavLink to="/feedback/mine" className={navClass}>My Feedback</NavLink>
-          <NavLink to="/feedback/replies" className={navClass}>Admin Replies</NavLink>
-        </nav>
+        <StudentNavigation />
       </header>
 
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 sm:py-10">
