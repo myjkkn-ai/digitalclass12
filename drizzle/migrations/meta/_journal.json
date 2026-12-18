@@ -267,6 +267,13 @@
       "when": 1797587155963,
       "tag": "0037_restrict_college_directory_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797587401284,
+      "tag": "0038_limit_college_directory_table_reads",
+      "breakpoints": true
     }
   ]
 }
