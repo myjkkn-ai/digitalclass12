@@ -29,7 +29,7 @@ export const careerProfileSchema = z.object({
     return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && value <= new Date().toISOString().slice(0, 10);
   }, "Enter a valid date of birth that is not in the future."),
   gender: z.enum(["Male", "Female", "Third Gender"]).or(z.literal("")),
-  collegeName: z.string().trim().max(180, "College name must be 180 characters or fewer."),
+  collegeName: z.string().trim().max(300, "College name must be 300 characters or fewer."),
   degree: z.string().trim().max(120, "Degree must be 120 characters or fewer."),
   department: z.string().trim().max(160, "Department must be 160 characters or fewer."),
   graduationYear: optionalInteger(1970, 2200, "Enter a valid graduation year."),

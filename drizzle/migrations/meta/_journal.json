@@ -225,6 +225,41 @@
       "when": 1797583797803,
       "tag": "0031_admin_registration_approvals",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797585062998,
+      "tag": "0032_india_college_directory",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797585099097,
+      "tag": "0033_index_college_request_reviewers",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797585389733,
+      "tag": "0034_improve_college_directory_search",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797585819411,
+      "tag": "0035_prevent_uncoded_college_duplicates",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797585858745,
+      "tag": "0036_normalize_college_duplicate_checks",
+      "breakpoints": true
     }
   ]
 }

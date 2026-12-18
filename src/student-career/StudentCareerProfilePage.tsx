@@ -12,7 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { SkillProgressChart } from "./SkillProgressChart";
 import { careerProfileSchema, studentSkillSchema, type CareerProfileFormValues } from "./validation";
-import { collegeSuggestions, degreeSuggestions, departmentOptionsForDegree, genderOptions, normalizeGender, normalizeSemester, semesterOptions } from "./profile-options";
+import { degreeSuggestions, departmentOptionsForDegree, genderOptions, normalizeGender, normalizeSemester, semesterOptions } from "./profile-options";
+import { CollegeDirectoryPicker } from "./CollegeDirectoryPicker";
 import { StudentCareerNavigation } from "./StudentCareerShared";
 
 type StudentIdentity = { id: string; email: string | null };
@@ -32,7 +33,7 @@ const emptyProfile: CareerProfileFormValues = {
   careerInterests: "", preferredLocations: "", locationRecommendationsEnabled: false,
 };
 
-const profileColumns = "id,display_name,phone_number,date_of_birth,gender,college_name,degree,department,graduation_year,current_semester_label,gpa_value,current_location,career_objective,linkedin_url,career_interests,preferred_locations,location_recommendations_enabled";
+const profileColumns = "id,display_name,phone_number,date_of_birth,gender,college_name,college_id,degree,department,graduation_year,current_semester_label,gpa_value,current_location,career_objective,linkedin_url,career_interests,preferred_locations,location_recommendations_enabled";
 
 function toProfileForm(profile: StudentProfile): CareerProfileFormValues {
   return {
@@ -72,6 +73,7 @@ export default function StudentCareerProfilePage() {
   const [signInError, setSignInError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [profileForm, setProfileForm] = useState<CareerProfileFormValues>(emptyProfile);
+  const [selectedCollegeId, setSelectedCollegeId] = useState<string | null>(null);
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
   const [skillName, setSkillName] = useState("");
   const [skillCategory, setSkillCategory] = useState<SkillCategory>("technical");
@@ -152,7 +154,10 @@ export default function StudentCareerProfilePage() {
   });
 
   useEffect(() => {
-    if (profileQuery.data) setProfileForm(toProfileForm(profileQuery.data as StudentProfile));
+    if (profileQuery.data) {
+      setProfileForm(toProfileForm(profileQuery.data as StudentProfile));
+      setSelectedCollegeId(profileQuery.data.college_id ?? null);
+    }
   }, [profileQuery.data]);
   useEffect(() => {
     if (skillsQuery.data) setSkillDrafts(Object.fromEntries(skillsQuery.data.map((skill) => [skill.id, skill.self_assessed_percentage])));
@@ -176,6 +181,7 @@ export default function StudentCareerProfilePage() {
         date_of_birth: values.dateOfBirth || null,
         gender: values.gender.trim() || null,
         college_name: values.collegeName.trim() || null,
+        college_id: selectedCollegeId,
         degree: values.degree.trim() || null,
         department: values.department.trim() || null,
         graduation_year: values.graduationYear ? Number(values.graduationYear) : null,
@@ -366,7 +372,7 @@ export default function StudentCareerProfilePage() {
                 <ProfileField label="Phone number" id="career-profile-phone" error={profileErrors.phoneNumber}><Input id="career-profile-phone" type="tel" autoComplete="tel" value={profileForm.phoneNumber} onChange={(event) => updateForm("phoneNumber", event.target.value)} /></ProfileField>
                 <ProfileField label="Date of birth" id="career-profile-dob" error={profileErrors.dateOfBirth}><Input id="career-profile-dob" type="date" value={profileForm.dateOfBirth} onChange={(event) => updateForm("dateOfBirth", event.target.value)} /></ProfileField>
                 <ProfileField label="Gender (optional)" id="career-profile-gender" error={profileErrors.gender}><select id="career-profile-gender" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={profileForm.gender} onChange={(event) => updateForm("gender", event.target.value)}><option value="">Select gender</option>{genderOptions.map((option) => <option key={option} value={option}>{option}</option>)}</select></ProfileField>
-                <ProfileField label="College / university" id="career-profile-college" error={profileErrors.collegeName}><Input id="career-profile-college" list="career-college-suggestions" autoComplete="organization" value={profileForm.collegeName} onChange={(event) => updateForm("collegeName", event.target.value)} /><datalist id="career-college-suggestions">{collegeSuggestions.map((name) => <option key={name} value={name} />)}</datalist><p className="text-xs text-muted-foreground">Start typing for local university suggestions, or enter any institution.</p></ProfileField>
+                <ProfileField label="College / university" id="career-profile-college" error={profileErrors.collegeName}><CollegeDirectoryPicker id="career-profile-college" value={profileForm.collegeName} selectedCollegeId={selectedCollegeId} requesterId={user.id} onChange={(name, collegeId) => { updateForm("collegeName", name); setSelectedCollegeId(collegeId); }} /></ProfileField>
                 <ProfileField label="Degree" id="career-profile-degree" error={profileErrors.degree}><Input id="career-profile-degree" list="career-degree-suggestions" placeholder="B.Sc, BCA, B.Tech…" value={profileForm.degree} onChange={(event) => updateForm("degree", event.target.value)} /><datalist id="career-degree-suggestions">{degreeSuggestions.map((degree) => <option key={degree} value={degree} />)}</datalist></ProfileField>
                 <ProfileField label="Department" id="career-profile-department" error={profileErrors.department}><Input id="career-profile-department" list="career-department-suggestions" value={profileForm.department} onChange={(event) => updateForm("department", event.target.value)} /><datalist id="career-department-suggestions">{departmentOptionsForDegree(profileForm.degree).map((department) => <option key={department} value={department} />)}</datalist></ProfileField>
                 <ProfileField label="Graduation year" id="career-profile-graduation" error={profileErrors.graduationYear}><Input id="career-profile-graduation" type="number" min="1970" max="2200" inputMode="numeric" value={profileForm.graduationYear} onChange={(event) => updateForm("graduationYear", event.target.value)} /></ProfileField>

@@ -377,6 +377,115 @@ export type Database = {
           },
         ]
       }
+      college_directory: {
+        Row: {
+          aishe_code: string | null
+          created_at: string
+          created_by: string | null
+          district: string
+          id: string
+          institution_type: string | null
+          is_admin_corrected: boolean
+          is_verified: boolean
+          last_verified_at: string | null
+          name: string
+          source_name: string
+          source_url: string | null
+          state: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          aishe_code?: string | null
+          created_at?: string
+          created_by?: string | null
+          district: string
+          id?: string
+          institution_type?: string | null
+          is_admin_corrected?: boolean
+          is_verified?: boolean
+          last_verified_at?: string | null
+          name: string
+          source_name: string
+          source_url?: string | null
+          state: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          aishe_code?: string | null
+          created_at?: string
+          created_by?: string | null
+          district?: string
+          id?: string
+          institution_type?: string | null
+          is_admin_corrected?: boolean
+          is_verified?: boolean
+          last_verified_at?: string | null
+          name?: string
+          source_name?: string
+          source_url?: string | null
+          state?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      college_directory_requests: {
+        Row: {
+          created_at: string
+          district: string
+          id: string
+          proposed_name: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          state: string
+          status: string
+          submitted_by: string
+          supporting_url: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          district: string
+          id?: string
+          proposed_name: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          state: string
+          status?: string
+          submitted_by: string
+          supporting_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          district?: string
+          id?: string
+          proposed_name?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          state?: string
+          status?: string
+          submitted_by?: string
+          supporting_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "college_directory_requests_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       feedback: {
         Row: {
           category: string
@@ -607,6 +716,7 @@ export type Database = {
           backlogs: number | null
           career_interests: string[]
           career_objective: string | null
+          college_id: string | null
           college_name: string | null
           created_at: string
           current_academic_year: number | null
@@ -639,6 +749,7 @@ export type Database = {
           backlogs?: number | null
           career_interests?: string[]
           career_objective?: string | null
+          college_id?: string | null
           college_name?: string | null
           created_at?: string
           current_academic_year?: number | null
@@ -670,6 +781,7 @@ export type Database = {
           backlogs?: number | null
           career_interests?: string[]
           career_objective?: string | null
+          college_id?: string | null
           college_name?: string | null
           created_at?: string
           current_academic_year?: number | null
@@ -695,7 +807,15 @@ export type Database = {
           preferred_locations?: string[]
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_college_id_fkey"
+            columns: ["college_id"]
+            isOneToOne: false
+            referencedRelation: "college_directory"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       saved_jobs: {
         Row: {
@@ -1426,6 +1546,49 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      import_college_directory_batch: {
+        Args: { p_rows: Json }
+        Returns: number
+      }
+      list_college_directory_districts: {
+        Args: { p_state: string }
+        Returns: {
+          district_name: string
+        }[]
+      }
+      list_college_directory_states: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          state_name: string
+        }[]
+      }
+      review_college_directory_request: {
+        Args: {
+          p_decision: string
+          p_request_id: string
+          p_review_note?: string
+        }
+        Returns: undefined
+      }
+      search_college_directory: {
+        Args: {
+          p_district?: string
+          p_limit?: number
+          p_query: string
+          p_state?: string
+        }
+        Returns: {
+          aishe_code: string
+          district: string
+          id: string
+          institution_type: string
+          is_verified: boolean
+          name: string
+          source_name: string
+          source_url: string
+          state: string
+        }[]
       }
       student_feedback_admin_metrics: {
         Args: Record<PropertyKey, never>

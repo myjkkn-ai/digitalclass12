@@ -50,6 +50,7 @@
 - [x] Add saved, job-specific skill-gap learning plans with curated resources and tracked steps from current verified listings.
 - [x] Complete the owner-selected Resume & learning milestone: private project/certificate records, multi-version resume builder, AI feedback, and job-focused learning plans.
 - [x] Add student-owned project and self-reported certification records for richer matching; keep them unverified until a review flow exists.
+- [x] Add and populate the official India-wide AISHE college directory, student missing-college requests, and administrator-managed corrections/imports.
 - [ ] Add structured student-owned work and internship experience records.
 - [x] Add private saved-job lists and student-owned application tracking with status, interview dates, and notes.
 - [x] Add a student dashboard with live profile, document, skill, assessment, opportunity, recent-activity, and application summaries; keep GPA off the overview.

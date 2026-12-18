@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "./AdminAuth";
 import { adminAction, messageForError, type AdminStudent } from "./api";
 import AdminRegistrationApprovals from "./AdminRegistrationApprovals";
+import CollegeDirectoryAdmin from "./CollegeDirectoryAdmin";
 
 function PanelHeading({ title, description }: { title: string; description: string }) {
   return <div><p className="text-sm text-muted-foreground">{description}</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h2></div>;
@@ -80,6 +81,8 @@ export function AdminSettings() {
       </CardContent></Card>
 
       <AdminRegistrationApprovals />
+
+      <CollegeDirectoryAdmin />
 
       <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-base">Notification preferences</CardTitle><CardDescription>Choose which categories should be enabled for future admin notifications.</CardDescription></CardHeader><CardContent className="space-y-3">
         {(["announcements", "reports", "weeklySummary"] as const).map((key) => <label key={key} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span>{key === "weeklySummary" ? "Weekly activity summary" : key === "reports" ? "Student reports and feedback" : "Announcement publishing"}</span><input type="checkbox" checked={notifications[key]} onChange={(event) => setNotifications((current) => ({ ...current, [key]: event.target.checked }))} className="size-4 accent-primary" /></label>)}

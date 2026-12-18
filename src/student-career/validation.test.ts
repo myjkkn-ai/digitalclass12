@@ -14,6 +14,7 @@ describe("career profile validation", () => {
   it("accepts the allowed gender choices, Roman-numeral semester, and CGPA", () => {
     expect(careerProfileSchema.safeParse(validProfile).success).toBe(true);
     expect(careerProfileSchema.safeParse({ ...validProfile, currentSemester: "Completed" }).success).toBe(true);
+    expect(careerProfileSchema.safeParse({ ...validProfile, collegeName: "C".repeat(249) }).success).toBe(true);
   });
 
   it("rejects unsupported gender or semester values, a CGPA above 10, and retired fields", () => {
