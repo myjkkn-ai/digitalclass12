@@ -260,6 +260,13 @@
       "when": 1797585858745,
       "tag": "0036_normalize_college_duplicate_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797587155963,
+      "tag": "0037_restrict_college_directory_reads",
+      "breakpoints": true
     }
   ]
 }
