@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BriefcaseBusiness, Download, FileText, GraduationCap, LogOut, MapPin, Plus, Save, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react";
+import { BriefcaseBusiness, GraduationCap, LogOut, MapPin, Plus, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,23 +9,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Json, Tables } from "@/integrations/supabase/types";
 import { SkillProgressChart } from "./SkillProgressChart";
 import { careerProfileSchema, studentSkillSchema, type CareerProfileFormValues } from "./validation";
 import { degreeSuggestions, departmentOptionsForDegree, genderOptions, normalizeGender, normalizeSemester, semesterOptions } from "./profile-options";
 import { CollegeDirectoryPicker } from "./CollegeDirectoryPicker";
 import { StudentCareerNavigation } from "./StudentCareerShared";
+import { StarRatingInput } from "./StarRatingInput";
+import { percentageToStarRating, starRatingToPercentage } from "./rating";
+import { MapplsLocationAutocomplete, type StudentLocation } from "./MapplsLocationAutocomplete";
+import { hasUnselectedLocationSearch, hasValidLocationSelection } from "./location-validation";
 
 type StudentIdentity = { id: string; email: string | null };
 type StudentProfile = Tables<"profiles">;
 type StudentSkill = Tables<"student_skills">;
 type SkillHistory = Tables<"student_skill_progress">;
-type StudentDocument = Tables<"student_documents">;
 type StudentAssessment = Tables<"student_skill_assessments">;
 type SkillCategory = "technical" | "non_technical" | "domain";
-const DOCUMENT_BUCKET = "student-career-documents";
-const MAX_DOCUMENT_BYTES = 15 * 1024 * 1024;
-const allowedDocumentTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
 
 const emptyProfile: CareerProfileFormValues = {
   displayName: "", phoneNumber: "", dateOfBirth: "", gender: "", collegeName: "", degree: "", department: "",
@@ -33,7 +33,19 @@ const emptyProfile: CareerProfileFormValues = {
   careerInterests: "", preferredLocations: "", locationRecommendationsEnabled: false,
 };
 
-const profileColumns = "id,display_name,phone_number,date_of_birth,gender,college_name,college_id,degree,department,graduation_year,current_semester_label,gpa_value,current_location,career_objective,linkedin_url,career_interests,preferred_locations,location_recommendations_enabled";
+const profileColumns = "id,display_name,phone_number,date_of_birth,gender,college_name,college_id,degree,department,graduation_year,current_semester_label,gpa_value,current_location,current_location_details,career_objective,linkedin_url,career_interests,preferred_locations,preferred_location_details,location_recommendations_enabled";
+
+function parseStudentLocation(value: unknown): StudentLocation | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  if (row.provider !== "mappls" || typeof row.placeId !== "string" || typeof row.name !== "string" || typeof row.city !== "string" || typeof row.district !== "string" || typeof row.state !== "string" || typeof row.label !== "string") return null;
+  return row as StudentLocation;
+}
+
+function parseStudentLocations(value: unknown): StudentLocation[] {
+  if (!Array.isArray(value)) return [];
+  return value.map(parseStudentLocation).filter((location): location is StudentLocation => location !== null);
+}
 
 function toProfileForm(profile: StudentProfile): CareerProfileFormValues {
   return {
@@ -75,16 +87,19 @@ export default function StudentCareerProfilePage() {
   const [profileForm, setProfileForm] = useState<CareerProfileFormValues>(emptyProfile);
   const [selectedCollegeId, setSelectedCollegeId] = useState<string | null>(null);
   const [profileErrors, setProfileErrors] = useState<Record<string, string>>({});
+  const [currentLocationChoice, setCurrentLocationChoice] = useState<StudentLocation | null>(null);
+  const [currentLocationInput, setCurrentLocationInput] = useState("");
+  const [currentLocationDirty, setCurrentLocationDirty] = useState(false);
+  const [preferredLocationChoices, setPreferredLocationChoices] = useState<StudentLocation[]>([]);
+  const [legacyPreferredLocations, setLegacyPreferredLocations] = useState<string[]>([]);
+  const [preferredLocationInput, setPreferredLocationInput] = useState("");
+  const [preferredLocationsDirty, setPreferredLocationsDirty] = useState(false);
   const [skillName, setSkillName] = useState("");
   const [skillCategory, setSkillCategory] = useState<SkillCategory>("technical");
-  const [skillScore, setSkillScore] = useState(50);
+  const [skillRating, setSkillRating] = useState(3);
   const [skillExperience, setSkillExperience] = useState("");
   const [skillError, setSkillError] = useState("");
-  const [skillDrafts, setSkillDrafts] = useState<Record<string, number>>({});
-  const [documentType, setDocumentType] = useState<"resume" | "cv" | "certificate" | "other">("resume");
-  const [documentTitle, setDocumentTitle] = useState("");
-  const [documentFile, setDocumentFile] = useState<File | null>(null);
-  const [documentError, setDocumentError] = useState("");
+  const [skillRatingDrafts, setSkillRatingDrafts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
@@ -134,15 +149,6 @@ export default function StudentCareerProfilePage() {
       return (data ?? []).reverse();
     },
   });
-  const documentsQuery = useQuery({
-    queryKey: ["student-career-documents", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data, error } = await supabase.from("student_documents").select("*").eq("profile_id", user!.id).order("created_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
   const assessmentsQuery = useQuery({
     queryKey: ["student-skill-assessment-results", user?.id],
     enabled: !!user,
@@ -157,10 +163,19 @@ export default function StudentCareerProfilePage() {
     if (profileQuery.data) {
       setProfileForm(toProfileForm(profileQuery.data as StudentProfile));
       setSelectedCollegeId(profileQuery.data.college_id ?? null);
+      const currentLocation = parseStudentLocation(profileQuery.data.current_location_details);
+      const preferredLocations = parseStudentLocations(profileQuery.data.preferred_location_details);
+      setCurrentLocationChoice(currentLocation);
+      setCurrentLocationInput(currentLocation?.label ?? profileQuery.data.current_location ?? "");
+      setCurrentLocationDirty(false);
+      setPreferredLocationChoices(preferredLocations);
+      setLegacyPreferredLocations(preferredLocations.length ? [] : profileQuery.data.preferred_locations ?? []);
+      setPreferredLocationInput("");
+      setPreferredLocationsDirty(false);
     }
   }, [profileQuery.data]);
   useEffect(() => {
-    if (skillsQuery.data) setSkillDrafts(Object.fromEntries(skillsQuery.data.map((skill) => [skill.id, skill.self_assessed_percentage])));
+    if (skillsQuery.data) setSkillRatingDrafts(Object.fromEntries(skillsQuery.data.map((skill) => [skill.id, skill.self_rating ?? percentageToStarRating(skill.self_assessed_percentage)])));
   }, [skillsQuery.data]);
 
   const invalidateStudentCareer = async () => {
@@ -168,13 +183,15 @@ export default function StudentCareerProfilePage() {
       queryClient.invalidateQueries({ queryKey: ["student-career-profile", user?.id] }),
       queryClient.invalidateQueries({ queryKey: ["student-career-skills", user?.id] }),
       queryClient.invalidateQueries({ queryKey: ["student-career-skill-history", user?.id] }),
-      queryClient.invalidateQueries({ queryKey: ["student-career-documents", user?.id] }),
     ]);
   };
 
   const saveProfileMutation = useMutation({
     mutationFn: async (values: CareerProfileFormValues) => {
       if (!user) throw new Error("Sign in again to save your profile.");
+      const selectedPreferredLocations = preferredLocationsDirty
+        ? [...legacyPreferredLocations, ...preferredLocationChoices.map((location) => location.label)]
+        : listFromText(values.preferredLocations);
       const { data, error } = await supabase.from("profiles").update({
         display_name: values.displayName.trim(),
         phone_number: values.phoneNumber.trim() || null,
@@ -187,11 +204,13 @@ export default function StudentCareerProfilePage() {
         graduation_year: values.graduationYear ? Number(values.graduationYear) : null,
         current_semester_label: values.currentSemester || null,
         gpa_value: values.gpaValue ? Number(values.gpaValue) : null,
-        current_location: values.currentLocation.trim() || null,
+        current_location: currentLocationDirty ? currentLocationChoice?.label ?? null : values.currentLocation.trim() || null,
+        current_location_details: currentLocationDirty ? (currentLocationChoice ? currentLocationChoice as unknown as Json : null) : profileQuery.data?.current_location_details ?? null,
         career_objective: values.careerObjective.trim() || null,
         linkedin_url: values.linkedinUrl.trim() || null,
         career_interests: listFromText(values.careerInterests),
-        preferred_locations: listFromText(values.preferredLocations),
+        preferred_locations: selectedPreferredLocations,
+        preferred_location_details: preferredLocationsDirty ? preferredLocationChoices as unknown as Json : profileQuery.data?.preferred_location_details ?? null,
         location_recommendations_enabled: values.locationRecommendationsEnabled,
         updated_at: new Date().toISOString(),
       }).eq("id", user.id).select("id").maybeSingle();
@@ -203,31 +222,32 @@ export default function StudentCareerProfilePage() {
   });
 
   const addSkillMutation = useMutation({
-    mutationFn: async (values: { skillName: string; category: SkillCategory; selfAssessedPercentage: number; yearsExperience: string }) => {
+    mutationFn: async (values: { skillName: string; category: SkillCategory; selfRating: number; yearsExperience: string }) => {
       if (!user) throw new Error("Sign in again to manage your skills.");
-      const parsed = studentSkillSchema.safeParse(values);
+      const parsed = studentSkillSchema.safeParse({ ...values, selfAssessedPercentage: starRatingToPercentage(values.selfRating) });
       if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Check the skill details.");
       const { error } = await supabase.from("student_skills").insert({
         profile_id: user.id,
         skill_name: parsed.data.skillName,
         category: parsed.data.category,
         self_assessed_percentage: parsed.data.selfAssessedPercentage,
+        self_rating: values.selfRating,
         years_experience: parsed.data.yearsExperience ? Number(parsed.data.yearsExperience) : null,
       });
       if (error) throw error;
     },
     onSuccess: async () => {
       await invalidateStudentCareer();
-      setSkillName(""); setSkillScore(50); setSkillExperience(""); setSkillError("");
+      setSkillName(""); setSkillRating(3); setSkillExperience(""); setSkillError("");
       toast.success("Skill added as a self-assessment.");
     },
     onError: (error) => setSkillError(error.message.includes("student_skills_profile_name_unique") ? "That skill is already in your list." : error.message || "The skill could not be added."),
   });
 
   const updateSkillMutation = useMutation({
-    mutationFn: async ({ skill, score }: { skill: StudentSkill; score: number }) => {
+    mutationFn: async ({ skill, rating }: { skill: StudentSkill; rating: number }) => {
       if (!user) throw new Error("Sign in again to manage your skills.");
-      const { error } = await supabase.from("student_skills").update({ self_assessed_percentage: score, updated_at: new Date().toISOString() }).eq("id", skill.id).eq("profile_id", user.id);
+      const { error } = await supabase.from("student_skills").update({ self_rating: rating, self_assessed_percentage: starRatingToPercentage(rating), updated_at: new Date().toISOString() }).eq("id", skill.id).eq("profile_id", user.id);
       if (error) throw error;
     },
     onSuccess: async () => { await invalidateStudentCareer(); toast.success("Self-assessed rating saved."); },
@@ -244,62 +264,15 @@ export default function StudentCareerProfilePage() {
     onError: () => toast.error("The skill could not be removed."),
   });
 
-  const uploadDocumentMutation = useMutation({
-    mutationFn: async () => {
-      if (!user) throw new Error("Sign in again to upload a document.");
-      const trimmedTitle = documentTitle.trim();
-      if (!trimmedTitle || trimmedTitle.length > 160) throw new Error("Enter a document title between 1 and 160 characters.");
-      if (!documentFile) throw new Error("Choose a resume or certificate file first.");
-      if (documentFile.size <= 0 || documentFile.size > MAX_DOCUMENT_BYTES) throw new Error("Files must be smaller than 15 MB.");
-      if (!allowedDocumentTypes.has(documentFile.type)) throw new Error("Upload a PDF, JPG, JPEG, or PNG file.");
-      const safeFilename = documentFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g, "_").slice(-180) || "student-document";
-      const storagePath = `${user.id}/${crypto.randomUUID()}-${safeFilename}`;
-      const { error: uploadError } = await supabase.storage.from(DOCUMENT_BUCKET).upload(storagePath, documentFile, { contentType: documentFile.type, upsert: false });
-      if (uploadError) throw uploadError;
-      const { error: recordError } = await supabase.from("student_documents").insert({
-        profile_id: user.id,
-        document_type: documentType,
-        title: trimmedTitle,
-        original_filename: safeFilename.slice(0, 255),
-        storage_path: storagePath,
-        mime_type: documentFile.type,
-        file_size_bytes: documentFile.size,
-      });
-      if (recordError) {
-        await supabase.storage.from(DOCUMENT_BUCKET).remove([storagePath]);
-        throw recordError;
-      }
-    },
-    onSuccess: async () => {
-      await invalidateStudentCareer();
-      setDocumentTitle(""); setDocumentFile(null); setDocumentError("");
-      const input = document.getElementById("career-document-file") as HTMLInputElement | null;
-      if (input) input.value = "";
-      toast.success("Private document uploaded.");
-    },
-    onError: (error) => setDocumentError(error.message || "The document could not be uploaded."),
-  });
-
-  const deleteDocumentMutation = useMutation({
-    mutationFn: async (row: StudentDocument) => {
-      if (!user) throw new Error("Sign in again to manage your documents.");
-      const { error: fileError } = await supabase.storage.from(DOCUMENT_BUCKET).remove([row.storage_path]);
-      if (fileError) throw fileError;
-      const { error } = await supabase.from("student_documents").delete().eq("id", row.id).eq("profile_id", user.id);
-      if (error) throw error;
-    },
-    onSuccess: async () => { await invalidateStudentCareer(); toast.success("Document removed."); },
-    onError: () => toast.error("The document could not be removed. Please try again."),
-  });
-
-  const openDocument = async (row: StudentDocument) => {
-    const { data, error } = await supabase.storage.from(DOCUMENT_BUCKET).createSignedUrl(row.storage_path, 60);
-    if (error || !data?.signedUrl) { toast.error("This private document could not be opened."); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
-  };
-
   const saveProfile = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const locationErrors: Record<string, string> = {};
+    if (!hasValidLocationSelection(currentLocationInput, currentLocationChoice, currentLocationDirty)) locationErrors.currentLocation = "Choose a current location from the suggestions.";
+    if (hasUnselectedLocationSearch(preferredLocationInput)) locationErrors.preferredLocations = "Choose a preferred location from the suggestions or clear the search text.";
+    if (Object.keys(locationErrors).length) {
+      setProfileErrors((current) => ({ ...current, ...locationErrors }));
+      return;
+    }
     const parsed = careerProfileSchema.safeParse(profileForm);
     if (!parsed.success) {
       const errors: Record<string, string> = {};
@@ -332,6 +305,32 @@ export default function StudentCareerProfilePage() {
     setProfileErrors((current) => ({ ...current, [key]: "" }));
   };
 
+  const setPreferredLabels = (legacy: string[], selected: StudentLocation[]) => {
+    updateForm("preferredLocations", [...legacy, ...selected.map((location) => location.label)].join(", "));
+  };
+
+  const addPreferredLocation = (location: StudentLocation) => {
+    const next = preferredLocationChoices.some((item) => item.placeId === location.placeId) ? preferredLocationChoices : [...preferredLocationChoices, location];
+    setPreferredLocationChoices(next);
+    setPreferredLocationInput("");
+    setPreferredLocationsDirty(true);
+    setPreferredLabels(legacyPreferredLocations, next);
+  };
+
+  const removePreferredLocation = (placeId: string) => {
+    const next = preferredLocationChoices.filter((location) => location.placeId !== placeId);
+    setPreferredLocationChoices(next);
+    setPreferredLocationsDirty(true);
+    setPreferredLabels(legacyPreferredLocations, next);
+  };
+
+  const removeLegacyPreferredLocation = (label: string) => {
+    const next = legacyPreferredLocations.filter((location) => location !== label);
+    setLegacyPreferredLocations(next);
+    setPreferredLocationsDirty(true);
+    setPreferredLabels(next, preferredLocationChoices);
+  };
+
   const skills = skillsQuery.data ?? [];
   const profileCompletion = useMemo(() => {
     const profile = profileQuery.data;
@@ -357,7 +356,7 @@ export default function StudentCareerProfilePage() {
 
         {!user ? (
           <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in to your student account</CardTitle><CardDescription>Your career profile and skills are private to your account.</CardDescription></CardHeader><CardContent className="space-y-4"><form onSubmit={(event) => void signIn(event)} className="space-y-4"><div className="space-y-2"><Label htmlFor="career-signin-email">Email address</Label><Input id="career-signin-email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></div><div className="space-y-2"><Label htmlFor="career-signin-password">Password</Label><Input id="career-signin-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></div>{signInError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signInError}</p>}<Button type="submit" className="w-full" disabled={signingIn}>{signingIn ? "Signing in…" : "Sign in"}</Button></form><p className="text-center text-sm text-muted-foreground">New to DigiLearn? <Link to="/student/register" className="font-medium text-primary underline-offset-4">Create a student account</Link></p><p className="text-center text-xs text-muted-foreground">Google sign-in is available from Student Registration.</p></CardContent></Card>
-        ) : profileQuery.isLoading || skillsQuery.isLoading || historyQuery.isLoading || documentsQuery.isLoading || assessmentsQuery.isLoading ? <div className="h-48 animate-pulse rounded-2xl border bg-muted/40" /> : profileQuery.error || skillsQuery.error || historyQuery.error || documentsQuery.error || assessmentsQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Your career profile could not be loaded. Refresh the page and try again.</p> : (
+        ) : profileQuery.isLoading || skillsQuery.isLoading || historyQuery.isLoading || assessmentsQuery.isLoading ? <div className="h-48 animate-pulse rounded-2xl border bg-muted/40" /> : profileQuery.error || skillsQuery.error || historyQuery.error || assessmentsQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Your career profile could not be loaded. Refresh the page and try again.</p> : (
           <>
             <section className="grid gap-4 sm:grid-cols-3" aria-label="Career profile summary">
               <Card className="shadow-none"><CardContent className="flex items-center gap-3 p-4"><UserRound className="size-5 text-primary" /><div><p className="text-xs text-muted-foreground">Skills added</p><p className="font-semibold">{skills.length}</p></div></CardContent></Card>
@@ -381,8 +380,14 @@ export default function StudentCareerProfilePage() {
               </CardContent></Card>
 
               <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><BriefcaseBusiness className="size-5 text-primary" />Career preferences</CardTitle><CardDescription>Location is optional; job search will remain available if you leave it blank.</CardDescription></CardHeader><CardContent className="grid gap-4 sm:grid-cols-2">
-                <ProfileField label="Current location" id="career-profile-location" error={profileErrors.currentLocation}><Input id="career-profile-location" placeholder="City, state, country" value={profileForm.currentLocation} onChange={(event) => updateForm("currentLocation", event.target.value)} /></ProfileField>
-                <ProfileField label="Preferred job locations (comma-separated)" id="career-profile-preferred-locations" error={profileErrors.preferredLocations}><Input id="career-profile-preferred-locations" placeholder="Chennai, Bengaluru, Remote" value={profileForm.preferredLocations} onChange={(event) => updateForm("preferredLocations", event.target.value)} /></ProfileField>
+                  <MapplsLocationAutocomplete id="career-profile-location" label="Current location" inputValue={currentLocationInput} selected={currentLocationChoice} searchEnabled={currentLocationDirty} error={profileErrors.currentLocation} onInputValueChange={(value) => { setCurrentLocationInput(value); setCurrentLocationChoice(null); setCurrentLocationDirty(true); updateForm("currentLocation", value); }} onSelect={(location) => { setCurrentLocationChoice(location); setCurrentLocationInput(location.label); setCurrentLocationDirty(true); updateForm("currentLocation", location.label); }} />
+                <div className="space-y-2">
+                  <MapplsLocationAutocomplete id="career-profile-preferred-locations" label="Preferred job locations" inputValue={preferredLocationInput} selected={null} searchEnabled={preferredLocationInput.trim().length >= 2} error={profileErrors.preferredLocations} onInputValueChange={(value) => { setPreferredLocationInput(value); setPreferredLocationsDirty(true); setProfileErrors((current) => ({ ...current, preferredLocations: "" })); }} onSelect={addPreferredLocation} placeholder="Search and select one or more locations" />
+                  {(legacyPreferredLocations.length > 0 || preferredLocationChoices.length > 0) && <div className="flex flex-wrap gap-2" aria-label="Selected preferred locations">
+                    {legacyPreferredLocations.map((location) => <span key={`legacy-${location}`} className="inline-flex items-center gap-1 rounded-full border bg-muted/40 px-3 py-1 text-xs"><span>{location}</span><span className="text-muted-foreground">saved</span><button type="button" aria-label={`Remove saved location ${location}`} onClick={() => removeLegacyPreferredLocation(location)} className="ml-1 rounded-full px-1 font-semibold hover:bg-accent">×</button></span>)}
+                    {preferredLocationChoices.map((location) => <span key={location.placeId} className="inline-flex items-center gap-1 rounded-full border bg-primary/5 px-3 py-1 text-xs"><span>{location.label}</span><button type="button" aria-label={`Remove ${location.label}`} onClick={() => removePreferredLocation(location.placeId)} className="ml-1 rounded-full px-1 font-semibold hover:bg-accent">×</button></span>)}
+                  </div>}
+                </div>
                 <ProfileField label="Career interests (comma-separated)" id="career-profile-interests" error={profileErrors.careerInterests}><Input id="career-profile-interests" placeholder="Software development, Data analytics" value={profileForm.careerInterests} onChange={(event) => updateForm("careerInterests", event.target.value)} /></ProfileField>
                 <div className="flex items-center gap-3 rounded-lg border p-3"><input id="career-location-recommendations" type="checkbox" checked={profileForm.locationRecommendationsEnabled} onChange={(event) => updateForm("locationRecommendationsEnabled", event.target.checked)} className="size-4 accent-primary" /><Label htmlFor="career-location-recommendations" className="cursor-pointer leading-5">Use my saved location for nearby recommendations</Label></div>
                 <div className="space-y-2 sm:col-span-2"><Label htmlFor="career-profile-objective">Career objective</Label><Textarea id="career-profile-objective" rows={3} value={profileForm.careerObjective} onChange={(event) => updateForm("careerObjective", event.target.value)} placeholder="What kind of work are you aiming for?" />{profileErrors.careerObjective && <p className="text-sm text-destructive">{profileErrors.careerObjective}</p>}</div>
@@ -391,26 +396,15 @@ export default function StudentCareerProfilePage() {
               </CardContent></Card>
             </form>
 
-            <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><GraduationCap className="size-5 text-primary" />My skills</CardTitle><CardDescription>Add as many skills as you need. Every percentage below is a student self-assessment, not a verified test score.</CardDescription></CardHeader><CardContent className="space-y-5">
-              <form onSubmit={(event) => { event.preventDefault(); setSkillError(""); const parsed = studentSkillSchema.safeParse({ skillName, category: skillCategory, selfAssessedPercentage: skillScore, yearsExperience: skillExperience }); if (!parsed.success) { setSkillError(parsed.error.issues[0]?.message ?? "Check the skill details."); return; } addSkillMutation.mutate(parsed.data); }} className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-2 lg:grid-cols-5">
+            <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><GraduationCap className="size-5 text-primary" />My skills</CardTitle><CardDescription>Add as many skills as you need. Every star rating is a student self-assessment, not a verified test score.</CardDescription></CardHeader><CardContent className="space-y-5">
+              <form onSubmit={(event) => { event.preventDefault(); setSkillError(""); const parsed = studentSkillSchema.safeParse({ skillName, category: skillCategory, selfAssessedPercentage: starRatingToPercentage(skillRating), yearsExperience: skillExperience }); if (!parsed.success) { setSkillError(parsed.error.issues[0]?.message ?? "Check the skill details."); return; } addSkillMutation.mutate({ skillName: parsed.data.skillName, category: parsed.data.category, selfRating: skillRating, yearsExperience: parsed.data.yearsExperience }); }} className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-2 lg:grid-cols-5">
                 <div className="space-y-2 lg:col-span-2"><Label htmlFor="new-career-skill">Skill name</Label><Input id="new-career-skill" value={skillName} onChange={(event) => setSkillName(event.target.value)} placeholder="e.g. Python" maxLength={100} /></div>
                 <div className="space-y-2"><Label htmlFor="new-career-skill-category">Category</Label><select id="new-career-skill-category" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={skillCategory} onChange={(event) => setSkillCategory(event.target.value as SkillCategory)}><option value="technical">Technical</option><option value="non_technical">Non-technical</option><option value="domain">Domain</option></select></div>
                 <div className="space-y-2"><Label htmlFor="new-career-skill-experience">Years’ experience</Label><Input id="new-career-skill-experience" type="number" min="0" max="80" step="0.1" value={skillExperience} onChange={(event) => setSkillExperience(event.target.value)} placeholder="Optional" /></div>
-                <div className="space-y-2"><Label htmlFor="new-career-skill-score">Self-rating: {skillScore}%</Label><input id="new-career-skill-score" aria-label="New skill self-assessment percentage" type="range" min="0" max="100" step="1" value={skillScore} onChange={(event) => setSkillScore(Number(event.target.value))} className="mt-3 w-full accent-primary" /></div>
+                <div className="space-y-2"><Label>Self-rating</Label><StarRatingInput label="New skill self-rating" value={skillRating} onChange={setSkillRating} /></div>
                 <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-5">{skillError && <p role="alert" className="text-sm text-destructive">{skillError}</p>}<Button type="submit" disabled={addSkillMutation.isPending} className="ml-auto"><Plus className="mr-2 size-4" />{addSkillMutation.isPending ? "Adding…" : "Add skill"}</Button></div>
               </form>
-              {skillsQuery.isLoading ? <div className="h-24 animate-pulse rounded-xl bg-muted/40" /> : !skills.length ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No skills yet. Add the skills you use or want to develop.</p> : <div className="space-y-3">{skills.map((skill) => <div key={skill.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-medium">{skill.skill_name}</h3><p className="mt-1 text-xs capitalize text-muted-foreground">{skill.category.replace("_", " ")} · Self-assessed</p></div><Button type="button" size="icon" variant="ghost" aria-label={`Remove ${skill.skill_name}`} disabled={deleteSkillMutation.isPending} onClick={() => { if (window.confirm(`Remove ${skill.skill_name} from your profile?`)) deleteSkillMutation.mutate(skill); }}><Trash2 className="size-4" /></Button></div><div className="mt-3 flex items-center gap-3"><input aria-label={`Self-assessed ${skill.skill_name} percentage`} type="range" min="0" max="100" step="1" value={skillDrafts[skill.id] ?? skill.self_assessed_percentage} onChange={(event) => setSkillDrafts((current) => ({ ...current, [skill.id]: Number(event.target.value) }))} className="w-full accent-primary" /><span className="w-12 text-right text-sm tabular-nums">{skillDrafts[skill.id] ?? skill.self_assessed_percentage}%</span><Button type="button" size="sm" variant="outline" disabled={updateSkillMutation.isPending || (skillDrafts[skill.id] ?? skill.self_assessed_percentage) === skill.self_assessed_percentage} onClick={() => updateSkillMutation.mutate({ skill, score: skillDrafts[skill.id] ?? skill.self_assessed_percentage })}>Save</Button></div></div>)}</div>}
-            </CardContent></Card>
-
-            <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><FileText className="size-5 text-primary" />Resumes and certificates</CardTitle><CardDescription>Files are private to your account and authorized administrators. PDF, JPG, JPEG, or PNG · up to 15 MB each. <Link to="/student/documents" className="font-medium text-primary underline">Open document manager</Link>.</CardDescription></CardHeader><CardContent className="space-y-4">
-              <form onSubmit={(event) => { event.preventDefault(); setDocumentError(""); uploadDocumentMutation.mutate(); }} className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="space-y-2"><Label htmlFor="career-document-type">Document type</Label><select id="career-document-type" className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={documentType} onChange={(event) => setDocumentType(event.target.value as "resume" | "cv" | "certificate" | "other")}><option value="resume">Resume</option><option value="cv">CV</option><option value="certificate">Certificate</option><option value="other">Other Documents</option></select></div>
-                <div className="space-y-2"><Label htmlFor="career-document-title">Title</Label><Input id="career-document-title" maxLength={160} value={documentTitle} onChange={(event) => setDocumentTitle(event.target.value)} placeholder="e.g. Internship certificate" /></div>
-                <div className="space-y-2 lg:col-span-2"><Label htmlFor="career-document-file">Choose file</Label><Input id="career-document-file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(event) => setDocumentFile(event.target.files?.[0] ?? null)} /></div>
-                <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-4">{documentError && <p role="alert" className="text-sm text-destructive">{documentError}</p>}<Button type="submit" disabled={uploadDocumentMutation.isPending} className="ml-auto"><Upload className="mr-2 size-4" />{uploadDocumentMutation.isPending ? "Uploading…" : "Upload privately"}</Button></div>
-              </form>
-              {documentsQuery.isLoading ? <div className="h-20 animate-pulse rounded-xl bg-muted/40" /> : !documentsQuery.data?.length ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No resumes or certificates uploaded yet.</p> : <div className="divide-y rounded-xl border">{documentsQuery.data.map((row) => <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{row.title}</p><p className="mt-1 text-xs capitalize text-muted-foreground">{row.document_type} · {row.original_filename} · {new Date(row.created_at).toLocaleDateString()}</p></div><div className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={() => void openDocument(row)}><Download className="mr-2 size-4" />Open</Button><Button type="button" size="icon" variant="ghost" aria-label={`Delete ${row.title}`} disabled={deleteDocumentMutation.isPending} onClick={() => { if (window.confirm(`Delete ${row.title}?`)) deleteDocumentMutation.mutate(row); }}><Trash2 className="size-4" /></Button></div></div>)}</div>}
-              <p className="text-xs text-muted-foreground">Resume text extraction and AI resume analysis are not enabled yet; files are stored securely and can be opened by you.</p>
+              {skillsQuery.isLoading ? <div className="h-24 animate-pulse rounded-xl bg-muted/40" /> : !skills.length ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">No skills yet. Add the skills you use or want to develop.</p> : <div className="space-y-3">{skills.map((skill) => { const rating = skillRatingDrafts[skill.id] ?? skill.self_rating ?? percentageToStarRating(skill.self_assessed_percentage); return <div key={skill.id} className="rounded-xl border p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-medium">{skill.skill_name}</h3><p className="mt-1 text-xs capitalize text-muted-foreground">{skill.category.replace("_", " ")} · Self-assessed</p></div><Button type="button" size="icon" variant="ghost" aria-label={`Remove ${skill.skill_name}`} disabled={deleteSkillMutation.isPending} onClick={() => { if (window.confirm(`Remove ${skill.skill_name} from your profile?`)) deleteSkillMutation.mutate(skill); }}><Trash2 className="size-4" /></Button></div><div className="mt-3 flex flex-wrap items-end justify-between gap-3"><div><Label>Self-rating</Label><StarRatingInput label={`Self-rating for ${skill.skill_name}`} value={rating} onChange={(value) => setSkillRatingDrafts((current) => ({ ...current, [skill.id]: value }))} /></div><Button type="button" size="sm" variant="outline" disabled={updateSkillMutation.isPending || rating === skill.self_rating} onClick={() => updateSkillMutation.mutate({ skill, rating })}>Save</Button></div></div>; })}</div>}
             </CardContent></Card>
 
             <SkillProgressChart history={(historyQuery.data ?? []) as SkillHistory[]} skills={skills as StudentSkill[]} />

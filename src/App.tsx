@@ -43,7 +43,8 @@ function RoutedApplication() {
         <Route path="/student/guidance" element={<Index />} />
         <Route path="/student/register" element={<StudentRegistrationPage />} />
         <Route path="/student/profile" element={<StudentCareerProfilePage />} />
-        <Route path="/student/documents" element={<StudentDocumentsPage />} />
+        <Route path="/student/certificates" element={<StudentDocumentsPage />} />
+        <Route path="/student/documents" element={<Navigate to="/student/certificates" replace />} />
         <Route path="/student/skills" element={<StudentSkillsPage />} />
         <Route path="/student/recommendations" element={<StudentJobRecommendationsPage />} />
         <Route path="/student/jobs" element={<StudentJobSearchPage />} />

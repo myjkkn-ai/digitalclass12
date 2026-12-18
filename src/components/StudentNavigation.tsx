@@ -3,7 +3,7 @@ import { NavLink } from "react-router-dom";
 const navItems = [
   ["/student", "Student Dashboard", true],
   ["/student/profile", "Career Profile"],
-  ["/student/documents", "My Documents"],
+  ["/student/certificates", "My Certificates"],
   ["/student/skills", "My Skills"],
   ["/student/assessment", "Skill Assessment"],
   ["/student/recommendations", "Job Recommendations"],

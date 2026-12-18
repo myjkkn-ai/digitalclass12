@@ -9,4 +9,5 @@
 - Student learning-file previews stream through the authenticated `student-learning-resource` edge function, which checks current administrator or published-course access on every open; do not issue reusable storage URLs for this bucket.
 - Keep student self-registration isolated under `src/student-registration/`; store profile details in `public.profiles`, rely on Auth for passwords and email, and never assign student accounts admin roles.
 - Keep student career profiles, skills, assessments, job discovery, resumes, and applications isolated under `src/student-career/`; keep student-owned data behind owner policies and distinguish self-reported scores from verified results.
+- Keep Mappls location searches in the authenticated `mappls-location-search` edge function; never expose the Mappls API key to the browser.
 - Keep the student tutoring chat isolated under `src/student-chat/`; preserve browser-local threaded history and keep its launcher off administrator pages.

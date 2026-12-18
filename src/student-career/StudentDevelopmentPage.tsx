@@ -14,7 +14,7 @@ import LearningRoadmapTab from "./LearningRoadmapTab";
 import { StudentCareerNavigation } from "./StudentCareerShared";
 
 type StudentIdentity = { id: string; email: string | null };
-const tabs = ["resumes", "records", "learning"] as const;
+const tabs = ["resumes", "projects", "learning"] as const;
 
 export default function StudentDevelopmentPage() {
   const [user, setUser] = useState<StudentIdentity | null>(null);
@@ -24,7 +24,8 @@ export default function StudentDevelopmentPage() {
   const [signInError, setSignInError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const selectedTab = tabs.includes(searchParams.get("tab") as typeof tabs[number]) ? searchParams.get("tab")! : "resumes";
+  const requestedTab = searchParams.get("tab");
+  const selectedTab = requestedTab === "records" ? "projects" : tabs.includes(requestedTab as typeof tabs[number]) ? requestedTab! : "resumes";
 
   useEffect(() => {
     let active = true;
@@ -83,7 +84,7 @@ export default function StudentDevelopmentPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">
-        <div><p className="flex items-center gap-2 text-sm font-medium text-primary"><GraduationCap className="size-4" />Built around real skills and current listings</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Career Toolkit</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Create resume versions, record projects and credentials, and build a learning plan from verified job requirements. This is a career-development area, separate from your school courses.</p></div>
+        <div><p className="flex items-center gap-2 text-sm font-medium text-primary"><GraduationCap className="size-4" />Built around real skills and current listings</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Career Toolkit</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Create resume versions, record personal projects, and build a learning plan from verified job requirements. This is a career-development area, separate from your school courses.</p></div>
 
         {sessionLoading ? <div className="h-44 animate-pulse rounded-2xl border bg-muted/40" /> : !user ? (
           <Card className="mx-auto max-w-xl border-border/70 shadow-none"><CardHeader><CardTitle>Sign in to your student account</CardTitle><CardDescription>Your resumes, project records, and learning plans are private to your account.</CardDescription></CardHeader><CardContent className="space-y-4">
@@ -94,11 +95,11 @@ export default function StudentDevelopmentPage() {
           <Tabs value={selectedTab} onValueChange={setTab} className="space-y-5">
             <TabsList className="grid h-auto w-full grid-cols-1 gap-1 sm:grid-cols-3">
               <TabsTrigger value="resumes" className="min-h-10"><FileText className="mr-2 size-4" />Resume Builder</TabsTrigger>
-              <TabsTrigger value="records" className="min-h-10"><FileBadge className="mr-2 size-4" />Projects &amp; Certificates</TabsTrigger>
+              <TabsTrigger value="projects" className="min-h-10"><FileBadge className="mr-2 size-4" />Projects</TabsTrigger>
               <TabsTrigger value="learning" className="min-h-10"><GraduationCap className="mr-2 size-4" />Learning Plans</TabsTrigger>
             </TabsList>
             <TabsContent value="resumes" className="mt-0"><ResumeBuilderTab profileId={user.id} email={user.email ?? ""} /></TabsContent>
-            <TabsContent value="records" className="mt-0"><ProjectsCertificationsTab profileId={user.id} /></TabsContent>
+            <TabsContent value="projects" className="mt-0"><ProjectsCertificationsTab profileId={user.id} mode="projects" /></TabsContent>
             <TabsContent value="learning" className="mt-0"><LearningRoadmapTab profileId={user.id} /></TabsContent>
           </Tabs>
         )}

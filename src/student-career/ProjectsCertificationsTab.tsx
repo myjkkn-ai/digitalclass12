@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { Award, ExternalLink, FolderKanban, Pencil, Plus, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -22,7 +21,9 @@ const emptyCertification: CertificationForm = { title: "", issuer: "", issuedOn:
 const commaList = (value: string) => [...new Set(value.split(",").map((entry) => entry.trim()).filter(Boolean))].slice(0, 20);
 const dateInput = (value: string | null) => value ? value.slice(0, 10) : "";
 
-export default function ProjectsCertificationsTab({ profileId }: { profileId: string }) {
+type ProjectsCertificationsMode = "projects" | "certificates" | "all";
+
+export default function ProjectsCertificationsTab({ profileId, mode = "projects" }: { profileId: string; mode?: ProjectsCertificationsMode }) {
   const queryClient = useQueryClient();
   const [project, setProject] = useState<ProjectForm>(emptyProject);
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
@@ -33,6 +34,7 @@ export default function ProjectsCertificationsTab({ profileId }: { profileId: st
 
   const projectsQuery = useQuery({
     queryKey: ["student-projects", profileId],
+    enabled: mode !== "certificates",
     queryFn: async () => {
       const { data, error } = await supabase.from("student_projects").select("*").eq("profile_id", profileId).order("updated_at", { ascending: false });
       if (error) throw error;
@@ -41,6 +43,7 @@ export default function ProjectsCertificationsTab({ profileId }: { profileId: st
   });
   const certificationsQuery = useQuery({
     queryKey: ["student-certifications", profileId],
+    enabled: mode !== "projects",
     queryFn: async () => {
       const { data, error } = await supabase.from("student_certifications").select("*").eq("profile_id", profileId).order("updated_at", { ascending: false });
       if (error) throw error;
@@ -134,9 +137,9 @@ export default function ProjectsCertificationsTab({ profileId }: { profileId: st
 
   return (
     <div className="space-y-6">
-      <div><p className="text-sm text-muted-foreground">Keep evidence of what you have built and learned.</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">Projects &amp; Certificates</h2></div>
-      <div className="grid items-start gap-6 xl:grid-cols-2">
-        <section className="space-y-4" aria-labelledby="projects-heading">
+      <div><p className="text-sm text-muted-foreground">Keep evidence of what you have built and learned.</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">{mode === "projects" ? "Projects" : mode === "certificates" ? "Certificate records" : "Projects & Certificates"}</h2></div>
+      <div className={`grid items-start gap-6 ${mode === "all" ? "xl:grid-cols-2" : ""}`}>
+        {mode !== "certificates" && <section className="space-y-4" aria-labelledby="projects-heading">
           <Card className="border-border/70 shadow-none" id="project-record-form"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><FolderKanban className="size-4 text-primary" />{editingProjectId ? "Edit project" : "Add a project"}</CardTitle><CardDescription>Project details are self-reported and will not be shown as independently verified.</CardDescription></CardHeader><CardContent>
             <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setProjectError(""); saveProjectMutation.mutate(project); }} className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-2"><Label htmlFor="project-title">Project name</Label><Input id="project-title" maxLength={140} required value={project.title} onChange={(event) => setProject((current) => ({ ...current, title: event.target.value }))} /></div>
@@ -154,9 +157,9 @@ export default function ProjectsCertificationsTab({ profileId }: { profileId: st
           <div className="space-y-3"><h3 id="projects-heading" className="font-semibold">Your projects <span className="text-sm font-normal text-muted-foreground">({projectsQuery.data?.length ?? 0})</span></h3>
             {projectsQuery.isLoading ? <div className="h-24 animate-pulse rounded-xl bg-muted/40" /> : projectsQuery.error ? <p role="alert" className="text-sm text-destructive">Projects could not be loaded. Refresh and try again.</p> : !projectsQuery.data?.length ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No projects recorded yet.</p> : projectsQuery.data.map((row) => <Card key={row.id} className="border-border/70 shadow-none"><CardContent className="space-y-3 p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h4 className="break-words font-medium">{row.title}</h4><p className="mt-1 text-xs text-muted-foreground">{row.role || "Project contributor"} · Self-reported</p></div><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={`Edit project ${row.title}`} onClick={() => editProject(row)}><Pencil className="size-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label={`Remove project ${row.title}`} disabled={deleteProjectMutation.isPending} onClick={() => { if (window.confirm(`Remove “${row.title}” from your profile?`)) deleteProjectMutation.mutate(row.id); }}><Trash2 className="size-4" /></Button></div></div>{row.description && <p className="whitespace-pre-wrap text-sm leading-5 text-muted-foreground">{row.description}</p>}{row.technologies.length > 0 && <div className="flex flex-wrap gap-1.5">{row.technologies.map((tag) => <Badge key={tag} variant="secondary" className="font-normal">{tag}</Badge>)}</div>}<div className="flex flex-wrap gap-3 text-xs">{row.repository_url && <a className="inline-flex items-center text-primary underline" href={row.repository_url} target="_blank" rel="noreferrer">Repository <ExternalLink className="ml-1 size-3" /></a>}{row.demo_url && <a className="inline-flex items-center text-primary underline" href={row.demo_url} target="_blank" rel="noreferrer">Live demo <ExternalLink className="ml-1 size-3" /></a>}</div></CardContent></Card>)}
           </div>
-        </section>
+        </section>}
 
-        <section className="space-y-4" aria-labelledby="certifications-heading">
+        {mode !== "projects" && <section className="space-y-4" aria-labelledby="certifications-heading">
           <Card className="border-border/70 shadow-none" id="certification-record-form"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><Award className="size-4 text-primary" />{editingCertificationId ? "Edit certificate record" : "Add a certificate"}</CardTitle><CardDescription>These are self-reported credential details, not independently verified certificates.</CardDescription></CardHeader><CardContent>
             <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setCertificationError(""); saveCertificationMutation.mutate(certification); }} className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-2"><Label htmlFor="certification-title">Certificate name</Label><Input id="certification-title" maxLength={180} required value={certification.title} onChange={(event) => setCertification((current) => ({ ...current, title: event.target.value }))} /></div>
@@ -170,9 +173,9 @@ export default function ProjectsCertificationsTab({ profileId }: { profileId: st
             </form>
           </CardContent></Card>
           <div className="space-y-3"><h3 id="certifications-heading" className="font-semibold">Your certificates <span className="text-sm font-normal text-muted-foreground">({certificationsQuery.data?.length ?? 0})</span></h3>
-            {certificationsQuery.isLoading ? <div className="h-24 animate-pulse rounded-xl bg-muted/40" /> : certificationsQuery.error ? <p role="alert" className="text-sm text-destructive">Certificate records could not be loaded. Refresh and try again.</p> : !certificationsQuery.data?.length ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No certificate records yet. You can add a record here and upload its file privately from your <Link to="/student/profile" className="font-medium text-primary underline">Career Profile</Link>.</p> : certificationsQuery.data.map((row) => <Card key={row.id} className="border-border/70 shadow-none"><CardContent className="flex items-start justify-between gap-3 p-4"><div className="min-w-0"><h4 className="break-words font-medium">{row.title}</h4><p className="mt-1 text-sm text-muted-foreground">{row.issuing_organization}</p><p className="mt-1 text-xs text-muted-foreground">Self-reported · not independently verified{row.issued_on ? ` · Issued ${new Date(`${row.issued_on}T00:00:00`).toLocaleDateString()}` : ""}</p>{row.related_skills.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{row.related_skills.map((tag) => <Badge key={tag} variant="secondary" className="font-normal">{tag}</Badge>)}</div>}{row.credential_url && <a className="mt-2 inline-flex items-center text-xs text-primary underline" href={row.credential_url} target="_blank" rel="noreferrer">Open credential <ExternalLink className="ml-1 size-3" /></a>}</div><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={`Edit certificate ${row.title}`} onClick={() => editCertification(row)}><Pencil className="size-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label={`Remove certificate ${row.title}`} disabled={deleteCertificationMutation.isPending} onClick={() => { if (window.confirm(`Remove “${row.title}” from your profile?`)) deleteCertificationMutation.mutate(row.id); }}><Trash2 className="size-4" /></Button></div></CardContent></Card>)}
+            {certificationsQuery.isLoading ? <div className="h-24 animate-pulse rounded-xl bg-muted/40" /> : certificationsQuery.error ? <p role="alert" className="text-sm text-destructive">Certificate records could not be loaded. Refresh and try again.</p> : !certificationsQuery.data?.length ? <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No certificate records yet. Add a credential record here and upload its file in the Resumes and Certificates section on this page.</p> : certificationsQuery.data.map((row) => <Card key={row.id} className="border-border/70 shadow-none"><CardContent className="flex items-start justify-between gap-3 p-4"><div className="min-w-0"><h4 className="break-words font-medium">{row.title}</h4><p className="mt-1 text-sm text-muted-foreground">{row.issuing_organization}</p><p className="mt-1 text-xs text-muted-foreground">Self-reported · not independently verified{row.issued_on ? ` · Issued ${new Date(`${row.issued_on}T00:00:00`).toLocaleDateString()}` : ""}</p>{row.related_skills.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{row.related_skills.map((tag) => <Badge key={tag} variant="secondary" className="font-normal">{tag}</Badge>)}</div>}{row.credential_url && <a className="mt-2 inline-flex items-center text-xs text-primary underline" href={row.credential_url} target="_blank" rel="noreferrer">Open credential <ExternalLink className="ml-1 size-3" /></a>}</div><div className="flex shrink-0 gap-1"><Button type="button" size="icon" variant="ghost" aria-label={`Edit certificate ${row.title}`} onClick={() => editCertification(row)}><Pencil className="size-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label={`Remove certificate ${row.title}`} disabled={deleteCertificationMutation.isPending} onClick={() => { if (window.confirm(`Remove “${row.title}” from your profile?`)) deleteCertificationMutation.mutate(row.id); }}><Trash2 className="size-4" /></Button></div></CardContent></Card>)}
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   );

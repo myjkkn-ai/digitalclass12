@@ -27,7 +27,7 @@
 - [x] Add a separate evidence page with feedback submission trends, star-rating distribution, and status counts.
 - [x] Add separate student/admin navigation and exact requested URLs without disturbing the existing learning pages.
 - [ ] Verify student ownership restrictions and admin-only feedback management with real signed-in test flows; waits on confirmed admin/student accounts.
-- [ ] Verify email confirmation, Google sign-in, student registration, and email/password login using real student credentials; waits on inbox access and provider flow.
+- [ ] Verify email confirmation and student email/password registration/login with an owner-authorized test account; no inbox credentials were provided.
 
 # Student Career Platform
 
@@ -35,8 +35,14 @@
 - [x] Use transparent skill averages and the requested match bands for career recommendations; remove sample progress trends.
 - [x] Add a signed-in student career profile, unlimited self-assessed skills, profile completion details, and database-recorded progress history.
 - [x] Add private resume/certificate uploads with student-owned storage, signed file access, and administrator access controls.
-- [x] Add a dedicated document manager for private PDF/JPG/PNG resumes, CVs, certificates, and other documents with preview, download, and delete.
-- [x] Add a dedicated skill manager with live-feed skill suggestions, multi-select, self-ratings, student-chosen target percentages, and progress-to-target tracking.
+- [x] Add a dedicated document manager for private PDF/DOC/DOCX resumes, PDF/JPG/PNG certificates, and other documents with preview, download, and delete.
+- [x] Keep resume and certificate file management only on My Certificates while preserving existing student documents.
+- [x] Add 1–5 star self-ratings to Career Profile and the skill manager, with saved ratings loaded after refresh.
+- [x] Add independent structured Indian location autocomplete for current and preferred job locations through authenticated Mappls search.
+- [x] Add managed Google sign-in to student sign-in and registration; provider is enabled and hosted redirect addresses are allowed.
+- [ ] Add `MAPPLS_API_KEY` in Project Settings → Secrets and verify live Indian location suggestions.
+- [ ] Complete Google sign-in and student email/password registration/login with an owner-authorized student account; the sandbox did not complete an external Google sign-in.
+- [x] Keep the dedicated skill manager with live-feed skill suggestions, multi-select, student-chosen target percentages, and progress-to-target tracking.
 - [x] Save question-level assessment answer snapshots securely and let students review their selected and correct answers.
 - [ ] Verify career-profile field edits and an actual employer-side application with a real student account; the app can only open the source application page.
 - [x] Add server-scored technical, code-reading, aptitude, and written-communication quizzes; keep saved results separate from self-assessments.

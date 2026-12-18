@@ -727,6 +727,7 @@ export type Database = {
           created_at: string
           current_academic_year: number | null
           current_location: string | null
+          current_location_details: Json | null
           current_semester: number | null
           current_semester_label: string | null
           date_of_birth: string | null
@@ -745,6 +746,7 @@ export type Database = {
           phone_number: string | null
           portfolio_url: string | null
           preferences: NonNullable<Json>
+          preferred_location_details: Json | null
           preferred_locations: string[]
           updated_at: string
         }
@@ -760,6 +762,7 @@ export type Database = {
           created_at?: string
           current_academic_year?: number | null
           current_location?: string | null
+          current_location_details?: Json | null
           current_semester?: number | null
           current_semester_label?: string | null
           date_of_birth?: string | null
@@ -778,6 +781,7 @@ export type Database = {
           phone_number?: string | null
           portfolio_url?: string | null
           preferences?: NonNullable<Json>
+          preferred_location_details?: Json | null
           preferred_locations?: string[]
           updated_at?: string
         }
@@ -792,6 +796,7 @@ export type Database = {
           created_at?: string
           current_academic_year?: number | null
           current_location?: string | null
+          current_location_details?: Json | null
           current_semester?: number | null
           current_semester_label?: string | null
           date_of_birth?: string | null
@@ -810,6 +815,7 @@ export type Database = {
           phone_number?: string | null
           portfolio_url?: string | null
           preferences?: NonNullable<Json>
+          preferred_location_details?: Json | null
           preferred_locations?: string[]
           updated_at?: string
         }
@@ -1402,6 +1408,7 @@ export type Database = {
           id: string
           profile_id: string
           self_assessed_percentage: number
+          self_rating: number
           skill_name: string
           target_percentage: number | null
           updated_at: string
@@ -1414,6 +1421,7 @@ export type Database = {
           id?: string
           profile_id: string
           self_assessed_percentage?: number
+          self_rating?: number
           skill_name: string
           target_percentage?: number | null
           updated_at?: string
@@ -1425,6 +1433,7 @@ export type Database = {
           id?: string
           profile_id?: string
           self_assessed_percentage?: number
+          self_rating?: number
           skill_name?: string
           target_percentage?: number | null
           updated_at?: string

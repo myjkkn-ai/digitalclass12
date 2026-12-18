@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { NavLink, useSearchParams } from "react-router-dom";
+import { NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { BookOpen, FileText, LogOut, PlayCircle, Search } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
+import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { makeLessonViewActivity } from "./activity";
@@ -22,12 +24,14 @@ function errorMessage(error: unknown) {
 }
 
 export default function StudentCoursesPage() {
+  const navigate = useNavigate();
   const [user, setUser] = useState<StudentIdentity | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [signInError, setSignInError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
+  const [googleConnecting, setGoogleConnecting] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get("q") ?? "";
   const selectedCourse = searchParams.get("course") ?? "all";
@@ -125,6 +129,25 @@ export default function StudentCoursesPage() {
     }
   };
 
+  const continueWithGoogle = async () => {
+    if (signingIn || googleConnecting) return;
+    setGoogleConnecting(true);
+    setSignInError("");
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/student/register?google=1` });
+      if (result.error) {
+        setSignInError("Google sign-in could not be completed. Try again or use your school email and password.");
+        return;
+      }
+      if (result.redirected) return;
+      navigate("/student/register?google=1", { replace: true });
+    } catch {
+      setSignInError("Google sign-in was cancelled or could not be completed. Try again or use your school email and password.");
+    } finally {
+      setGoogleConnecting(false);
+    }
+  };
+
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) toast.error("You could not be signed out. Please try again.");
@@ -195,6 +218,8 @@ export default function StudentCoursesPage() {
               {signInError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{signInError}</p>}
               <Button type="submit" disabled={signingIn} className="w-full">{signingIn ? "Signing in…" : "Sign in"}</Button>
             </form>
+            <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" /><span>or</span><span className="h-px flex-1 bg-border" /></div>
+            <GoogleSignInButton label="Sign in with Google" disabled={signingIn || googleConnecting} loading={googleConnecting} onClick={() => void continueWithGoogle()} />
             <p className="mt-4 text-center text-sm text-muted-foreground">New to DigiLearn? <NavLink to="/student/register" className="font-medium text-primary underline-offset-4 hover:underline">Create a student account</NavLink></p>
           </CardContent></Card>
         ) : (

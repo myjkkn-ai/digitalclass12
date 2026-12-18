@@ -302,6 +302,13 @@
       "when": 1797591731411,
       "tag": "0042_secure_multi_admin_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797594632942,
+      "tag": "0043_student_location_and_star_rating_fields",
+      "breakpoints": true
     }
   ]
 }

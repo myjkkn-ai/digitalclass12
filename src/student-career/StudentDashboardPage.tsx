@@ -8,7 +8,7 @@ import { StudentCareerPage, StudentSignInCard, useStudentAccount } from "./Stude
 
 const dashboardCards = [
   { title: "Student Profile", description: "Update your personal and career details.", href: "/student/profile", icon: UserRound, value: "Profile" },
-  { title: "My Documents", description: "Preview and manage private career documents.", href: "/student/documents", icon: FileText, key: "documents" },
+  { title: "My Certificates", description: "Preview and manage private resumes and certificates.", href: "/student/certificates", icon: FileText, key: "documents" },
   { title: "My Skills", description: "Add skills, self-ratings, and personal targets.", href: "/student/skills", icon: GraduationCap, key: "skills" },
   { title: "Skill Assessment", description: "Take a scored quiz and review saved answers.", href: "/student/assessment", icon: ClipboardCheck, key: "assessments" },
   { title: "Job Recommendations", description: "See real open roles matched to your skills.", href: "/student/recommendations", icon: Sparkles, value: "Explore" },
