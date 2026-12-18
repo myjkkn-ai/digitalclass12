@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createChatThread,
-  DIGILEARN_CHAT_STORAGE_KEY,
+  chatStorageKey,
   readChatThreads,
   titleFromFirstQuestion,
   writeChatThreads,
@@ -19,15 +19,16 @@ describe("DigiLearn browser chat history", () => {
     const first = { ...createChatThread("thread-a", "2026-01-01T00:00:00.000Z"), title: "Physics" };
     const second = { ...createChatThread("thread-b", "2026-01-02T00:00:00.000Z"), title: "Tamil" };
 
-    expect(writeChatThreads(storage, [first, second])).toBe(true);
-    expect(readChatThreads(storage)).toEqual([second, first]);
-    expect(storage.getItem(DIGILEARN_CHAT_STORAGE_KEY)).toContain("thread-a");
+    expect(writeChatThreads(storage, "student-a", [first, second])).toBe(true);
+    expect(readChatThreads(storage, "student-a")).toEqual([second, first]);
+    expect(storage.getItem(chatStorageKey("student-a"))).toContain("thread-a");
+    expect(readChatThreads(storage, "student-b")).toEqual([]);
   });
 
   it("ignores malformed browser data without crashing", () => {
     const storage = new MemoryStorage();
-    storage.setItem(DIGILEARN_CHAT_STORAGE_KEY, "not-json");
-    expect(readChatThreads(storage)).toEqual([]);
+    storage.setItem(chatStorageKey("student-a"), "not-json");
+    expect(readChatThreads(storage, "student-a")).toEqual([]);
   });
 
   it("creates a concise readable title from the first question", () => {

@@ -1,4 +1,8 @@
-export const DIGILEARN_CHAT_STORAGE_KEY = "digilearn-ai:conversations:v3";
+export const DIGILEARN_CHAT_STORAGE_PREFIX = "digilearn-ai:conversations:v3:";
+
+export function chatStorageKey(studentId: string): string {
+  return `${DIGILEARN_CHAT_STORAGE_PREFIX}${studentId}`;
+}
 
 export type DigiLearnChatMessage = {
   id: string;
@@ -39,9 +43,9 @@ function isChatThread(value: unknown): value is DigiLearnChatThread {
     && value.messages.every(isChatMessage);
 }
 
-export function readChatThreads(storage: ChatStorage): DigiLearnChatThread[] {
+export function readChatThreads(storage: ChatStorage, studentId: string): DigiLearnChatThread[] {
   try {
-    const raw = storage.getItem(DIGILEARN_CHAT_STORAGE_KEY);
+    const raw = storage.getItem(chatStorageKey(studentId));
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -56,9 +60,9 @@ export function readChatThreads(storage: ChatStorage): DigiLearnChatThread[] {
   }
 }
 
-export function writeChatThreads(storage: ChatStorage, threads: DigiLearnChatThread[]): boolean {
+export function writeChatThreads(storage: ChatStorage, studentId: string, threads: DigiLearnChatThread[]): boolean {
   try {
-    storage.setItem(DIGILEARN_CHAT_STORAGE_KEY, JSON.stringify(threads));
+    storage.setItem(chatStorageKey(studentId), JSON.stringify(threads));
     return true;
   } catch {
     return false;

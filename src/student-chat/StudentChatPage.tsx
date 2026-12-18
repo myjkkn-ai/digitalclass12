@@ -92,11 +92,9 @@ function friendlyStatusMessage(status: number): string {
 export default function StudentChatPage() {
   const { threadId } = useParams();
   const navigate = useNavigate();
-  const [threads, setThreads] = useState<DigiLearnChatThread[]>(() => {
-    if (typeof window === "undefined") return [];
-    return readChatThreads(window.localStorage);
-  });
+  const [threads, setThreads] = useState<DigiLearnChatThread[]>([]);
   const [accountAccess, setAccountAccess] = useState<"checking" | "student" | "signed-out" | "restricted" | "error">("checking");
+  const [studentId, setStudentId] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [status, setStatus] = useState<ChatStatus>("ready");
   const [requestError, setRequestError] = useState("");
@@ -111,6 +109,9 @@ export default function StudentChatPage() {
   useEffect(() => {
     let active = true;
     const syncSession = async () => {
+      setAccountAccess("checking");
+      setStudentId(null);
+      setThreads([]);
       const { data, error } = await supabase.auth.getUser();
       if (!active) return;
       if (error || !data.user) {
@@ -123,7 +124,11 @@ export default function StudentChatPage() {
       ]);
       if (!active) return;
       if (adminError || moderatorError) setAccountAccess("error");
-      else setAccountAccess(isAdmin === true || isModerator === true ? "restricted" : "student");
+      else if (isAdmin === true || isModerator === true) setAccountAccess("restricted");
+      else {
+        setStudentId(data.user.id);
+        setAccountAccess("student");
+      }
     };
     const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
       queueMicrotask(() => { if (active) void syncSession(); });
@@ -133,12 +138,12 @@ export default function StudentChatPage() {
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const stored = readChatThreads(window.localStorage);
+    if (typeof window === "undefined" || !studentId) return;
+    const stored = readChatThreads(window.localStorage, studentId);
     if (!threadId) {
       const initial = stored[0] ?? createChatThread(crypto.randomUUID());
       const next = stored.length ? stored : [initial];
-      if (!stored.length) writeChatThreads(window.localStorage, next);
+      if (!stored.length) writeChatThreads(window.localStorage, studentId, next);
       setThreads(next);
       navigate(`/student/chat/${initial.id}`, { replace: true });
       return;
@@ -150,12 +155,12 @@ export default function StudentChatPage() {
     if (!stored.some((thread) => thread.id === threadId)) {
       const created = createChatThread(threadId);
       const next = [created, ...stored];
-      writeChatThreads(window.localStorage, next);
+      writeChatThreads(window.localStorage, studentId, next);
       setThreads(next);
       return;
     }
     setThreads(stored);
-  }, [threadId, navigate]);
+  }, [threadId, navigate, studentId]);
 
   useEffect(() => {
     if (accountAccess === "student" && threadId) {
@@ -166,14 +171,14 @@ export default function StudentChatPage() {
   const updateThread = (id: string, update: (thread: DigiLearnChatThread) => DigiLearnChatThread) => {
     setThreads((current) => {
       const next = current.map((thread) => thread.id === id ? update(thread) : thread);
-      if (typeof window !== "undefined") writeChatThreads(window.localStorage, next);
+      if (typeof window !== "undefined" && studentId) writeChatThreads(window.localStorage, studentId, next);
       return next;
     });
   };
 
   const sendQuestion = async (rawQuestion: string, retry = false) => {
     const text = rawQuestion.trim();
-    if (!text || !activeThread || isSendingRef.current || accountAccess !== "student") return;
+    if (!text || !activeThread || !studentId || isSendingRef.current || accountAccess !== "student") return;
     isSendingRef.current = true;
     setStatus("submitted");
     setRequestError("");
@@ -262,10 +267,10 @@ export default function StudentChatPage() {
   };
 
   const createNewChat = () => {
-    if (isSending) return;
+    if (isSending || accountAccess !== "student" || !studentId) return;
     const created = createChatThread(crypto.randomUUID());
     const next = [created, ...threads];
-    if (typeof window !== "undefined") writeChatThreads(window.localStorage, next);
+    if (typeof window !== "undefined" && studentId) writeChatThreads(window.localStorage, studentId, next);
     setThreads(next);
     setRequestError("");
     setStatus("ready");
@@ -273,7 +278,7 @@ export default function StudentChatPage() {
   };
 
   const clearCurrentChat = () => {
-    if (!activeThread || isSending) return;
+    if (!activeThread || !studentId || accountAccess !== "student" || isSending) return;
     updateThread(activeThread.id, (thread) => ({ ...thread, title: "New chat", messages: [], updatedAt: new Date().toISOString() }));
     setRequestError("");
     setRetryQuestion("");
@@ -282,9 +287,9 @@ export default function StudentChatPage() {
   };
 
   const deleteCurrentChat = () => {
-    if (!activeThread || isSending) return;
+    if (!activeThread || !studentId || accountAccess !== "student" || isSending) return;
     const next = threads.filter((thread) => thread.id !== activeThread.id);
-    if (typeof window !== "undefined") writeChatThreads(window.localStorage, next);
+    if (typeof window !== "undefined") writeChatThreads(window.localStorage, studentId, next);
     setThreads(next);
     setRequestError("");
     navigate(next[0] ? `/student/chat/${next[0].id}` : "/student/chat", { replace: true });
@@ -325,7 +330,7 @@ export default function StudentChatPage() {
 
         <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <aside className="order-2 rounded-xl border bg-card p-3 lg:order-1 lg:min-h-[calc(100dvh-230px)]">
-            <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">Chat history</h2><Button type="button" size="sm" variant="outline" onClick={createNewChat} disabled={isSending}><MessageSquarePlus className="mr-2 size-4" />New chat</Button></div>
+            <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">Chat history</h2><Button type="button" size="sm" variant="outline" onClick={createNewChat} disabled={isSending || accountAccess !== "student"}><MessageSquarePlus className="mr-2 size-4" />New chat</Button></div>
             <Separator className="my-3" />
             <div className="max-h-36 space-y-1 overflow-y-auto lg:max-h-[calc(100dvh-380px)]">
               {threads.map((thread) => <Link key={thread.id} to={`/student/chat/${thread.id}`} className={`block truncate rounded-lg px-3 py-2 text-sm transition-colors ${thread.id === threadId ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>{thread.title}</Link>)}
@@ -350,7 +355,7 @@ export default function StudentChatPage() {
                     {!activeThread.messages.length && <ConversationEmptyState className="min-h-64" icon={<BookOpenCheck className="size-10" />} title="Hello Student! 👋 Welcome to DigiLearn AI." description="What would you like to learn today? Ask in English, Tamil, or Tanglish." />}
                     {activeThread.messages.map((message) => message.role === "assistant" && !message.content ? null : (
                       <div key={message.id} className="space-y-1">
-                        <Message from={message.role} className="max-w-full">
+                        <Message from={message.role} className="max-w-full" lang={/[\u0B80-\u0BFF]/.test(message.content) ? "ta" : "en"} data-testid={message.role === "assistant" ? "assistant-message" : "user-message"}>
                           <MessageContent className={message.role === "user" ? "group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground" : "bg-transparent p-0"}>
                             {message.role === "assistant" ? <MessageResponse>{message.content}</MessageResponse> : <p className="whitespace-pre-wrap leading-6">{message.content}</p>}
                           </MessageContent>
@@ -361,7 +366,7 @@ export default function StudentChatPage() {
                         </div>
                       </div>
                     ))}
-                    {status === "submitted" && <div className="flex items-center gap-2 px-2 text-sm text-muted-foreground"><BookOpenCheck className="size-4 text-primary" /><Shimmer>Thinking through your question…</Shimmer></div>}
+                    {isSending && <div role="status" className="flex items-center gap-2 px-2 text-sm text-muted-foreground"><BookOpenCheck className="size-4 text-primary" /><Shimmer>{status === "submitted" ? "Thinking through your question…" : "Writing your answer…"}</Shimmer></div>}
                     {requestError && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{requestError}{retryQuestion && lastRequestMessages.length > 0 && <Button type="button" variant="link" className="ml-2 h-auto p-0 text-destructive underline" disabled={isSending} onClick={() => void sendQuestion(retryQuestion, true)}>Try again</Button>}</div>}
                   </ConversationContent>
                   <ConversationScrollButton />
@@ -370,7 +375,7 @@ export default function StudentChatPage() {
                 {!activeThread.messages.length && <div className="flex flex-wrap gap-2 px-4 pb-2 sm:px-6">{quickQuestions.map((prompt) => <Button key={prompt} type="button" size="sm" variant="outline" onClick={() => void sendQuestion(prompt)} disabled={isSending}>{prompt}</Button>)}</div>}
                 <div className="border-t p-3 sm:p-4">
                   <PromptInput onSubmit={(message) => handleSubmit(message)} className="mx-auto max-w-4xl" aria-label="Ask DigiLearn AI">
-                    <PromptInputTextarea id="digilearn-chat-prompt" value={question} onChange={(event) => setQuestion(event.currentTarget.value)} maxLength={6000} placeholder="Ask your study question…" disabled={isSending} />
+                    <PromptInputTextarea id="digilearn-chat-prompt" aria-label="Ask DigiLearn AI" value={question} onChange={(event) => setQuestion(event.currentTarget.value)} maxLength={6000} placeholder="Ask your study question…" disabled={isSending} />
                     <PromptInputFooter className="justify-end border-t border-border/70 px-2 pb-2 pt-2">
                       <span className="mr-auto text-xs text-muted-foreground">Enter to send · Shift+Enter for a new line</span>
                       <PromptInputSubmit status={status} disabled={isSending || !question.trim()} aria-label="Send message" />
