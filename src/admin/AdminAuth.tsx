@@ -106,7 +106,7 @@ export function AdminProtectedRoute() {
   if (loading) {
     return <div className="grid min-h-screen place-items-center bg-background text-muted-foreground">Checking administrator access…</div>;
   }
-  if (!user) return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
+  if (!user) return <Navigate to="/admin/login" replace state={{ from: `${location.pathname}${location.search}${location.hash}` }} />;
   if (!canEnterAdminPortal(accountActive, role)) return <Navigate to="/student" replace />;
   return <Outlet />;
 }

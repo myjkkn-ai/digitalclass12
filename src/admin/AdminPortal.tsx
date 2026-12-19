@@ -157,7 +157,7 @@ export default function AdminPortal() {
               <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <Button size="icon" variant="ghost" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <Sun className="size-4" /> : <Moon className="size-4" />}</Button>
                 <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground md:block">{user?.email}</span>
-                <Button size="sm" variant="outline" onClick={signOut}><LogOut className="mr-2 size-4" /><span className="hidden sm:inline">Logout</span></Button>
+                <Button size="sm" variant="outline" aria-label="Logout" onClick={signOut}><LogOut className="mr-2 size-4" /><span className="hidden sm:inline">Logout</span></Button>
               </div>
             </div>
           </header>

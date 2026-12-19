@@ -7,16 +7,17 @@ import { Label } from "@/components/ui/label";
 import { ThemeModeToggle } from "@/components/ThemeModeToggle";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "./AdminAuth";
-import { canAccessAdminPortal } from "./access";
+import { adminLoginDestination, canAccessAdminPortal } from "./access";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
   const location = useLocation();
+  const routeState = location.state as { from?: unknown; adminRegistrationComplete?: boolean } | null;
   const { refresh } = useAdminAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState(() => (location.state as { adminRegistrationComplete?: boolean } | null)?.adminRegistrationComplete
+  const [notice, setNotice] = useState(() => routeState?.adminRegistrationComplete
     ? "Administrator registration is complete. Sign in with your invited email and new password."
     : "");
   const [confirmationPending, setConfirmationPending] = useState(false);
@@ -74,7 +75,7 @@ export default function AdminLogin() {
       }
 
       await refresh();
-      navigate(isAdmin ? "/admin/dashboard" : "/admin/conversations", { replace: true });
+      navigate(isAdmin ? adminLoginDestination(routeState?.from) : "/admin/conversations", { replace: true });
     } catch {
       if (credentialsAccepted) await supabase.auth.signOut();
       setError("We couldn’t sign you in or verify administrator access. Please try again.");

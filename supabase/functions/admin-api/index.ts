@@ -3,15 +3,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4.6.6";
 import { canDeactivateAdministrator, canManuallyAssignRole, canRemoveAdministrator, hasActivePortalRole } from "./authorization.ts";
 import { recruiterSelectionCountQuery } from "./selected-applications.ts";
-
-const allowedOrigins = new Set([
-  "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
-  "https://cabfeb87-ae41-4077-ab94-2b461faf81fe.lovableproject.com",
-  "https://skilltrack-journey-guy.gptengineer.run",
-  "http://localhost:8080",
-  "http://localhost:5173",
-  "http://127.0.0.1:8080",
-]);
+import { isAllowedAdminPortalOrigin } from "../_shared/admin-portal-origins.ts";
 
 const RequestSchema = z.object({
   action: z.enum(["stats", "list-users", "update-user", "roles-list", "set-role", "student-feedback-metrics"]),
@@ -97,7 +89,7 @@ async function readAllRows<T>(
 
 Deno.serve(async (request: Request): Promise<Response> => {
   const origin = request.headers.get("Origin");
-  if (origin && !allowedOrigins.has(origin)) return jsonResponse({ error: "This website is not allowed to use the admin portal." }, 403, origin);
+  if (!isAllowedAdminPortalOrigin(origin)) return jsonResponse({ error: "This website is not allowed to use the admin portal." }, 403, origin);
   if (request.method === "OPTIONS") return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
   if (request.method !== "POST") return jsonResponse({ error: "This request is not supported." }, 405, origin);
 

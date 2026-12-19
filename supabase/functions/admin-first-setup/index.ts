@@ -1,19 +1,11 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { isAllowedAdminPortalOrigin } from "../_shared/admin-portal-origins.ts";
 import {
   canOpenFirstAdminSetup,
   matchesFirstAdminSetupCode,
   parseFirstAdminRegistration,
   parseFirstAdminStatusRequest,
 } from "./request.ts";
-
-const allowedOrigins = new Set([
-  "https://id-preview--cabfeb87-ae41-4077-ab94-2b461faf81fe.lovable.app",
-  "https://cabfeb87-ae41-4077-ab94-2b461faf81fe.lovableproject.com",
-  "https://skilltrack-journey-guy.gptengineer.run",
-  "http://localhost:8080",
-  "http://localhost:5173",
-  "http://127.0.0.1:8080",
-]);
 
 function jsonResponse(body: Record<string, unknown>, status: number, origin: string | null) {
   return new Response(JSON.stringify(body), {
@@ -92,7 +84,7 @@ async function hasAdminRole(baseUrl: string, serviceKey: string, userId: string)
 
 Deno.serve(async (request: Request): Promise<Response> => {
   const origin = request.headers.get("Origin");
-  if (origin && !allowedOrigins.has(origin)) return jsonResponse({ error: "This website cannot start first-administrator setup." }, 403, null);
+  if (!isAllowedAdminPortalOrigin(origin)) return jsonResponse({ error: "This website cannot start first-administrator setup." }, 403, null);
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": origin ?? "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS" } });
   }

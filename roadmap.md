@@ -122,7 +122,7 @@
 - [x] Browser-test the main student flow using a temporary student account and real feed listings: document upload/view/download/delete, skills/targets, scored quiz and saved-answer review, recommendations, location filters, company pages, and application tracking.
 - [ ] Complete the broader platform security/performance audit and verify profile-field edits with an owner-provided student account.
 - [x] Repair multi-administrator registration: verify sent invitations, complete registration server-side, and add admin account management without changing existing accounts.
-- [ ] Run real invitation tests with two administrator email addresses; the user confirmed multiple-admin access but has not supplied recipient addresses.
+- [ ] Verify the reported second admin account end to end; the owner says registration finished on the shared site, but live records show one admin role and no invitation record.
 
 # Selected Security Findings
 
