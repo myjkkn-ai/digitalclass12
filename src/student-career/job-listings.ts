@@ -23,13 +23,30 @@ export function uniqueById<T extends { id: string }>(rows: T[]): T[] {
 
 export function uniqueBySourceExternalId<T extends { id: string; source: string; external_id: string }>(rows: T[]): T[] {
   const seen = new Set<string>();
+  const seenSourcePages = new Set<string>();
   return rows.filter((row) => {
     const externalId = row.external_id.trim().toLocaleLowerCase();
     const key = externalId ? `${row.source.toLocaleLowerCase()}:${externalId}` : `id:${row.id}`;
-    if (seen.has(key)) return false;
+    const sourcePage = canonicalSourcePage("source_url" in row ? row.source_url : null)
+      ?? canonicalSourcePage("application_url" in row ? row.application_url : null);
+    const sourcePageKey = sourcePage ? `${row.source.toLocaleLowerCase()}:${sourcePage}` : null;
+    if (seen.has(key) || (sourcePageKey && seenSourcePages.has(sourcePageKey))) return false;
     seen.add(key);
+    if (sourcePageKey) seenSourcePages.add(sourcePageKey);
     return true;
   });
+}
+
+function canonicalSourcePage(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    return `${url.hostname.toLocaleLowerCase()}${path}`;
+  } catch {
+    return null;
+  }
 }
 
 export function chunksOf<T>(values: T[], size: number): T[][] {
@@ -103,7 +120,11 @@ export function rankJobsByLocationAndScore<T extends { published_at: string | nu
   return rows
     .map((row, index) => {
       const location = normalizeLocation([row.location, row.country].filter(Boolean).join(" "));
-      const preferenceMatch = preferred.some((place) => location.includes(place) || place.split(/\s+/).some((word) => word.length > 2 && location.split(/\s+/).includes(word)));
+      const locationWords = new Set(location.split(/\s+/).filter(Boolean));
+      const preferenceMatch = preferred.some((place) => {
+        const placeWords = place.split(/\s+/).filter(Boolean);
+        return placeWords.length > 0 && placeWords.every((word) => locationWords.has(word));
+      });
       const locationPriority = preferenceMatch ? 4 : isTamilNaduOrNearbyJob(row) ? 3 : isIndianJobLocation(row) ? 2 : row.is_remote ? 1 : 0;
       return { row, index, locationPriority, skillScore: scoreFor(row), published: row.published_at ? Date.parse(row.published_at) || 0 : 0 };
     })

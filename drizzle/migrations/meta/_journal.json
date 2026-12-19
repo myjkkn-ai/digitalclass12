@@ -505,6 +505,13 @@
       "when": 1797654150501,
       "tag": "0071_require_active_accounts_for_admin_data",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797659246685,
+      "tag": "0072_allow_jooble_job_listings",
+      "breakpoints": true
     }
   ]
 }

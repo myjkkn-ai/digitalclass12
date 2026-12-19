@@ -1,21 +1,25 @@
 # Digital Class 12 Admin Portal
 
 ## Job Finder local and international coverage
-- [x] Trace the current refresh sources and live listing distribution; confirmed the connected feeds contain Europe, UK, and remote posts only, with no current India listings.
-- [ ] Resolve the preview mismatch where the database holds 1,433 active listings but the Job Finder returns an empty result.
-- [ ] Add dynamic location, role, skill, salary, qualification, experience, job-type, and work-mode filters without inventing missing listing details.
+- [x] Trace the original refresh feeds (Europe, UK, remote) and expand them with country-specific Jooble results where keys are available.
+- [x] Correct the preview mismatch: the public query returned 1,433 active listings, while the added "Any work mode" filter incorrectly excluded them.
+- [x] Add dynamic location, role, skill, salary, qualification, experience, job-type, and work-mode filters without inventing missing listing details.
 - [x] Record Jooble as the selected source and defer Adzuna until its ongoing-use license is available.
-- [ ] Connect Jooble only for the countries whose owner-supplied keys are available.
-- [ ] Verify local-first keeps international listings available, test country/region filters and pagination, and confirm temporary test records are removed.
+- [x] Add validated server-side Jooble search for ten selected country markets, keeping credentials private and preserving original application links.
+- [x] Verify live listings for India, the US, Canada, Australia, Germany, France, UAE, Singapore, and Japan; test India pagination and persistence.
+- [x] Deduplicate repeated source pages in job discovery, recommendations, company listings, and resume-target choices without deleting stored records.
+- [x] Verify all 1,529 unique source pages, local-first retention, city/country filters, original links, and desktop/mobile controls.
+- [ ] Resolve the UK Jooble search's HTTP 403; the owner confirmed its key is active, but Jooble still denies that market request.
+- [ ] Expand beyond the ten enabled markets only when matching country keys or a licensed source are available.
 
 ## Job Finder, profile links, Project Ideas, and DigiLearn AI voice update
-- [x] Prioritize verified listings for saved/manual locations, Tamil Nadu, India, remote, and international jobs; keep India-source coverage truthful until a provider is chosen.
+- [x] Prioritize verified listings for saved/manual locations, Tamil Nadu, India, remote, and international jobs; keep source details truthful.
 - [x] Remove GitHub and portfolio contact-link fields from resume editing, preview, and PDF without changing project links or other profile details.
 - [x] Add 12 practical CS, AI/ML, web/full-stack, and analytics briefs to the existing published project catalog.
 - [x] Add browser speech recognition and response playback controls for English and Tamil in DigiLearn AI.
 - [x] Verify signed-in screens, job details, project records, location sorting/filter logic, removed links, voice controls, and mobile layout; browser speech interfaces used test doubles.
 - [ ] Confirm actual microphone permission and audible English/Tamil playback on a device browser; the sandbox used simulated speech APIs.
-- [x] Keep Job Finder on existing public feeds and administrator-reviewed company posts; the owner declined Careerjet because it requires sharing visitor IP and browser details, and India-local coverage remains unavailable.
+- [x] Keep Careerjet off because it requires forwarding visitor IP and browser details; Jooble searches send only the selected search term and location.
 
 ## DigiLearn AI website correction pass
 - [x] Keep the DigiLearn Welcome page at `/`, preserve the Admin Access and Student Register destinations, and return all signed-out roles to Welcome.
@@ -103,7 +107,7 @@
 - [x] Add real-data job search filters for skill, role, company, experience text, region, and profile/manual local text; label source coverage gaps and never show sample jobs.
 - [x] Add persistent job recommendations ranked from matching student skill ratings, with directly related assessment evidence as a tie-breaker and real Apply Now links.
 - [x] Add company-profile pages aggregated from active real job listings; show available logos, locations, and roles without inventing missing biographies or websites.
-- [ ] Add broader local or global sources only if an owner-approved provider meets the app’s visitor-data privacy requirements; add distance, visa, eligibility, and internship filters as trusted source data permits.
+- [ ] Resolve UK Jooble access and expand country coverage only with matching keys or a licensed source; add distance, visa, eligibility, and internship filters only when trusted data supports them.
 - [x] Add the private profile-aware AI Career Assistant with real active job-listing context and location-sharing preference respected.
 - [x] Add saved, job-specific skill-gap learning plans with curated resources and tracked steps from current verified listings.
 - [x] Complete the student resume and project-tools milestone: private project/certificate records, multi-version resume builder, AI feedback, and direct PDF downloads.

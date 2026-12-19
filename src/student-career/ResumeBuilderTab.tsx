@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { makeResumeContent, resumeContentSchema, type ResumeContent } from "./development";
 import { downloadResumePdf } from "./resume-pdf";
+import { uniqueBySourceExternalId } from "./job-listings";
 
 type ResumeRow = Tables<"student_resumes">;
 type ResumeReview = {
@@ -119,14 +120,14 @@ export default function ResumeBuilderTab({ profileId, email }: { profileId: stri
     queryKey: ["student-resume-target-jobs", profileId],
     queryFn: async () => {
       const { data, error } = await supabase.from("job_listings")
-        .select("id,title,company_name,location,country,required_skills,source")
+        .select("id,source,external_id,source_url,title,company_name,location,country,required_skills")
         .eq("is_active", true)
         .eq("approval_status", "approved")
         .order("published_at", { ascending: false, nullsFirst: false })
         .order("id")
         .limit(100);
       if (error) throw error;
-      return data ?? [];
+      return uniqueBySourceExternalId(data ?? []);
     },
   });
 

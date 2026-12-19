@@ -9,11 +9,11 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { filterJobListings, type JobRegionFilter } from "./job-filters";
-import { loadPagedRows, uniqueById } from "./job-listings";
+import { loadPagedRows, uniqueBySourceExternalId } from "./job-listings";
 import { StudentCareerPage, useStudentAccount } from "./StudentCareerShared";
 
-type CompanyJob = Pick<Tables<"job_listings">, "id" | "source" | "title" | "company_name" | "company_logo" | "location" | "country" | "is_remote" | "required_skills" | "minimum_experience" | "description" | "source_url" | "application_url" | "published_at" | "job_type">;
-const jobFields = "id,source,title,company_name,company_logo,location,country,is_remote,required_skills,minimum_experience,description,source_url,application_url,published_at,job_type";
+type CompanyJob = Pick<Tables<"job_listings">, "id" | "source" | "external_id" | "title" | "company_name" | "company_logo" | "location" | "country" | "is_remote" | "required_skills" | "minimum_experience" | "description" | "source_url" | "application_url" | "published_at" | "job_type">;
+const jobFields = "id,source,external_id,title,company_name,company_logo,location,country,is_remote,required_skills,minimum_experience,description,source_url,application_url,published_at,job_type";
 
 function regionLabel(region: string) {
   if (region === "india") return "India";
@@ -39,7 +39,7 @@ export default function StudentCompanyProfilesPage() {
         if (error) throw error;
         return (data ?? []) as CompanyJob[];
       });
-      return uniqueById(rows);
+      return uniqueBySourceExternalId(rows);
     },
   });
   const profileQuery = useQuery({
@@ -70,7 +70,7 @@ export default function StudentCompanyProfilesPage() {
       <Input aria-label="Local city or area" placeholder={`City for local search${profileQuery.data ? ` · profile: ${profileQuery.data}` : ""}`} value={local} onChange={(event) => setFilter("near", event.target.value)} />
     </CardContent></Card>
     {region === "local" && <p className="text-xs leading-5 text-muted-foreground">Local matches use the city or area text in your profile or the field above. Current listings do not provide coordinates for distance-based searches.</p>}
-    {jobsQuery.isLoading || (region === "local" && account && profileQuery.isLoading) ? <div className="h-40 animate-pulse rounded-xl border bg-muted/40" /> : jobsQuery.error || profileQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Company listings could not be loaded.</p> : !companyList.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">No companies in {regionLabel(region)} for these filters</p><p className="mt-2 text-sm text-muted-foreground">Only active, administrator-approved listings from verified feeds and reviewed employers are shown. Public feed coverage includes Europe, the UK, and remote roles; it does not include India-local postings or verified company biographies.</p>{selectedCompany && <Button type="button" variant="outline" className="mt-4" onClick={() => setFilter("company", "")}>Back to all companies</Button>}</CardContent></Card> : <>
+    {jobsQuery.isLoading || (region === "local" && account && profileQuery.isLoading) ? <div className="h-40 animate-pulse rounded-xl border bg-muted/40" /> : jobsQuery.error || profileQuery.error ? <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">Company listings could not be loaded.</p> : !companyList.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">No companies in {regionLabel(region)} for these filters</p><p className="mt-2 text-sm text-muted-foreground">Only active, administrator-approved listings from verified feeds and reviewed employers are shown. Stored feed coverage primarily includes Europe, the UK, and remote roles; Find Jobs can request additional country listings from Jooble when available. Company biographies appear only when a source provides them.</p>{selectedCompany && <Button type="button" variant="outline" className="mt-4" onClick={() => setFilter("company", "")}>Back to all companies</Button>}</CardContent></Card> : <>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><p className="text-muted-foreground">{selected ? "Company profile" : `${companies.length} companies from current job listings`}</p><Badge variant="outline">{regionLabel(region)}</Badge></div>
       <section className="grid gap-4 lg:grid-cols-2" aria-label={selected ? `${selected.name} profile and active jobs` : "Company profiles"}>
         {companyList.map((company) => <Card key={company.name} className="border-border/70 shadow-none"><CardHeader><div className="flex items-start gap-3">{company.logo ? <img src={company.logo} alt={`${company.name} logo`} className="size-12 rounded-lg border object-contain" /> : <span className="grid size-12 place-items-center rounded-xl bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></span>}<div className="min-w-0"><CardTitle className="break-words">{company.name}</CardTitle><CardDescription className="mt-1">{company.jobs.length} active listed {company.jobs.length === 1 ? "role" : "roles"}</CardDescription></div></div></CardHeader><CardContent className="space-y-4">

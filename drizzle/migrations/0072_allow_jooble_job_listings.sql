@@ -1,0 +1,2 @@
+ALTER TABLE public.job_listings DROP CONSTRAINT job_listings_source_valid;
+ALTER TABLE public.job_listings ADD CONSTRAINT job_listings_source_valid CHECK (source IN ('arbeitnow', 'remotive', 'recruiter', 'jooble'));

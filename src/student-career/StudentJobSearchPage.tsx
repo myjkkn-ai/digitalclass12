@@ -22,15 +22,37 @@ import { StudentCareerNavigation } from "./StudentCareerShared";
 import { studentApplicationsQueryKey, studentJobSearchApplicationsQueryKey } from "./query-keys";
 
 type PublicJob = Tables<"job_listings">;
-type JobSummary = Pick<PublicJob, "id" | "source" | "external_id" | "title" | "company_name" | "company_logo" | "location" | "country" | "is_remote" | "job_type" | "required_skills" | "qualification" | "minimum_experience" | "salary_text" | "published_at">;
+type JobSummary = Pick<PublicJob, "id" | "source" | "external_id" | "source_url" | "title" | "company_name" | "company_logo" | "location" | "country" | "is_remote" | "job_type" | "required_skills" | "qualification" | "minimum_experience" | "salary_text" | "published_at">;
 type JobDetails = Pick<PublicJob, "id" | "description" | "source_url" | "application_url">;
 type StudentIdentity = { id: string };
 type ResumeChoice = Pick<Tables<"student_resumes">, "id" | "title" | "target_role">;
 
-const jobSummaryColumns = "id,source,external_id,title,company_name,company_logo,location,country,is_remote,job_type,required_skills,qualification,minimum_experience,salary_text,published_at";
+const jobSummaryColumns = "id,source,external_id,source_url,title,company_name,company_logo,location,country,is_remote,job_type,required_skills,qualification,minimum_experience,salary_text,published_at";
+const joobleMarkets = [
+  { code: "us", country: "United States", aliases: ["us", "usa", "united states", "united states of america"] },
+  { code: "gb", country: "United Kingdom", aliases: ["gb", "uk", "britain", "united kingdom"] },
+  { code: "ca", country: "Canada", aliases: ["ca", "canada"] },
+  { code: "au", country: "Australia", aliases: ["au", "australia"] },
+  { code: "de", country: "Germany", aliases: ["de", "germany"] },
+  { code: "fr", country: "France", aliases: ["fr", "france"] },
+  { code: "ae", country: "United Arab Emirates", aliases: ["ae", "uae", "united arab emirates"] },
+  { code: "sg", country: "Singapore", aliases: ["sg", "singapore"] },
+  { code: "ja", country: "Japan", aliases: ["ja", "jp", "japan"] },
+  { code: "in", country: "India", aliases: ["in", "india"] },
+] as const;
+type JoobleMarketCode = typeof joobleMarkets[number]["code"];
+type JoobleSearchInput = { countryCode: JoobleMarketCode; keywords: string; location: string; page: number };
+type JoobleSearchResponse = { country: string; page: number; totalCount: number; totalPages: number; storedListings: number };
+type JoobleSearchCursor = JoobleSearchInput & Pick<JoobleSearchResponse, "totalCount" | "totalPages">;
+
+function findJoobleMarket(value: string) {
+  const normalized = value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return joobleMarkets.find((market) => market.aliases.some((alias) => alias === normalized));
+}
 
 function sourceLabel(source: string) {
   if (source === "recruiter") return "Employer posting · reviewed";
+  if (source === "jooble") return "Jooble";
   return source === "remotive" ? "Remotive" : "Arbeitnow";
 }
 
@@ -77,10 +99,13 @@ export default function StudentJobSearchPage() {
   const salaryMaxFilter = searchParams.get("salaryMax") ?? "";
   const jobTypeFilter = searchParams.get("type") ?? "";
   const workModeFilter = searchParams.get("mode") ?? "all";
+  const joobleMarketValue = searchParams.get("joobleMarket") ?? (findJoobleMarket(countryFilter)?.code ?? (region === "india" ? "in" : ""));
+  const joobleMarket = joobleMarkets.find((market) => market.code === joobleMarketValue);
   const manualLocal = searchParams.get("near") ?? "";
   const [user, setUser] = useState<StudentIdentity | null>(null);
   const [visibleCount, setVisibleCount] = useState(20);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
+  const [joobleCursor, setJoobleCursor] = useState<JoobleSearchCursor | null>(null);
   const [applyingJobId, setApplyingJobId] = useState<string | null>(null);
   const [shareContact, setShareContact] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState("");
@@ -162,6 +187,31 @@ export default function StudentJobSearchPage() {
       return [...new Set([...(data?.preferred_locations ?? []), data?.current_location ?? ""].map((value) => value.trim()).filter(Boolean))];
     },
   });
+  const joobleSearchMutation = useMutation({
+    mutationFn: async (searchRequest: JoobleSearchInput): Promise<JoobleSearchResponse> => {
+      const { data, error } = await supabase.functions.invoke("jooble-job-search", { body: searchRequest });
+      if (error) {
+        let message = "Jooble could not complete this search. Try again later.";
+        const context = (error as { context?: unknown }).context;
+        if (context instanceof Response) {
+          const responseBody = await context.clone().json().catch(() => null) as { error?: unknown } | null;
+          if (typeof responseBody?.error === "string") message = responseBody.error;
+        }
+        throw new Error(message);
+      }
+      if (!data || typeof data.totalPages !== "number" || typeof data.totalCount !== "number") {
+        throw new Error("Jooble returned an unexpected result. Try again later.");
+      }
+      return data as JoobleSearchResponse;
+    },
+    onSuccess: async (response, searchRequest) => {
+      setJoobleCursor({ ...searchRequest, totalCount: response.totalCount, totalPages: response.totalPages });
+      await queryClient.invalidateQueries({ queryKey: ["verified-public-job-listings"] });
+      setVisibleCount((current) => Math.max(current, searchRequest.page * 20));
+      toast.success(response.storedListings ? `Added ${response.storedListings} Jooble listings for ${response.country}.` : `No Jooble listings matched this search in ${response.country}.`);
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Jooble search failed. Try again later."),
+  });
   const saveJobMutation = useMutation({
     mutationFn: async ({ jobListingId, saved }: { jobListingId: string; saved: boolean }) => {
       if (!user) throw new Error("Sign in to save jobs.");
@@ -229,6 +279,16 @@ export default function StudentJobSearchPage() {
     return next;
   }, { replace: true });
 
+  const startJoobleSearch = (page: number) => {
+    if (!joobleMarket) {
+      toast.error("Choose a Jooble country market before searching.");
+      return;
+    }
+    const keywords = search.trim() || roleFilter.trim() || skillFilter.trim() || jobTypeFilter.trim() || "jobs";
+    const searchLocation = manualLocal.trim() || cityFilter.trim() || areaFilter.trim() || districtFilter.trim() || stateFilter.trim() || countryFilter.trim() || joobleMarket.country;
+    joobleSearchMutation.mutate({ countryCode: joobleMarket.code, keywords, location: searchLocation, page });
+  };
+
   const allJobs = jobsQuery.data ?? [];
   const jobs = useMemo<JobSummary[]>(() => {
     const filtered = filterJobListings<JobSummary>(allJobs, search, region, jobType, {
@@ -263,7 +323,7 @@ export default function StudentJobSearchPage() {
   });
   const savedJobIds = new Set((savedJobsQuery.data ?? []).map((row) => row.job_listing_id));
   const applicationsByListing = new Map((applicationsQuery.data ?? []).map((row) => [row.job_listing_id, row.status as ApplicationStatus]));
-  useEffect(() => { setVisibleCount(20); }, [search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, countryFilter, stateFilter, cityFilter, districtFilter, areaFilter, skillFilter, qualificationFilter, salaryMinFilter, salaryMaxFilter, jobTypeFilter, workModeFilter, manualLocal]);
+  useEffect(() => { setVisibleCount(20); setJoobleCursor(null); }, [search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, countryFilter, stateFilter, cityFilter, districtFilter, areaFilter, skillFilter, qualificationFilter, salaryMinFilter, salaryMaxFilter, jobTypeFilter, workModeFilter, manualLocal, joobleMarketValue]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -273,7 +333,7 @@ export default function StudentJobSearchPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">
-        <div><p className="text-sm font-medium text-primary">Verified active feeds + administrator-reviewed company jobs · no sample jobs</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Find Jobs</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Search current listings from verified public feeds and reviewed employers. Preferred locations are prioritized, while other Indian, international, and remote listings remain visible when available. Current public feeds primarily cover Europe, the UK, and remote roles; India coverage awaits an additional verified source.</p></div>
+        <div><p className="text-sm font-medium text-primary">Verified active feeds + administrator-reviewed company jobs · no sample jobs</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Find Jobs</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Search current listings from verified public feeds and reviewed employers. Preferred locations are prioritized, while other Indian, international, and remote listings remain visible when available. Stored feeds primarily cover Europe, the UK, and remote roles; use the country search below to request Jooble listings where its service is available.</p></div>
         {!user && <Alert><AlertDescription>You can browse without signing in. Sign in and add skills to your Career Profile only if you want a personal skills-match estimate.</AlertDescription></Alert>}
 
         <Card className="border-border/70 shadow-none"><CardContent className="space-y-4 p-4"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -297,6 +357,11 @@ export default function StudentJobSearchPage() {
             <Input aria-label="Filter qualification" placeholder="Qualification, as listed" value={qualificationFilter} onChange={(event) => setFilter("qualification", event.target.value)} />
             <Input aria-label="Filter job type" placeholder="Job type (e.g. full-time, internship)" value={jobTypeFilter} onChange={(event) => setFilter("type", event.target.value)} />
             <select aria-label="Filter work mode" className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={workModeFilter} onChange={(event) => setFilter("mode", event.target.value)}><option value="all">Any work mode</option><option value="remote">Remote</option><option value="hybrid">Hybrid (only when stated)</option><option value="onsite">On-site (only when stated)</option></select>
+            <div className="rounded-lg border p-3 sm:col-span-2 lg:col-span-3"><div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-2"><Label htmlFor="jooble-country-market">Search one Jooble country market</Label><select id="jooble-country-market" aria-label="Jooble country market" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={joobleMarketValue} onChange={(event) => setFilter("joobleMarket", event.target.value)}><option value="">Choose a market</option>{joobleMarkets.map((market) => <option key={market.code} value={market.code}>{market.country}</option>)}</select></div>
+              <div className="flex flex-col items-start justify-end gap-2"><Button type="button" disabled={!joobleMarket || joobleSearchMutation.isPending} onClick={() => startJoobleSearch(1)}>{joobleSearchMutation.isPending ? "Searching Jooble…" : `Search Jooble${joobleMarket ? ` · ${joobleMarket.country}` : ""}`}</Button><p className="text-xs text-muted-foreground">Uses your search term and location. The visitor's IP and browser details are not forwarded.</p></div>
+              <p className="text-xs text-muted-foreground sm:col-span-2">Country searches are available for the enabled markets shown above; other countries require their own Jooble key. Each key allows 100 requests per day on the free plan. Listings and application links come from Jooble; only source-provided qualifications, pay, and work details are shown.</p>
+            </div></div>
             <Input aria-label="Minimum listed salary" type="number" min="0" step="any" placeholder="Minimum listed salary amount" value={salaryMinFilter} onChange={(event) => setFilter("salaryMin", event.target.value)} />
             <Input aria-label="Maximum listed salary" type="number" min="0" step="any" placeholder="Maximum listed salary amount" value={salaryMaxFilter} onChange={(event) => setFilter("salaryMax", event.target.value)} />
             <p className="self-center text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">Filters match details supplied by each listing source. Salary values are compared as listed; currencies and pay periods are not converted. Hybrid, on-site, qualification, and experience filters only match when the source provides those details.</p>
@@ -332,7 +397,8 @@ export default function StudentJobSearchPage() {
           })}</div>
         )}
         {visibleJobs.length < jobs.length && <div className="flex justify-center"><Button type="button" variant="outline" onClick={() => setVisibleCount((count) => count + 20)}>Load more jobs</Button></div>}
-        {jobs.length > 0 && <p className="text-xs leading-5 text-muted-foreground">Arbeitnow listings link back to the original job page. Remotive listings are marked and linked to Remotive; its public feed can be delayed by 24 hours. Visa, work-authorization, relocation, and deadline details appear only when a source provides them.</p>}
+        {joobleCursor && joobleCursor.page < joobleCursor.totalPages && <div className="flex justify-center"><Button type="button" variant="outline" disabled={joobleSearchMutation.isPending} onClick={() => startJoobleSearch(joobleCursor.page + 1)}>{joobleSearchMutation.isPending ? "Loading Jooble results…" : `Load more Jooble results · ${joobleCursor.page + 1} of ${joobleCursor.totalPages}`}</Button></div>}
+        {jobs.length > 0 && <p className="text-xs leading-5 text-muted-foreground">Arbeitnow listings link to their original job pages. Remotive results link to Remotive; its public feed can be delayed by 24 hours. Jooble listings link back to Jooble. Visa, work-authorization, relocation, and deadlines appear only when a source supplies them.</p>}
       </main>
       <Dialog open={!!applyingJobId} onOpenChange={(open) => { if (!open) { setApplyingJobId(null); setRecruiterApplicationError(""); } }}>
         <DialogContent className="max-w-lg"><DialogHeader><DialogTitle>Apply to {jobsWithDetails.find((job) => job.id === applyingJobId)?.title ?? "this job"}</DialogTitle><DialogDescription>Your name, email, education, and current location will be shared with this company only for this application. Your private application notes remain private.</DialogDescription></DialogHeader>

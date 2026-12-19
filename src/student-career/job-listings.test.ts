@@ -27,6 +27,16 @@ describe("job listing retrieval helpers", () => {
     ]);
   });
 
+  it("deduplicates repeated provider source pages even when the provider assigns different IDs and tracking query strings", () => {
+    const rows = [
+      { id: "1", source: "jooble", external_id: "in:job-a", source_url: "https://in.jooble.org/desc/123?ckey=one" },
+      { id: "2", source: "jooble", external_id: "in:job-b", source_url: "https://in.jooble.org/desc/123?ckey=two" },
+      { id: "3", source: "jooble", external_id: "in:job-c", application_url: "https://in.jooble.org/desc/456?ckey=three" },
+      { id: "4", source: "another-source", external_id: "other:job-a", source_url: "https://in.jooble.org/desc/123?ckey=four" },
+    ];
+    expect(uniqueBySourceExternalId(rows)).toEqual([rows[0], rows[2], rows[3]]);
+  });
+
   it("splits large ID lookups into request-safe batches", () => {
     expect(chunksOf([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
   });
@@ -55,5 +65,14 @@ describe("job listing retrieval helpers", () => {
       { id: "preferred", location: "Pune, Maharashtra", country: "India", is_remote: false, published_at: "2026-06-01" },
     ];
     expect(rankJobsByLocationAndScore(jobs, () => 0, ["Pune"]).map((job) => job.id)).toEqual(["preferred", "tn", "india", "remote", "abroad"]);
+  });
+
+  it("does not treat a shared word in country names as a preferred-location match", () => {
+    const jobs = [
+      { id: "uk", location: "London, England", country: "United Kingdom", is_remote: false, published_at: null },
+      { id: "us", location: "Boston, MA", country: "United States", is_remote: false, published_at: null },
+      { id: "remote", location: "Worldwide", country: null, is_remote: true, published_at: null },
+    ];
+    expect(rankJobsByLocationAndScore(jobs, () => 0, ["United States"]).map((job) => job.id)).toEqual(["us", "remote", "uk"]);
   });
 });
