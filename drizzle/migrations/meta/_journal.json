@@ -491,6 +491,13 @@
       "when": 1797652269286,
       "tag": "0069_expand_project_catalog_topics",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797653885364,
+      "tag": "0070_require_active_admin_for_chatbot_knowledge",
+      "breakpoints": true
     }
   ]
 }
