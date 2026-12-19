@@ -7,7 +7,7 @@
 - [x] Add browser speech recognition and response playback controls for English and Tamil in DigiLearn AI.
 - [x] Verify signed-in screens, job details, project records, location sorting/filter logic, removed links, voice controls, and mobile layout; browser speech interfaces used test doubles.
 - [ ] Confirm actual microphone permission and audible English/Tamil playback on a device browser; the sandbox used simulated speech APIs.
-- [ ] Add an India-focused verified job feed after the owner chooses a provider; current verified sources have no India listings.
+- [x] Keep Job Finder on existing public feeds and administrator-reviewed company posts; the owner declined Careerjet because it requires sharing visitor IP and browser details, and India-local coverage remains unavailable.
 
 ## DigiLearn AI website correction pass
 - [x] Keep the DigiLearn Welcome page at `/`, preserve the Admin Access and Student Register destinations, and return all signed-out roles to Welcome.
@@ -95,7 +95,7 @@
 - [x] Add real-data job search filters for skill, role, company, experience text, region, and profile/manual local text; label source coverage gaps and never show sample jobs.
 - [x] Add persistent job recommendations ranked from matching student skill ratings, with directly related assessment evidence as a tie-breaker and real Apply Now links.
 - [x] Add company-profile pages aggregated from active real job listings; show available logos, locations, and roles without inventing missing biographies or websites.
-- [ ] Add India-local and broader global sources after a suitable provider is connected; add distance, visa, eligibility, and internship filters as source data permits.
+- [ ] Add broader local or global sources only if an owner-approved provider meets the app’s visitor-data privacy requirements; add distance, visa, eligibility, and internship filters as trusted source data permits.
 - [x] Add the private profile-aware AI Career Assistant with real active job-listing context and location-sharing preference respected.
 - [x] Add saved, job-specific skill-gap learning plans with curated resources and tracked steps from current verified listings.
 - [x] Complete the student resume and project-tools milestone: private project/certificate records, multi-version resume builder, AI feedback, and direct PDF downloads.
