@@ -112,7 +112,7 @@ export default function ProjectIdeasTab({ profileId }: { profileId: string }) {
     <div className="space-y-5">
       <div>
         <p className="text-sm text-muted-foreground">Browse every published project brief in the database catalog.</p>
-        <h2 className="mt-1 text-2xl font-semibold tracking-tight">Project Titles</h2>
+        <h2 className="mt-1 text-2xl font-semibold tracking-tight">Project Ideas</h2>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Curated educational project ideas are not live project postings. Recommendations are ranked from your saved skills; verify scope, data access, and faculty requirements before starting.</p>
       </div>
       <Card className="border-border/70 shadow-none"><CardContent className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">

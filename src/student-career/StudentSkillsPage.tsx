@@ -13,6 +13,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { StarRatingInput } from "./StarRatingInput";
 import { percentageToStarRating, starRatingToPercentage } from "./rating";
 import { calculateTargetProgress } from "./skill-progress";
+import { loadPagedRows } from "./job-listings";
 import { StudentCareerPage, StudentSignInCard, useStudentAccount } from "./StudentCareerShared";
 
 type StudentSkill = Tables<"student_skills">;
@@ -50,9 +51,13 @@ export default function StudentSkillsPage() {
     queryKey: ["verified-job-skills-catalog"],
     enabled: !!account,
     queryFn: async () => {
-      const { data, error } = await supabase.from("job_listings").select("required_skills").eq("is_active", true).limit(1000);
-      if (error) throw error;
-      return [...new Set((data ?? []).flatMap((row) => row.required_skills).map((value) => value.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      const rows = await loadPagedRows(async (from, to) => {
+        const { data, error } = await supabase.from("job_listings").select("required_skills")
+          .eq("is_active", true).eq("approval_status", "approved").order("id").range(from, to);
+        if (error) throw error;
+        return data ?? [];
+      });
+      return [...new Set(rows.flatMap((row) => row.required_skills).map((value) => value.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     },
   });
 

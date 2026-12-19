@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { assessmentEvidenceForSkills, matchCareerSkills, rankCareerRecommendations } from "./matching";
+import { chunksOf, loadPagedRows, uniqueById } from "./job-listings";
 import { matchesManualLocations } from "./job-filters";
 import { studentApplicationsQueryKey, studentJobSearchApplicationsQueryKey } from "./query-keys";
 import { StudentCareerPage, StudentSignInCard, useStudentAccount } from "./StudentCareerShared";
@@ -28,25 +29,35 @@ export default function StudentJobRecommendationsPage() {
     queryKey: ["student-job-recommendations", account?.id],
     enabled: !!account,
     queryFn: async () => {
-      const [candidateJobsResult, skillsResult, assessmentsResult, applicationsResult, profileResult] = await Promise.all([
-        supabase.from("job_listings").select("id,required_skills").eq("is_active", true).limit(1000),
+      const [candidateJobs, skillsResult, assessmentsResult, applicationsResult, profileResult] = await Promise.all([
+        loadPagedRows(async (from, to) => {
+          const { data, error } = await supabase.from("job_listings").select("id,required_skills")
+            .eq("is_active", true).eq("approval_status", "approved").order("id").range(from, to);
+          if (error) throw error;
+          return data ?? [];
+        }),
         supabase.from("student_skills").select("skill_name,self_assessed_percentage").eq("profile_id", account!.id),
         supabase.from("student_skill_assessments").select("id,assessment_type,score_percent,completed_at,strengths,improvement_areas").eq("profile_id", account!.id).order("completed_at", { ascending: false }).limit(1),
         supabase.from("job_applications").select("job_listing_id,status").eq("profile_id", account!.id),
         supabase.from("profiles").select("current_location,preferred_locations,location_recommendations_enabled").eq("id", account!.id).maybeSingle(),
       ]);
-      const error = candidateJobsResult.error || skillsResult.error || assessmentsResult.error || applicationsResult.error || profileResult.error;
+      const error = skillsResult.error || assessmentsResult.error || applicationsResult.error || profileResult.error;
       if (error) throw error;
       const skills = (skillsResult.data ?? []) as Skill[];
       const comparableSkills = skills.map((skill) => ({ name: skill.skill_name, level: skill.self_assessed_percentage }));
-      const matchingJobIds = (candidateJobsResult.data ?? [])
+      const matchingJobIds = candidateJobs
         .filter((job) => job.required_skills.length > 0 && matchCareerSkills(comparableSkills, job.required_skills).matchScore > 0)
         .map((job) => job.id);
       let jobs: Pick<Job, "id" | "source" | "external_id" | "title" | "company_name" | "company_logo" | "location" | "country" | "is_remote" | "job_type" | "required_skills" | "minimum_experience" | "salary_text" | "description" | "source_url" | "application_url" | "published_at" | "is_active">[] = [];
       if (matchingJobIds.length) {
-        const { data, error: detailsError } = await supabase.from("job_listings").select("id,source,external_id,title,company_name,company_logo,location,country,is_remote,job_type,required_skills,minimum_experience,salary_text,description,source_url,application_url,published_at,is_active").eq("is_active", true).in("id", matchingJobIds).order("published_at", { ascending: false, nullsFirst: false });
-        if (detailsError) throw detailsError;
-        jobs = (data ?? []) as typeof jobs;
+        const batches = await Promise.all(chunksOf(matchingJobIds, 400).map(async (ids) => {
+          const { data, error: detailsError } = await supabase.from("job_listings").select("id,source,external_id,title,company_name,company_logo,location,country,is_remote,job_type,required_skills,minimum_experience,salary_text,description,source_url,application_url,published_at,is_active")
+            .eq("is_active", true).eq("approval_status", "approved").in("id", ids)
+            .order("published_at", { ascending: false, nullsFirst: false }).order("id");
+          if (detailsError) throw detailsError;
+          return (data ?? []) as typeof jobs;
+        }));
+        jobs = uniqueById(batches.flat());
       }
       return { jobs, skills, assessment: assessmentsResult.data?.[0] ?? null, applications: applicationsResult.data ?? [], profile: profileResult.data };
     },
@@ -87,7 +98,7 @@ export default function StudentJobRecommendationsPage() {
       {dataQuery.data?.assessment && <Card className="border-primary/20 bg-primary/[0.03] shadow-none"><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="text-sm font-medium">Latest assessment context</p><p className="mt-1 text-sm text-muted-foreground">{dataQuery.data.assessment.assessment_type} · {dataQuery.data.assessment.score_percent}% · topics to review: {(dataQuery.data.assessment.improvement_areas ?? []).join(", ") || "none recorded"}</p></div><Link to="/student/assessment" className="text-sm font-medium text-primary underline">View assessment history</Link></CardContent></Card>}
       {!dataQuery.data?.skills.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">Add your skills to get relevant matches</p><p className="mt-2 text-sm text-muted-foreground">No job recommendations are generated from generic or sample data.</p><Button asChild className="mt-4"><Link to="/student/skills">Add my skills</Link></Button></CardContent></Card> : !recommendations.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">No current listing matches your saved skill ratings</p><p className="mt-2 text-sm text-muted-foreground">Try broadening your skills or search the complete verified feed. Current sources cover Europe, the UK, and remote roles; they do not provide India-local listings.</p><Button asChild className="mt-4" variant="outline"><Link to="/student/jobs">Find jobs</Link></Button></CardContent></Card> : <>
         <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold">Matched roles</h2><p className="text-sm text-muted-foreground">{recommendations.length} current listing{recommendations.length === 1 ? "" : "s"} with at least one match to your skills.</p></div><Button asChild variant="outline"><Link to="/student/jobs">Browse all verified jobs</Link></Button></div>
-        <div className="grid gap-4 lg:grid-cols-2">{recommendations.map(({ job, locationMatch, match, assessmentEvidence }) => { const appliedStatus = dataQuery.data?.applications.find((row) => row.job_listing_id === job.id)?.status; const companyUrl = `/student/companies?company=${encodeURIComponent(job.company_name)}`; return <Card key={job.id} className="min-w-0 border-border/70 shadow-none"><CardHeader><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3">{job.company_logo ? <img src={job.company_logo} alt={`${job.company_name} logo`} className="size-10 rounded-lg border object-contain" /> : <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></span>}<div className="min-w-0"><CardTitle className="break-words text-base">{job.title}</CardTitle><CardDescription className="mt-1"><Link className="underline underline-offset-2" to={companyUrl}>{job.company_name}</Link></CardDescription></div></div><div className="flex flex-wrap justify-end gap-1.5"><Badge variant="secondary">Verified feed</Badge>{locationMatch && <Badge variant="outline">Preferred location</Badge>}</div></div></CardHeader><CardContent className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">{recommendations.map(({ job, locationMatch, match, assessmentEvidence }) => { const appliedStatus = dataQuery.data?.applications.find((row) => row.job_listing_id === job.id)?.status; const companyUrl = `/student/companies?company=${encodeURIComponent(job.company_name)}`; return <Card key={job.id} className="min-w-0 border-border/70 shadow-none"><CardHeader><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3">{job.company_logo ? <img src={job.company_logo} alt={`${job.company_name} logo`} className="size-10 rounded-lg border object-contain" /> : <span className="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></span>}<div className="min-w-0"><CardTitle className="break-words text-base">{job.title}</CardTitle><CardDescription className="mt-1"><Link className="underline underline-offset-2" to={companyUrl}>{job.company_name}</Link></CardDescription></div></div><div className="flex flex-wrap justify-end gap-1.5"><Badge variant="secondary">{job.source === "recruiter" ? "Administrator reviewed" : "Verified feed"}</Badge>{locationMatch && <Badge variant="outline">Preferred location</Badge>}</div></div></CardHeader><CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">{job.country && <Badge variant="outline">{job.country}</Badge>}{job.is_remote && <Badge variant="outline"><Wifi className="mr-1 size-3" />Remote</Badge>}{job.job_type && <Badge variant="outline" className="capitalize">{job.job_type.replace(/_/g, " ")}</Badge>}</div>
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4" />{job.location || "Location not supplied"}{job.minimum_experience ? ` · ${job.minimum_experience}` : ""}</p>
           <div className="space-y-2 rounded-lg bg-muted/25 p-3"><div className="flex justify-between gap-2 text-sm"><span>Skill match · based on your self-ratings</span><span className="font-semibold">{match.matchScore}%</span></div><Progress value={match.matchScore} className="h-2" /><div className="grid gap-3 text-xs sm:grid-cols-2"><div><p className="font-medium">Your matching skills</p><p className="mt-1 text-muted-foreground">{match.matchedSkills.join(", ") || "None at 50% or higher"}</p></div><div><p className="font-medium">Skills to build</p><p className="mt-1 text-muted-foreground">{match.missingSkills.join(", ") || "No listed skill gaps"}</p></div></div></div>

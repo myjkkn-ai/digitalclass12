@@ -1,5 +1,15 @@
 # Digital Class 12 Admin Portal
 
+## DigiLearn AI website correction pass
+- [x] Keep the DigiLearn Welcome page at `/`, preserve the Admin Access and Student Register destinations, and return all signed-out roles to Welcome.
+- [x] Keep Reports & Analytics inside the Admin Portal view and allow administrator access to the existing tutoring page through its own role checks.
+- [x] Limit new My Documents uploads to resumes and certificates while preserving existing saved files.
+- [x] Retrieve all current approved job listings across Find Jobs, recommendations, company profiles, and skill suggestions; deduplicate feeds and rank Find Jobs by saved skills.
+- [x] Let signed-out visitors browse the public Find Jobs feed while keeping saved-job and application actions account-gated.
+- [x] Add a question-based, AI-generated career-interest report inside Career AI; clearly label its curated questions and session-only result.
+- [ ] Confirm whether to replace manual college entry with the official State → District → College picker; the existing administrator-only directory policy remains until the owner answers.
+- [ ] Complete student and approved company/recruiter end-to-end checks with owner-authorized accounts; no approved company/recruiter account is currently available.
+
 ## DIGITALCLASS12 platform expansion
 - [x] Stage 1 implementation: add recruiter registration, pending company verification, private document review, admin recruiter/job approvals, recruiter job management, applicant status workflows, and student-controlled discovery without changing student or admin login.
 - [ ] Verify recruiter registration, document review, job approval, applications, and status notifications end to end with an owner-authorized recruiter/student account.
@@ -19,7 +29,7 @@
 - [x] Add a four-step, multi-version resume editor with editable education, skills, work history, projects, certifications, and extra details; generate and visually check direct PDF downloads.
 - [x] Remove Learning Plans from student screens without deleting stored learning-plan records.
 - [x] Replace the local six-card project-idea list with a public database catalog, all requested project fields/categories/difficulty levels, search and filters, full details, saved favorites, and selected-project state.
-- [ ] Exercise the Admin Portal logout click with an authorized administrator session; no admin account was used for testing.
+- [x] Exercise the Admin Portal logout click with an authorized administrator session; successful logout returns to DigiLearn Welcome.
 
 ## DigiLearn AI
 - [x] Delete the previous tutoring transcripts, chatbot-only records, attachment bucket, and old browser history while preserving unrelated student features and the separate Career Assistant.
@@ -28,7 +38,7 @@
 
 - [x] Add secure email/password admin access, admin-only routing, role management, profile-backed student management, and logout.
 - [x] Allow student self-registration while keeping one-time first-admin setup restricted to the approved email and rejecting student accounts from admin navigation.
-- [x] Make Admin Portal Login the root landing page, keep student learning separately at `/student`, and preserve protected admin routes.
+- [x] Keep DigiLearn Welcome at the root, route Admin Dashboard through `/admin/access`, keep student learning separately at `/student`, and preserve protected admin routes.
 - [x] Add a one-time first-admin invitation for the pre-approved email, with email confirmation before role assignment and no public student registration.
 - [x] Add show/hide password and a public recovery page that accepts only valid password-recovery sessions.
 - [x] Build a real-data dashboard with verified student, subject, material, question, activity, and registration metrics.
@@ -61,7 +71,7 @@
 - [x] Add a signed-in student career profile, unlimited self-assessed skills, profile completion details, and database-recorded progress history.
 - [x] Add private resume/certificate uploads with student-owned storage, signed file access, and administrator access controls.
 - [x] Add a dedicated document manager for private PDF/DOC/DOCX resumes, PDF/JPG/PNG certificates, and other documents with preview, download, and delete.
-- [x] Keep resume and certificate file management only on My Certificates while preserving existing student documents.
+- [x] Keep resume and certificate file management only on My Documents while preserving existing student documents.
 - [x] Add 1–5 star self-ratings to Career Profile and the skill manager, with saved ratings loaded after refresh.
 - [x] Use manually entered current and preferred job locations; do not request GPS or automatically detect device location.
 - [x] Add managed Google sign-in to student sign-in and registration; provider is enabled and hosted redirect addresses are allowed.
@@ -86,7 +96,7 @@
 - [x] Add private saved-job lists and student-owned application tracking with status, interview dates, and notes.
 - [x] Add a student dashboard with live profile, document, skill, assessment, opportunity, recent-activity, and application summaries; keep GPA off the overview.
 - [x] Add a dedicated skill-improvement page with current/target levels, progress, published lesson matches, and curated resources.
-- [x] Load a database-backed Project Titles catalog with student-owned favorite and selected-project choices.
+- [x] Load a database-backed Project Ideas catalog with student-owned favorite and selected-project choices.
 - [ ] Add company biographies and standalone websites, and true nearby distance results, when a trusted company/location data source is available.
 - [ ] Add dedicated internship/fresher discovery and student notifications when feed data supports them.
 - [ ] Verify profile edits, skill updates, assessment results, AI answers, document uploads/downloads, saved jobs, and application edits with a confirmed student account.

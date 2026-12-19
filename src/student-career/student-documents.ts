@@ -1,4 +1,5 @@
-export type StudentDocumentKind = "resume" | "cv" | "certificate" | "other";
+export const STUDENT_DOCUMENT_TYPES = ["resume", "certificate"] as const;
+export type StudentDocumentKind = typeof STUDENT_DOCUMENT_TYPES[number];
 
 const resumeMimeByExtension: Record<string, string> = {
   pdf: "application/pdf",
@@ -8,9 +9,8 @@ const resumeMimeByExtension: Record<string, string> = {
 const imageMimeByExtension: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" };
 
 export function allowedDocumentAccept(kind: StudentDocumentKind): string {
-  if (kind === "resume" || kind === "cv") return ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-  if (kind === "certificate") return ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
-  return ".pdf,.doc,.docx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png";
+  if (kind === "resume") return ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  return ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 }
 
 export function studentDocumentMimeType(filename: string): string | null {
@@ -22,11 +22,9 @@ export function validateStudentDocumentFile(file: Pick<File, "name" | "type" | "
   if (!file) return "Choose a file to upload.";
   if (!Number.isFinite(file.size) || file.size <= 0 || file.size > 15 * 1024 * 1024) return "Choose a file smaller than 15 MB.";
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
-  const allowed = kind === "resume" || kind === "cv"
+  const allowed = kind === "resume"
     ? resumeMimeByExtension
-    : kind === "certificate"
-      ? { pdf: resumeMimeByExtension.pdf, ...imageMimeByExtension }
-      : { ...resumeMimeByExtension, ...imageMimeByExtension };
+    : { pdf: resumeMimeByExtension.pdf, ...imageMimeByExtension };
   const expectedMime = allowed[extension];
   if (!expectedMime || (file.type && file.type !== expectedMime && file.type !== "application/octet-stream")) {
     return kind === "certificate"

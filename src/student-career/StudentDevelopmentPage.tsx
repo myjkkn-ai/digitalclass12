@@ -91,7 +91,7 @@ export default function StudentDevelopmentPage() {
             <TabsList className="grid h-auto w-full grid-cols-1 gap-1 sm:grid-cols-3">
               <TabsTrigger value="resumes" className="min-h-10"><FileText className="mr-2 size-4" />Resume Builder</TabsTrigger>
               <TabsTrigger value="projects" className="min-h-10"><FileBadge className="mr-2 size-4" />Projects</TabsTrigger>
-              <TabsTrigger value="ideas" className="min-h-10"><Lightbulb className="mr-2 size-4" />Project Titles</TabsTrigger>
+              <TabsTrigger value="ideas" className="min-h-10"><Lightbulb className="mr-2 size-4" />Project Ideas</TabsTrigger>
             </TabsList>
             <TabsContent value="resumes" className="mt-0"><ResumeBuilderTab profileId={user.id} email={user.email ?? ""} /></TabsContent>
             <TabsContent value="projects" className="mt-0"><ProjectsCertificationsTab profileId={user.id} mode="projects" /></TabsContent>

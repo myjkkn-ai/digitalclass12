@@ -62,8 +62,6 @@ function NavigationItems({ role, onNavigate }: { role: "admin" | "moderator"; on
         <NavLink
           key={path}
           to={path}
-          target={path === "/admin/analytics" ? "_blank" : undefined}
-          rel={path === "/admin/analytics" ? "noopener noreferrer" : undefined}
           end={path === "/admin/dashboard"}
           onClick={onNavigate}
           className={({ isActive }) => cn(

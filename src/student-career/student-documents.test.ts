@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { allowedDocumentAccept, validateStudentDocumentFile } from "./student-documents";
+import { allowedDocumentAccept, STUDENT_DOCUMENT_TYPES, validateStudentDocumentFile } from "./student-documents";
 
 const file = (name: string, type: string, size = 1024) => ({ name, type, size });
 
 describe("student document upload rules", () => {
   it("accepts PDF, DOC, and DOCX resume formats", () => {
     expect(validateStudentDocumentFile(file("resume.pdf", "application/pdf"), "resume")).toBeNull();
-    expect(validateStudentDocumentFile(file("resume.doc", "application/msword"), "cv")).toBeNull();
+    expect(validateStudentDocumentFile(file("resume.doc", "application/msword"), "resume")).toBeNull();
     expect(validateStudentDocumentFile(file("resume.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), "resume")).toBeNull();
   });
 
@@ -21,6 +21,7 @@ describe("student document upload rules", () => {
   });
 
   it("sets the picker formats by document type", () => {
+    expect(STUDENT_DOCUMENT_TYPES).toEqual(["resume", "certificate"]);
     expect(allowedDocumentAccept("resume")).toContain(".docx");
     expect(allowedDocumentAccept("certificate")).not.toContain(".docx");
   });

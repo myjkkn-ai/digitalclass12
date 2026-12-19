@@ -1,11 +1,9 @@
 import { useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-export function useAuthSignOut(destination: string) {
-  const navigate = useNavigate();
+export function useAuthSignOut(_destination: string = "/") {
   const queryClient = useQueryClient();
 
   return useCallback(async () => {
@@ -15,7 +13,7 @@ export function useAuthSignOut(destination: string) {
       return false;
     }
     queryClient.clear();
-    navigate(destination, { replace: true });
+    window.location.replace("/");
     return true;
-  }, [destination, navigate, queryClient]);
+  }, [queryClient]);
 }

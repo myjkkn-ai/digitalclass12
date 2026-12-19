@@ -8,7 +8,7 @@ import { StudentCareerPage, StudentSignInCard, useStudentAccount } from "./Stude
 
 const dashboardCards = [
   { title: "Student Profile", description: "Update your personal and career details.", href: "/student/profile", icon: UserRound, value: "Profile" },
-  { title: "My Certificates", description: "Preview and manage private resumes and certificates.", href: "/student/certificates", icon: FileText, key: "documents" },
+  { title: "My Documents", description: "Preview and manage private resumes and certificates.", href: "/student/certificates", icon: FileText, key: "documents" },
   { title: "My Skills", description: "Add skills, self-ratings, and personal targets.", href: "/student/skills", icon: GraduationCap, key: "skills" },
   { title: "Skill Assessment", description: "Take a scored quiz and review saved answers.", href: "/student/assessment", icon: ClipboardCheck, key: "assessments" },
   { title: "Job Recommendations", description: "See real open roles matched to your skills.", href: "/student/recommendations", icon: Sparkles, value: "Explore" },
@@ -30,7 +30,7 @@ export default function StudentDashboardPage() {
         supabase.from("student_skill_assessments").select("id,score_percent,completed_at,assessment_type").eq("profile_id", account!.id).order("completed_at", { ascending: false }).limit(5),
         supabase.from("job_applications").select("id,status,applied_at").eq("profile_id", account!.id).order("applied_at", { ascending: false }),
         supabase.from("student_activity_events").select("activity_type,occurred_at").eq("profile_id", account!.id).order("occurred_at", { ascending: false }).limit(5),
-        supabase.from("job_listings").select("id", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("job_listings").select("id", { count: "exact", head: true }).eq("is_active", true).eq("approval_status", "approved"),
       ]);
       const error = profileResult.error || skillsResult.error || documentsResult.error || assessmentsResult.error || applicationsResult.error || activitiesResult.error || jobsResult.error;
       if (error) throw error;

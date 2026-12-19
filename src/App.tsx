@@ -51,6 +51,7 @@ function RoutedApplication() {
         <Route path="/" element={<EntryPage />} />
         <Route path="/student/login" element={<StudentLoginPage />} />
         <Route path="/student/register" element={<StudentRegistrationPage />} />
+        <Route path="/student/jobs" element={<StudentJobSearchPage />} />
         <Route path="/recruiter/access" element={<RecruiterAccessPage />} />
         <Route path="/recruiter/register" element={<RecruiterRegisterPage />} />
         <Route path="/recruiter/login" element={<RecruiterLoginPage />} />
@@ -66,18 +67,17 @@ function RoutedApplication() {
           <Route path="/student/documents" element={<Navigate to="/student/certificates" replace />} />
           <Route path="/student/skills" element={<StudentSkillsPage />} />
           <Route path="/student/recommendations" element={<StudentJobRecommendationsPage />} />
-          <Route path="/student/jobs" element={<StudentJobSearchPage />} />
           <Route path="/student/companies" element={<StudentCompanyProfilesPage />} />
           <Route path="/student/applications" element={<StudentJobApplicationsPage />} />
           <Route path="/student/saved-jobs" element={<StudentJobApplicationsPage />} />
           <Route path="/student/assessment" element={<StudentSkillAssessmentPage />} />
           <Route path="/student/career-assistant" element={<StudentCareerAssistantPage />} />
-          <Route path="/student/chat" element={<StudentChatPage />} />
-          <Route path="/student/chat/:threadId" element={<StudentChatPage />} />
           <Route path="/student/development" element={<StudentDevelopmentPage />} />
           <Route path="/student/skill-improvement" element={<StudentSkillImprovementPage />} />
           <Route path="/student/notifications" element={<StudentNotificationsPage />} />
         </Route>
+        <Route path="/student/chat" element={<StudentChatPage />} />
+        <Route path="/student/chat/:threadId" element={<StudentChatPage />} />
         <Route path="/index" element={<Navigate to="/" replace />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/admin/complete-setup" element={<AdminSetupComplete />} />

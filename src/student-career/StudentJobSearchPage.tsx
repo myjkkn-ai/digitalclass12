@@ -14,18 +14,19 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { matchCareerSkills } from "./matching";
+import { loadPagedRows, rankListingsByScore, uniqueBySourceExternalId } from "./job-listings";
 import { filterJobListings, type JobRegionFilter } from "./job-filters";
 import { applicationStatusLabels, type ApplicationStatus } from "./application-status";
 import { StudentCareerNavigation } from "./StudentCareerShared";
 import { studentApplicationsQueryKey, studentJobSearchApplicationsQueryKey } from "./query-keys";
 
 type PublicJob = Tables<"job_listings">;
-type JobSummary = Pick<PublicJob, "id" | "source" | "external_id" | "title" | "company_name" | "company_logo" | "location" | "country" | "is_remote" | "job_type" | "required_skills" | "minimum_experience" | "salary_text" | "published_at">;
+type JobSummary = Pick<PublicJob, "id" | "source" | "external_id" | "title" | "company_name" | "company_logo" | "location" | "country" | "is_remote" | "job_type" | "required_skills" | "qualification" | "minimum_experience" | "salary_text" | "published_at">;
 type JobDetails = Pick<PublicJob, "id" | "description" | "source_url" | "application_url">;
 type StudentIdentity = { id: string };
 type ResumeChoice = Pick<Tables<"student_resumes">, "id" | "title" | "target_role">;
 
-const jobSummaryColumns = "id,source,external_id,title,company_name,company_logo,location,country,is_remote,job_type,required_skills,minimum_experience,salary_text,published_at";
+const jobSummaryColumns = "id,source,external_id,title,company_name,company_logo,location,country,is_remote,job_type,required_skills,qualification,minimum_experience,salary_text,published_at";
 
 function sourceLabel(source: string) {
   if (source === "recruiter") return "Employer posting · reviewed";
@@ -91,9 +92,15 @@ export default function StudentJobSearchPage() {
     staleTime: 60_000,
     refetchOnWindowFocus: false,
     queryFn: async () => {
-      const { data, error } = await supabase.from("job_listings").select(jobSummaryColumns).eq("is_active", true).eq("approval_status", "approved").order("published_at", { ascending: false, nullsFirst: false }).limit(1000);
-      if (error) throw error;
-      return (data ?? []) as JobSummary[];
+      const data = await loadPagedRows(async (from, to) => {
+        const { data: page, error } = await supabase.from("job_listings").select(jobSummaryColumns)
+          .eq("is_active", true).eq("approval_status", "approved")
+          .order("published_at", { ascending: false, nullsFirst: false }).order("id")
+          .range(from, to);
+        if (error) throw error;
+        return (page ?? []) as JobSummary[];
+      });
+      return uniqueBySourceExternalId(data);
     },
   });
 
@@ -210,14 +217,20 @@ export default function StudentJobSearchPage() {
   }, { replace: true });
 
   const allJobs = jobsQuery.data ?? [];
-  const jobs = useMemo<JobSummary[]>(() => filterJobListings<JobSummary>(allJobs, search, region, jobType, { role: roleFilter, location: locationFilter, company: companyFilter, experience: experienceFilter, studentLocation: manualLocal ? [manualLocal] : profileLocationQuery.data ?? [] }), [allJobs, search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, manualLocal, profileLocationQuery.data]);
+  const jobs = useMemo<JobSummary[]>(() => {
+    const filtered = filterJobListings<JobSummary>(allJobs, search, region, jobType, { role: roleFilter, location: locationFilter, company: companyFilter, experience: experienceFilter, studentLocation: manualLocal ? [manualLocal] : profileLocationQuery.data ?? [] });
+    const savedSkills = skillsQuery.data ?? [];
+    return savedSkills.length
+      ? rankListingsByScore(filtered, (job) => matchCareerSkills(savedSkills, job.required_skills).matchScore)
+      : filtered;
+  }, [allJobs, search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, manualLocal, profileLocationQuery.data, skillsQuery.data]);
   const visibleJobs = jobs.slice(0, visibleCount);
   const visibleJobIds = visibleJobs.map((job) => job.id);
   const jobDetailsQuery = useQuery({
     queryKey: ["verified-public-job-details", visibleJobIds],
     enabled: visibleJobIds.length > 0,
     queryFn: async () => {
-      const { data, error } = await supabase.from("job_listings").select("id,description,source_url,application_url").in("id", visibleJobIds).eq("is_active", true);
+      const { data, error } = await supabase.from("job_listings").select("id,description,source_url,application_url").in("id", visibleJobIds).eq("is_active", true).eq("approval_status", "approved");
       if (error) throw error;
       return (data ?? []) as JobDetails[];
     },
@@ -255,6 +268,7 @@ export default function StudentJobSearchPage() {
         {region === "local" && <p className="text-xs text-muted-foreground">Nearby matching uses the city or area text in your profile or the field above. Current feeds do not provide coordinates for distance-based search.</p>}
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><p className="text-muted-foreground">{jobsQuery.isLoading ? "Loading verified listings…" : `${jobs.length} verified ${jobs.length === 1 ? "listing" : "listings"} in this view`}</p><p className="text-xs text-muted-foreground">Public feeds refresh automatically at most every six hours.</p></div>
+        {!!skillsQuery.data?.length && <p className="text-xs text-muted-foreground">Best matches from your saved skill ratings appear first; ties use the newest source date.</p>}
 
         {jobsQuery.isLoading || jobDetailsQuery.isLoading ? <div className="grid gap-4 lg:grid-cols-2">{[0, 1, 2, 3].map((item) => <div key={item} className="h-56 animate-pulse rounded-xl border bg-muted/35" />)}</div> : jobsQuery.error || jobDetailsQuery.error ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">Job listings are temporarily unavailable</p><p className="mt-2 text-sm text-muted-foreground">No sample jobs will be shown. Please try again later.</p><Button className="mt-4" variant="outline" onClick={() => void jobsQuery.refetch()}>Try again</Button></CardContent></Card> : !jobs.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">No verified listings match these filters</p><p className="mt-2 text-sm text-muted-foreground">Try another search or region. India-local opportunities are not included in the connected public feeds yet.</p></CardContent></Card> : (
           <div className="grid min-w-0 gap-4 xl:grid-cols-2">{jobsWithDetails.map((job) => {
@@ -264,12 +278,14 @@ export default function StudentJobSearchPage() {
             return <Card key={job.id} className="min-w-0 w-full overflow-hidden border-border/70 shadow-none"><CardHeader className="pb-3"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3">{job.company_logo ? <img src={job.company_logo} alt={`${job.company_name} logo`} className="size-10 rounded-lg border object-contain" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></span>}<div className="min-w-0"><CardTitle className="break-words text-base leading-6">{job.title}</CardTitle><CardDescription className="mt-1 break-words"><Link to={`/student/companies?company=${encodeURIComponent(job.company_name)}`} className="underline underline-offset-2">{job.company_name}</Link></CardDescription></div></div><div className="flex flex-col items-end gap-1"><Badge variant="secondary">{job.source === "recruiter" ? "Administrator reviewed" : "Verified feed"}</Badge><Badge variant="outline">{sourceLabel(job.source)}</Badge></div></div></CardHeader><CardContent className="min-w-0 space-y-4">
               <div className="flex flex-wrap gap-2">{job.country && <Badge variant="secondary">{job.country}</Badge>}{job.is_remote && <Badge variant="secondary"><Wifi className="mr-1 size-3" />Remote</Badge>}{job.job_type && <Badge variant="outline" className="capitalize">{job.job_type.replace(/_/g, " ")}</Badge>}</div>
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4 shrink-0" />{[job.location || "Location not supplied", job.minimum_experience].filter(Boolean).join(" · ")}</p>
+              <p className="text-sm"><span className="font-medium">Eligibility / qualification:</span> {job.qualification || "Not supplied by the source"}</p>
               {job.salary_text && <p className="text-sm font-medium">Salary listed: {job.salary_text}</p>}
               <p className="line-clamp-4 break-words whitespace-pre-line text-sm leading-6 text-muted-foreground">{cleanDescription(job.description)}</p>
               {job.required_skills.length > 0 && <div><p className="mb-2 text-xs font-medium">Skills listed by the source</p><div className="flex flex-wrap gap-1.5">{job.required_skills.slice(0, 8).map((skill) => <Badge key={skill} variant="secondary" className="font-normal">{skill}</Badge>)}</div></div>}
               {matchResult && <div className="space-y-1.5 rounded-lg bg-muted/25 p-3"><div className="flex justify-between gap-2 text-xs"><span>{matchResult.matchCategory} · based on your self-ratings</span><span>{matchResult.matchScore}%</span></div><Progress value={matchResult.matchScore} className="h-1.5" />{matchResult.missingSkills.length > 0 && <p className="text-xs text-muted-foreground">Skills to improve: {matchResult.missingSkills.slice(0, 5).join(", ")}</p>}</div>}
               {user && skillsQuery.data?.length === 0 && <p className="rounded-lg bg-muted/25 p-3 text-xs text-muted-foreground">Add skills in <Link to="/student/skills" className="font-medium text-primary underline">My Skills</Link> for a match estimate.</p>}
               {!user && <p className="text-xs text-muted-foreground">Sign in and add skills to see a match estimate; browsing does not require an account.</p>}
+              {job.source_url && <a className="inline-flex items-center text-sm font-medium text-primary underline" href={job.source_url} target="_blank" rel="noreferrer">View original listing <ExternalLink className="ml-1 size-3.5" /></a>}
               {user ? <div className="flex flex-wrap gap-2 border-t pt-3"><Button type="button" size="sm" variant="outline" disabled={saveJobMutation.isPending || savedJobsQuery.isLoading} onClick={() => saveJobMutation.mutate({ jobListingId: job.id, saved: savedJobIds.has(job.id) })}>{savedJobIds.has(job.id) ? <><BookmarkCheck className="mr-2 size-4" />Saved</> : <><Bookmark className="mr-2 size-4" />Save job</>}</Button>{applicationsByListing.has(job.id) ? <Button asChild size="sm" variant="outline"><Link to="/student/applications">{applicationStatusLabels[applicationsByListing.get(job.id)!]} · View tracker</Link></Button> : job.source !== "recruiter" && <Button type="button" size="sm" variant="outline" disabled={markAppliedMutation.isPending || applicationsQuery.isLoading} onClick={() => markAppliedMutation.mutate(job.id)}>Mark as applied</Button>}</div> : <Button asChild size="sm" variant="outline" className="w-full"><Link to="/student/profile">Sign in to save or track this job</Link></Button>}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-xs text-muted-foreground"><span>Published {formatDate(job.published_at)}</span><span>Source: {sourceLabel(job.source)}</span></div>
               {job.source === "recruiter" ? (user ? applicationsByListing.has(job.id) ? <Button asChild className="w-full"><Link to="/student/applications">Application submitted · View tracker</Link></Button> : <Button type="button" className="w-full" onClick={() => { setApplyingJobId(job.id); setShareContact(false); setSelectedResumeId(""); setRecruiterApplicationError(""); }}>Apply in DigiLearn AI</Button> : <Button asChild className="w-full"><Link to="/student/login">Sign in to apply in DigiLearn AI</Link></Button>) : <Button asChild className="w-full"><a href={job.application_url} target="_blank" rel="noreferrer">Apply Now <ExternalLink className="ml-2 size-4" /></a></Button>}

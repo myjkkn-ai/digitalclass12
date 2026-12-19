@@ -13,6 +13,7 @@ import { StudentCareerNavigation } from "./StudentCareerShared";
 import { useAuthSignOut } from "@/hooks/use-auth-sign-out";
 import { CareerPracticePanel } from "./CareerPracticePanel";
 import { CareerReadinessPanel } from "./CareerReadinessPanel";
+import { CareerInterestAssessmentPanel } from "./CareerInterestAssessmentPanel";
 
 type StudentIdentity = { id: string; email: string | null };
 type CareerMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string };
@@ -70,16 +71,13 @@ export default function StudentCareerAssistantPage() {
       const { data, error } = await supabase.functions.invoke("career-assistant", {
         body: { messages: nextMessages.filter(({ role }) => role === "user").slice(-12).map(({ content }) => ({ content })) },
       });
-      if (error) {
-        const details = error instanceof FunctionsHttpError ? await error.context.text() : error.message;
-        throw new Error(details || "Career assistant request failed.");
-      }
+      if (error) throw new Error(await readableCareerAssistantError(error));
       if (typeof data?.answer !== "string" || !data.answer.trim()) throw new Error("No answer was returned.");
       const assistantMessage: CareerMessage = { id: crypto.randomUUID(), role: "assistant", content: data.answer, createdAt: new Date().toISOString() };
       setMessages((current) => [...current, assistantMessage].slice(-12));
       setRetryQuestion("");
-    } catch {
-      setRequestError("The career assistant is temporarily unavailable. Your question is saved here; try again when the service is ready.");
+    } catch (caught) {
+      setRequestError(caught instanceof Error ? caught.message : "The career assistant is temporarily unavailable. Your question is saved here; try again when the service is ready.");
     } finally {
       setIsSending(false);
     }
@@ -112,6 +110,8 @@ export default function StudentCareerAssistantPage() {
           <>
             <Card className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-lg">Start with a question</CardTitle><CardDescription>Current job data includes Europe, UK, and remote listings. It does not yet cover all India-local or worldwide openings.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-2">{quickPrompts.map((prompt) => <Button key={prompt} type="button" size="sm" variant="outline" disabled={isSending} onClick={() => void sendQuestion(prompt)}>{prompt}</Button>)}</CardContent></Card>
 
+            <CareerInterestAssessmentPanel />
+
             <Card className="border-border/70 shadow-none"><CardContent className="space-y-5 p-4 sm:p-6">
               <div role="log" aria-label="Career assistant conversation" aria-live="polite" className="max-h-[55vh] min-h-56 space-y-4 overflow-y-auto rounded-xl bg-muted/20 p-4">
                 {!messages.length && <div className="mx-auto max-w-lg py-9 text-center"><span className="mx-auto grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Sparkles className="size-6" /></span><p className="mt-4 font-semibold">Hi! I’m your DigiLearn Career Assistant.</p><p className="mt-2 text-sm leading-6 text-muted-foreground">I can help you connect your skills and education to practical next steps. Your self-ratings and short quiz scores are kept distinct.</p></div>}
@@ -130,4 +130,18 @@ export default function StudentCareerAssistantPage() {
       </main>
     </div>
   );
+}
+
+async function readableCareerAssistantError(error: unknown) {
+  if (!(error instanceof FunctionsHttpError)) return error instanceof Error ? error.message : "The career assistant is temporarily unavailable. Please try again.";
+  const text = await error.context.text().catch(() => "");
+  try {
+    const body: unknown = JSON.parse(text);
+    if (body && typeof body === "object" && "error" in body && typeof body.error === "string") return body.error;
+  } catch {
+    // Keep a user-friendly fallback when the server returned a non-JSON error.
+  }
+  if (error.context.status === 429) return "The career assistant is busy right now. Wait a moment before trying again.";
+  if (error.context.status === 402) return "AI credits are temporarily unavailable. Please contact the app administrator.";
+  return "The career assistant could not finish that answer. Your question is still here; please try again.";
 }

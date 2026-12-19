@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ClipboardCheck, LogOut, ShieldCheck } from "lucide-react";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +18,20 @@ type AssessmentType = "technical" | "coding" | "aptitude" | "communication";
 type AssessmentQuestion = { id: string; topic: string; prompt: string; options: string[] };
 type AssessmentRow = Pick<Tables<"student_skill_assessments">, "id" | "assessment_type" | "score_percent" | "question_count" | "correct_count" | "strengths" | "improvement_areas" | "completed_at">;
 type QuestionPack = { assessmentType: AssessmentType; title: string; questions: AssessmentQuestion[] };
+
+async function readableAssessmentError(error: unknown, fallback: string) {
+  if (!(error instanceof FunctionsHttpError)) return error instanceof Error ? error.message : fallback;
+  const text = await error.context.text().catch(() => "");
+  try {
+    const body: unknown = JSON.parse(text);
+    if (body && typeof body === "object" && "error" in body && typeof body.error === "string") return body.error;
+  } catch {
+    // Use a safe status-specific fallback below.
+  }
+  if (error.context.status === 429) return "The assessment service is busy. Wait a moment and try again.";
+  if (error.context.status === 401) return "Your session has expired. Sign in again to continue.";
+  return fallback;
+}
 
 const categories: { id: AssessmentType; title: string; description: string }[] = [
   { id: "technical", title: "Technical foundations", description: "Web, Python, SQL, version control, and web protocols." },
@@ -90,7 +105,7 @@ export default function StudentSkillAssessmentPage() {
       return data as QuestionPack;
     },
     onSuccess: (pack) => { setActiveQuiz(pack); setAnswers({}); setLatestResult(null); },
-    onError: () => toast.error("The assessment could not be started. Check your connection and try again."),
+    onError: (error) => { void readableAssessmentError(error, "The assessment could not be started. Check your connection and try again.").then(toast.error); },
   });
 
   const submitMutation = useMutation({
@@ -107,7 +122,7 @@ export default function StudentSkillAssessmentPage() {
       await queryClient.invalidateQueries({ queryKey: ["student-skill-assessment-results", user?.id] });
       toast.success("Your scored assessment was saved to your account.");
     },
-    onError: () => toast.error("Your score could not be saved. Please try submitting again."),
+    onError: (error) => { void readableAssessmentError(error, "Your score could not be saved. Please try submitting again.").then(toast.error); },
   });
 
   const signIn = async (event: FormEvent) => {
@@ -135,14 +150,14 @@ export default function StudentSkillAssessmentPage() {
               {categories.map((category) => <Card key={category.id} className="border-border/70 shadow-none"><CardHeader><CardTitle className="text-lg">{category.title}</CardTitle><CardDescription>{category.description}</CardDescription></CardHeader><CardContent><Button type="button" variant="outline" className="w-full" disabled={startMutation.isPending || submitMutation.isPending} onClick={() => startMutation.mutate(category.id)}>{startMutation.isPending && startMutation.variables === category.id ? "Loading questions…" : `Start ${category.title}`}</Button></CardContent></Card>)}
             </div>
 
-            {startMutation.isError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">The assessment could not be loaded. Please try again.</p>}
+            {startMutation.isError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{startMutation.error instanceof Error ? startMutation.error.message : "The assessment could not be loaded. Please try again."}</p>}
 
             {activeQuiz && <Card className="border-border/70 shadow-none"><CardHeader><CardTitle>{activeQuiz.title}</CardTitle><CardDescription>{activeQuiz.questions.length} multiple-choice questions · one answer per question</CardDescription></CardHeader><CardContent className="space-y-6">
               {activeQuiz.questions.map((question, index) => <fieldset key={question.id} className="space-y-3 rounded-xl border p-4"><legend className="px-1 text-sm font-medium">{index + 1}. {question.prompt}</legend><div className="grid gap-2 sm:grid-cols-2">{question.options.map((option, optionIndex) => <label key={optionIndex} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-colors ${answers[question.id] === optionIndex ? "border-primary bg-primary/5" : "hover:bg-muted/40"}`}><input type="radio" name={`answer-${question.id}`} value={optionIndex} checked={answers[question.id] === optionIndex} onChange={() => setAnswers((current) => ({ ...current, [question.id]: optionIndex }))} className="mt-0.5 accent-primary" />{option}</label>)}</div></fieldset>)}
               <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{Object.keys(answers).length} of {activeQuiz.questions.length} answered</p><Button type="button" disabled={!allAnswered || submitMutation.isPending} onClick={() => submitMutation.mutate()}>{submitMutation.isPending ? "Scoring…" : "Submit answers"}</Button></div>
             </CardContent></Card>}
 
-            {submitMutation.isError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Your result could not be saved. Your selected answers are still here; try submitting again.</p>}
+            {submitMutation.isError && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{submitMutation.error instanceof Error ? submitMutation.error.message : "Your result could not be saved. Your selected answers are still here; try submitting again."}</p>}
 
               {latestResult && <Card className="border-primary/30 bg-primary/[0.03] shadow-none"><CardHeader><CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-5 text-primary" />Assessment result</CardTitle><CardDescription>{assessmentLabels[latestResult.assessment_type as AssessmentType]} · {latestResult.correct_count} of {latestResult.question_count} correct</CardDescription></CardHeader><CardContent className="space-y-4"><p className="text-4xl font-semibold tabular-nums">{latestResult.score_percent}%</p><p className="text-sm text-muted-foreground">This score reflects this short quiz only. It is not a certificate or a measure of every part of your skill.</p><div className="grid gap-4 sm:grid-cols-2"><div><h3 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="size-4 text-primary" />Topics answered correctly</h3><p className="mt-2 text-sm text-muted-foreground">{latestResult.strengths.length ? latestResult.strengths.join(", ") : "Keep practicing and try again."}</p></div><div><h3 className="text-sm font-semibold">Topics to review</h3><p className="mt-2 text-sm text-muted-foreground">{latestResult.improvement_areas.length ? latestResult.improvement_areas.join(", ") : "No missed topics in this quiz."}</p></div></div><Button type="button" variant="outline" onClick={() => { setActiveQuiz(null); setLatestResult(null); setAnswers({}); }}>Choose another assessment</Button></CardContent></Card>}
 
