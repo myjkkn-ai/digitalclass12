@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4.6.6";
+import { getCurrentAccountActivity } from "../_shared/account-access.ts";
 import { canReadLearningResource } from "./resource-access.ts";
 
 const RequestSchema = z.object({
@@ -40,6 +41,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     });
     const { data: identity, error: identityError } = await caller.auth.getUser(token);
     if (identityError || !identity.user) return jsonResponse({ error: "Sign in to open this learning resource." }, 401);
+
+    const accountActivity = await getCurrentAccountActivity(() => caller.rpc("is_current_user_active"));
+    if (accountActivity === "unavailable") return jsonResponse({ error: "The learning resource access could not be verified." }, 503);
+    if (accountActivity !== "active") return jsonResponse({ error: "This account is not allowed to open learning resources." }, 403);
 
     const service = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },

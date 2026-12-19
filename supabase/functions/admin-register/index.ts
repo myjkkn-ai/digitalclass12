@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { getCurrentAccountActivity } from "../_shared/account-access.ts";
 import { canSendAdminInvite, parseAdminInviteRequest } from "./request.ts";
 
 const allowedOrigins = new Set([
@@ -54,6 +55,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const { data: claimsResult, error: claimsError } = await callerClient.auth.getClaims(token);
     const callerId = typeof claimsResult?.claims?.sub === "string" ? claimsResult.claims.sub : null;
     if (claimsError || !callerId) return jsonResponse({ error: "Administrator sign-in is required." }, 401, origin);
+
+    const accountActivity = await getCurrentAccountActivity(() => callerClient.rpc("is_current_user_active"));
+    if (accountActivity === "unavailable") return jsonResponse({ error: "Your administrator access could not be verified." }, 503, origin);
+    if (accountActivity !== "active") return jsonResponse({ error: "An active administrator account is required to send invitations." }, 403, origin);
 
     const { data: adminRole, error: roleError } = await service
       .from("user_roles")

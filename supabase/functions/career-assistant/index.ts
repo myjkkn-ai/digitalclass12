@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { GatewayError, streamResponse } from "npm:@lovable.dev/ai-gateway@0.3.8";
 import type {} from "../_shared/ai-gateway/models.d.ts";
+import { getCurrentAccountActivity } from "../_shared/account-access.ts";
 import { GENERAL_ASSISTANT_GUIDANCE } from "../_shared/assistant-guidance.ts";
 import { toServerUserMessages } from "../_shared/user-message-history.ts";
 import { CareerAssistantRequestSchema } from "./request.ts";
@@ -61,6 +62,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
   });
   const { data: identity, error: identityError } = await caller.auth.getUser(authorization.slice("Bearer ".length));
   if (identityError || !identity.user) return jsonResponse({ error: "Your session has expired. Sign in again to continue." }, 401, origin);
+
+  const accountActivity = await getCurrentAccountActivity(() => caller.rpc("is_current_user_active"));
+  if (accountActivity === "unavailable") return jsonResponse({ error: "Your account access could not be verified. Please try again later." }, 503, origin);
+  if (accountActivity !== "active") return jsonResponse({ error: "Career guidance is available only to active student accounts." }, 403, origin);
 
   const [{ data: isAdmin, error: adminError }, { data: isModerator, error: moderatorError }] = await Promise.all([
     caller.rpc("has_role", { _user_id: identity.user.id, _role: "admin" }),

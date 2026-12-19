@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4.6.6";
+import { getCurrentAccountActivity } from "../_shared/account-access.ts";
 import { gradeAssessment, type ScoringQuestion } from "./scoring.ts";
 
 const allowedOrigins = new Set([
@@ -99,6 +100,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
   });
   const { data: identity, error: identityError } = await caller.auth.getUser(authorization.slice("Bearer ".length));
   if (identityError || !identity.user) return jsonResponse({ error: "Your session has expired. Sign in again to continue." }, 401, origin);
+
+  const accountActivity = await getCurrentAccountActivity(() => caller.rpc("is_current_user_active"));
+  if (accountActivity === "unavailable") return jsonResponse({ error: "Your account access could not be verified. Please try again later." }, 503, origin);
+  if (accountActivity !== "active") return jsonResponse({ error: "Only active student accounts can take assessments." }, 403, origin);
 
   const { data: isAdmin, error: adminRoleError } = await caller.rpc("has_role", { _user_id: identity.user.id, _role: "admin" });
   if (adminRoleError) return jsonResponse({ error: "Your access could not be verified. Please try again later." }, 503, origin);

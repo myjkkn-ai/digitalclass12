@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { getCurrentAccountActivity } from "../_shared/account-access.ts";
 import { isValidInvitation, parseInvitationAction, parseInvitationCompletion } from "./request.ts";
 
 const allowedOrigins = new Set([
@@ -61,6 +62,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const authUser = identity.user;
     if (identityError || !authUser?.email) return jsonResponse({ error: "Your invitation session has expired. Open the latest invitation email." }, 401, origin);
     if (!authUser.email_confirmed_at) return jsonResponse({ error: "Confirm the invited email address before completing administrator registration." }, 403, origin);
+
+    const accountActivity = await getCurrentAccountActivity(() => caller.rpc("is_current_user_active"));
+    if (accountActivity === "unavailable") return jsonResponse({ error: "Your account access could not be verified. Please try again." }, 503, origin);
+    if (accountActivity !== "active") return jsonResponse({ error: "An active account is required to complete administrator registration." }, 403, origin);
 
     const { data: approval, error: approvalError } = await service
       .from("admin_registration_approvals")

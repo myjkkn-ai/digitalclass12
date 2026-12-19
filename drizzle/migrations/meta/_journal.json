@@ -498,6 +498,13 @@
       "when": 1797653885364,
       "tag": "0070_require_active_admin_for_chatbot_knowledge",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797654150501,
+      "tag": "0071_require_active_accounts_for_admin_data",
+      "breakpoints": true
     }
   ]
 }
