@@ -53,19 +53,23 @@ export default function AdminLogin() {
         return;
       }
 
-      const [adminCheck, moderatorCheck] = await Promise.all([
+      const [activeCheck, adminCheck, moderatorCheck] = await Promise.all([
+        supabase.rpc("is_current_user_active"),
         supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
         supabase.rpc("has_role", { _user_id: userId, _role: "moderator" }),
       ]);
+      const accountActive = !activeCheck.error && activeCheck.data === true;
       const isAdmin = !adminCheck.error && adminCheck.data === true;
       const isModerator = !moderatorCheck.error && moderatorCheck.data === true;
-      const authorized = canAccessAdminPortal(isAdmin, isModerator);
+      const authorized = canAccessAdminPortal(accountActive, isAdmin, isModerator);
       if (!authorized) {
         await supabase.auth.signOut();
         credentialsAccepted = false;
-        setError(adminCheck.error || moderatorCheck.error
+        setError(activeCheck.error || adminCheck.error || moderatorCheck.error
           ? "We couldn’t verify administrator access. Please try again."
-          : "This account is not authorized for the Admin Portal. Please use the student pages instead.");
+          : activeCheck.data !== true
+            ? "This account is inactive and cannot open the Admin Portal. Contact an active administrator for help."
+            : "This account is not authorized for the Admin Portal. Please use the student pages instead.");
         return;
       }
 

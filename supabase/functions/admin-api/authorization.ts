@@ -2,6 +2,10 @@ export function canManuallyAssignRole(role: "admin" | "moderator" | null): boole
   return role !== "admin";
 }
 
+export function hasActivePortalRole(isActive: boolean | null, role: "admin" | "moderator" | null): boolean {
+  return isActive === true && role !== null;
+}
+
 export function canDeactivateAdministrator(input: {
   targetUserId: string;
   actorUserId: string;

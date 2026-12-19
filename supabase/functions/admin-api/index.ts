@@ -1,7 +1,7 @@
 import { createClient, type User } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4.6.6";
-import { canDeactivateAdministrator, canManuallyAssignRole, canRemoveAdministrator } from "./authorization.ts";
+import { canDeactivateAdministrator, canManuallyAssignRole, canRemoveAdministrator, hasActivePortalRole } from "./authorization.ts";
 import { recruiterSelectionCountQuery } from "./selected-applications.ts";
 
 const allowedOrigins = new Set([
@@ -120,13 +120,19 @@ Deno.serve(async (request: Request): Promise<Response> => {
   const { data: identity, error: identityError } = await caller.auth.getUser(token);
   if (identityError || !identity.user) return jsonResponse({ error: "Your session has expired. Please sign in again." }, 401, origin);
 
+  const { data: accountIsActive, error: activeCheckError } = await caller.rpc("is_current_user_active");
+  if (activeCheckError) return jsonResponse({ error: "Your account access could not be verified." }, 503, origin);
+
   const { data: isAdmin, error: adminCheckError } = await caller.rpc("has_role", { _user_id: identity.user.id, _role: "admin" });
   let callerRole: PortalRole | null = !adminCheckError && isAdmin === true ? "admin" : null;
   if (!callerRole) {
     const { data: isModerator, error: moderatorCheckError } = await caller.rpc("has_role", { _user_id: identity.user.id, _role: "moderator" });
     if (!moderatorCheckError && isModerator === true) callerRole = "moderator";
   }
-  if (!callerRole) return jsonResponse({ error: "Administrator or moderator access is required." }, 403, origin);
+  if (!hasActivePortalRole(accountIsActive, callerRole)) {
+    if (accountIsActive !== true) return jsonResponse({ error: "An active administrator or moderator account is required." }, 403, origin);
+    return jsonResponse({ error: "Administrator or moderator access is required." }, 403, origin);
+  }
 
   const { action } = parsed.data;
   const adminOnlyActions = new Set(["stats", "list-users", "update-user", "roles-list", "set-role", "student-feedback-metrics"]);

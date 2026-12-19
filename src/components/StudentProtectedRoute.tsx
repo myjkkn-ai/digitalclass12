@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { canEnterStudentPortal } from "@/lib/account-access";
 
 export function StudentProtectedRoute() {
   const location = useLocation();
@@ -22,15 +23,23 @@ export function StudentProtectedRoute() {
         setChecking(false);
         return;
       }
-      const [adminResult, recruiterResult, recruiterAccountResult] = await Promise.all([
+      const [adminResult, recruiterResult, recruiterAccountResult, activeResult] = await Promise.all([
         supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" }),
         supabase.rpc("has_role", { _user_id: data.user.id, _role: "recruiter" }),
         supabase.from("recruiter_accounts").select("status").eq("id", data.user.id).maybeSingle(),
+        supabase.rpc("is_current_user_active"),
       ]);
       if (!active) return;
-      if (adminResult.error || recruiterResult.error || recruiterAccountResult.error) {
+      if (adminResult.error || recruiterResult.error || recruiterAccountResult.error || activeResult.error) {
         setSignedIn(false);
         setAccessError(true);
+        setChecking(false);
+        return;
+      }
+      if (!canEnterStudentPortal(activeResult.data)) {
+        setSignedIn(false);
+        setRedirectTo(null);
+        setAccessError(false);
         setChecking(false);
         return;
       }

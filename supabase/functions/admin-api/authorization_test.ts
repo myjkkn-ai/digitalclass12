@@ -1,8 +1,17 @@
-import { canDeactivateAdministrator, canManuallyAssignRole, canRemoveAdministrator } from "./authorization.ts";
+import { canDeactivateAdministrator, canManuallyAssignRole, canRemoveAdministrator, hasActivePortalRole } from "./authorization.ts";
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
+
+Deno.test("suspended or unverified accounts cannot use the administrator service", () => {
+  assert(!hasActivePortalRole(false, "admin"), "Suspended administrators must be denied.");
+  assert(!hasActivePortalRole(false, "moderator"), "Suspended moderators must be denied.");
+  assert(!hasActivePortalRole(null, "admin"), "Unknown account status must fail closed.");
+  assert(!hasActivePortalRole(true, null), "Accounts without a portal role must be denied.");
+  assert(hasActivePortalRole(true, "admin"), "Active administrators retain access.");
+  assert(hasActivePortalRole(true, "moderator"), "Active moderators retain their existing access.");
+});
 
 Deno.test("additional administrator roles must use the invitation completion flow", () => {
   assert(!canManuallyAssignRole("admin"), "Direct admin role assignment must be denied.");
