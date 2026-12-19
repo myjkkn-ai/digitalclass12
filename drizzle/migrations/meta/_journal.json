@@ -477,6 +477,13 @@
       "when": 1797645719018,
       "tag": "0067_secure_selected_security_findings",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797646307135,
+      "tag": "0068_require_active_recruiter_status_updates",
+      "breakpoints": true
     }
   ]
 }
