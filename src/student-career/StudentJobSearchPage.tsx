@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, BookmarkCheck, BriefcaseBusiness, ExternalLink, MapPin, Search, Wifi } from "lucide-react";
+import { Bookmark, BookmarkCheck, BriefcaseBusiness, ChevronDown, ExternalLink, MapPin, Search, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { matchCareerSkills } from "./matching";
@@ -60,14 +61,26 @@ export default function StudentJobSearchPage() {
   const regionValue = searchParams.get("region") ?? "all";
   const regions: JobRegionFilter[] = ["all", "europe", "remote", "india", "local", "foreign"];
   const region: JobRegionFilter = regions.includes(regionValue as JobRegionFilter) ? regionValue as JobRegionFilter : "all";
-  const jobType = searchParams.get("type") ?? "all";
+  const jobType = "all";
   const roleFilter = searchParams.get("role") ?? "";
   const locationFilter = searchParams.get("location") ?? "";
   const companyFilter = searchParams.get("company") ?? "";
   const experienceFilter = searchParams.get("experience") ?? "";
+  const countryFilter = searchParams.get("country") ?? "";
+  const stateFilter = searchParams.get("state") ?? "";
+  const cityFilter = searchParams.get("city") ?? "";
+  const districtFilter = searchParams.get("district") ?? "";
+  const areaFilter = searchParams.get("area") ?? "";
+  const skillFilter = searchParams.get("skill") ?? "";
+  const qualificationFilter = searchParams.get("qualification") ?? "";
+  const salaryMinFilter = searchParams.get("salaryMin") ?? "";
+  const salaryMaxFilter = searchParams.get("salaryMax") ?? "";
+  const jobTypeFilter = searchParams.get("type") ?? "";
+  const workModeFilter = searchParams.get("mode") ?? "all";
   const manualLocal = searchParams.get("near") ?? "";
   const [user, setUser] = useState<StudentIdentity | null>(null);
   const [visibleCount, setVisibleCount] = useState(20);
+  const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [applyingJobId, setApplyingJobId] = useState<string | null>(null);
   const [shareContact, setShareContact] = useState(false);
   const [selectedResumeId, setSelectedResumeId] = useState("");
@@ -218,14 +231,20 @@ export default function StudentJobSearchPage() {
 
   const allJobs = jobsQuery.data ?? [];
   const jobs = useMemo<JobSummary[]>(() => {
-    const filtered = filterJobListings<JobSummary>(allJobs, search, region, jobType, { role: roleFilter, location: locationFilter, company: companyFilter, experience: experienceFilter, studentLocation: manualLocal ? [manualLocal] : profileLocationQuery.data ?? [] });
+    const filtered = filterJobListings<JobSummary>(allJobs, search, region, jobType, {
+      role: roleFilter, location: locationFilter, company: companyFilter, experience: experienceFilter,
+      country: countryFilter, state: stateFilter, city: cityFilter, district: districtFilter, area: areaFilter,
+      skill: skillFilter, qualification: qualificationFilter, salaryMin: salaryMinFilter, salaryMax: salaryMaxFilter,
+      jobType: jobTypeFilter, workMode: workModeFilter,
+      studentLocation: manualLocal ? [manualLocal] : profileLocationQuery.data ?? [],
+    });
     const savedSkills = skillsQuery.data ?? [];
     return rankJobsByLocationAndScore(
       filtered,
       (job) => savedSkills.length ? matchCareerSkills(savedSkills, job.required_skills).matchScore : 0,
       [...(manualLocal ? [manualLocal] : []), ...(profileLocationQuery.data ?? [])],
     );
-  }, [allJobs, search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, manualLocal, profileLocationQuery.data, skillsQuery.data]);
+  }, [allJobs, search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, countryFilter, stateFilter, cityFilter, districtFilter, areaFilter, skillFilter, qualificationFilter, salaryMinFilter, salaryMaxFilter, jobTypeFilter, workModeFilter, manualLocal, profileLocationQuery.data, skillsQuery.data]);
   const visibleJobs = jobs.slice(0, visibleCount);
   const visibleJobIds = visibleJobs.map((job) => job.id);
   const jobDetailsQuery = useQuery({
@@ -244,7 +263,7 @@ export default function StudentJobSearchPage() {
   });
   const savedJobIds = new Set((savedJobsQuery.data ?? []).map((row) => row.job_listing_id));
   const applicationsByListing = new Map((applicationsQuery.data ?? []).map((row) => [row.job_listing_id, row.status as ApplicationStatus]));
-  useEffect(() => { setVisibleCount(20); }, [search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, manualLocal]);
+  useEffect(() => { setVisibleCount(20); }, [search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, countryFilter, stateFilter, cityFilter, districtFilter, areaFilter, skillFilter, qualificationFilter, salaryMinFilter, salaryMaxFilter, jobTypeFilter, workModeFilter, manualLocal]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -254,25 +273,42 @@ export default function StudentJobSearchPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">
-        <div><p className="text-sm font-medium text-primary">Verified active feeds + administrator-reviewed company jobs · no sample jobs</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Find Jobs</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Search current listings from verified public feeds and reviewed employers. Your preferred location and Tamil Nadu opportunities are prioritized when source listings include them; international and remote jobs remain available.</p></div>
+        <div><p className="text-sm font-medium text-primary">Verified active feeds + administrator-reviewed company jobs · no sample jobs</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Find Jobs</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Search current listings from verified public feeds and reviewed employers. Preferred locations are prioritized, while other Indian, international, and remote listings remain visible when available. Current public feeds primarily cover Europe, the UK, and remote roles; India coverage awaits an additional verified source.</p></div>
         {!user && <Alert><AlertDescription>You can browse without signing in. Sign in and add skills to your Career Profile only if you want a personal skills-match estimate.</AlertDescription></Alert>}
 
-        <Card className="border-border/70 shadow-none"><CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card className="border-border/70 shadow-none"><CardContent className="space-y-4 p-4"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="relative"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search jobs" className="pl-9" placeholder="Search title, company, location, or skill" value={search} onChange={(event) => setFilter("q", event.target.value)} /></div>
-          <select aria-label="Filter job region" className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={region} onChange={(event) => setFilter("region", event.target.value)}><option value="all">All Regions</option><option value="india">India</option><option value="local">Local / Nearby</option><option value="foreign">Foreign Countries</option><option value="europe">Europe &amp; UK</option><option value="remote">Remote roles</option></select>
-          <select aria-label="Filter job type" className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={jobType} onChange={(event) => setFilter("type", event.target.value)}><option value="all">All job types</option><option value="full">Full time</option><option value="part">Part time</option><option value="intern">Internship</option><option value="contract">Contract</option></select>
+          <select aria-label="Filter job region" className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={region} onChange={(event) => setFilter("region", event.target.value)}><option value="all">All locations</option><option value="local">Local / preferred first · include all</option><option value="india">India</option><option value="foreign">International</option><option value="europe">Europe &amp; UK</option><option value="remote">Remote roles</option></select>
           <Input aria-label="Filter job role" placeholder="Job role" value={roleFilter} onChange={(event) => setFilter("role", event.target.value)} />
           <Input aria-label="Filter job location" placeholder="Location" value={locationFilter} onChange={(event) => setFilter("location", event.target.value)} />
           <Input aria-label="Filter company" placeholder="Company" value={companyFilter} onChange={(event) => setFilter("company", event.target.value)} />
-          <Input aria-label="Filter experience level" placeholder="Experience level, as listed" value={experienceFilter} onChange={(event) => setFilter("experience", event.target.value)} />
           <Input aria-label="Preferred job location" placeholder={`Preferred job location${profileLocationQuery.data?.length ? ` · profile: ${profileLocationQuery.data.join(", ")}` : ""}`} value={manualLocal} onChange={(event) => setFilter("near", event.target.value)} />
+          <Input aria-label="Filter experience level" placeholder="Experience level, as listed" value={experienceFilter} onChange={(event) => setFilter("experience", event.target.value)} />
+        </div>
+        <Collapsible open={advancedFiltersOpen} onOpenChange={setAdvancedFiltersOpen}>
+          <CollapsibleTrigger asChild><Button type="button" variant="ghost" className="flex w-full justify-between border-t px-1 pt-3 text-sm"><span>Advanced filters · country, area, skills, pay, qualification, work mode</span><ChevronDown className={`size-4 transition-transform ${advancedFiltersOpen ? "rotate-180" : ""}`} /></Button></CollapsibleTrigger>
+          <CollapsibleContent className="pt-3"><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Input aria-label="Filter country" placeholder="Country" value={countryFilter} onChange={(event) => setFilter("country", event.target.value)} />
+            <Input aria-label="Filter state" placeholder="State / region" value={stateFilter} onChange={(event) => setFilter("state", event.target.value)} />
+            <Input aria-label="Filter city" placeholder="City" value={cityFilter} onChange={(event) => setFilter("city", event.target.value)} />
+            <Input aria-label="Filter district" placeholder="District" value={districtFilter} onChange={(event) => setFilter("district", event.target.value)} />
+            <Input aria-label="Filter local area" placeholder="Local area / neighborhood" value={areaFilter} onChange={(event) => setFilter("area", event.target.value)} />
+            <Input aria-label="Filter required skills" placeholder="Required skill (any listed skill)" value={skillFilter} onChange={(event) => setFilter("skill", event.target.value)} />
+            <Input aria-label="Filter qualification" placeholder="Qualification, as listed" value={qualificationFilter} onChange={(event) => setFilter("qualification", event.target.value)} />
+            <Input aria-label="Filter job type" placeholder="Job type (e.g. full-time, internship)" value={jobTypeFilter} onChange={(event) => setFilter("type", event.target.value)} />
+            <select aria-label="Filter work mode" className="h-10 rounded-md border border-input bg-background px-3 text-sm" value={workModeFilter} onChange={(event) => setFilter("mode", event.target.value)}><option value="all">Any work mode</option><option value="remote">Remote</option><option value="hybrid">Hybrid (only when stated)</option><option value="onsite">On-site (only when stated)</option></select>
+            <Input aria-label="Minimum listed salary" type="number" min="0" step="any" placeholder="Minimum listed salary amount" value={salaryMinFilter} onChange={(event) => setFilter("salaryMin", event.target.value)} />
+            <Input aria-label="Maximum listed salary" type="number" min="0" step="any" placeholder="Maximum listed salary amount" value={salaryMaxFilter} onChange={(event) => setFilter("salaryMax", event.target.value)} />
+            <p className="self-center text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">Filters match details supplied by each listing source. Salary values are compared as listed; currencies and pay periods are not converted. Hybrid, on-site, qualification, and experience filters only match when the source provides those details.</p>
+          </div></CollapsibleContent>
+        </Collapsible>
         </CardContent></Card>
-        {region === "local" && <p className="text-xs text-muted-foreground">Nearby matching uses location names from your profile or the field above. Listings do not include coordinates for distance-based search.</p>}
+        {region === "local" && <p className="text-xs text-muted-foreground">Nearby/preferred listings rank first; international jobs remain in this view. Matches are based on location names, not distance coordinates.</p>}
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><p className="text-muted-foreground">{jobsQuery.isLoading ? "Loading verified listings…" : `${jobs.length} verified ${jobs.length === 1 ? "listing" : "listings"} in this view`}</p><p className="text-xs text-muted-foreground">Public feeds refresh automatically at most every six hours.</p></div>
         {!!skillsQuery.data?.length && <p className="text-xs text-muted-foreground">Best matches from your saved skill ratings appear first; ties use the newest source date.</p>}
 
-        {jobsQuery.isLoading || jobDetailsQuery.isLoading ? <div className="grid gap-4 lg:grid-cols-2">{[0, 1, 2, 3].map((item) => <div key={item} className="h-56 animate-pulse rounded-xl border bg-muted/35" />)}</div> : jobsQuery.error || jobDetailsQuery.error ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">Job listings are temporarily unavailable</p><p className="mt-2 text-sm text-muted-foreground">No sample jobs will be shown. Please try again later.</p><Button className="mt-4" variant="outline" onClick={() => void jobsQuery.refetch()}>Try again</Button></CardContent></Card> : !jobs.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">No verified listings match these filters</p><p className="mt-2 text-sm text-muted-foreground">Try another search or region. India-local opportunities are not included in the connected public feeds yet.</p></CardContent></Card> : (
+        {jobsQuery.isLoading || jobDetailsQuery.isLoading ? <div className="grid gap-4 lg:grid-cols-2">{[0, 1, 2, 3].map((item) => <div key={item} className="h-56 animate-pulse rounded-xl border bg-muted/35" />)}</div> : jobsQuery.error || jobDetailsQuery.error ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">Job listings are temporarily unavailable</p><p className="mt-2 text-sm text-muted-foreground">No sample jobs will be shown. Please try again later.</p><Button className="mt-4" variant="outline" onClick={() => void jobsQuery.refetch()}>Try again</Button></CardContent></Card> : !jobs.length ? <Card className="border-dashed shadow-none"><CardContent className="p-8 text-center"><p className="font-medium">No verified listings match these filters</p><p className="mt-2 text-sm text-muted-foreground">Try another search or clear some filters. Results depend on current verified source coverage and the details each source supplies.</p></CardContent></Card> : (
           <div className="grid min-w-0 gap-4 xl:grid-cols-2">{jobsWithDetails.map((job) => {
             const matchResult = user && job.required_skills.length && skillsQuery.data
               ? matchCareerSkills(skillsQuery.data, job.required_skills)

@@ -25,17 +25,39 @@ describe("public job filters", () => {
 
   it("filters by country, local city text, role, company, and supplied experience level", () => {
     expect(filterJobListings(jobs, "", "india", "all")).toEqual([]);
-    expect(filterJobListings(jobs, "", "local", "all", { studentLocation: "Berlin" }).map((job) => job.company_name)).toEqual(["North Co"]);
+    expect(filterJobListings(jobs, "", "local", "all", { studentLocation: "Berlin" }).map((job) => job.company_name)).toEqual(["North Co", "South Co", "Global Co"]);
     expect(filterJobListings(jobs, "", "foreign", "all", { role: "graduate", company: "South", experience: "entry" }).map((job) => job.company_name)).toEqual(["South Co"]);
   });
 
-  it("matches a manually saved city or state from a list of preferred locations", () => {
-    expect(filterJobListings(jobs, "", "local", "all", { studentLocation: ["Chennai", "Berlin"] }).map((job) => job.company_name)).toEqual(["North Co"]);
+  it("keeps remote and international opportunities visible in local-first mode", () => {
+    expect(filterJobListings(jobs, "", "local", "all", { studentLocation: ["Chennai", "Berlin"] }).map((job) => job.company_name)).toEqual(["North Co", "South Co", "Global Co"]);
+    expect(filterJobListings(jobs, "", "local", "all", { workMode: "all" })).toHaveLength(3);
   });
 
   it("includes Indian state-only and country-labeled listings in the India region", () => {
     expect(filterJobListings(indiaJobs, "", "india", "all").map((job) => job.company_name)).toEqual(["Chennai Studio", "Mumbai Data"]);
-    expect(filterJobListings(indiaJobs, "", "local", "all", { studentLocation: "Chennai" }).map((job) => job.company_name)).toEqual(["Chennai Studio"]);
+    expect(filterJobListings(indiaJobs, "", "local", "all", { studentLocation: "Chennai" }).map((job) => job.company_name)).toEqual(["Chennai Studio", "Mumbai Data", "London Tech"]);
     expect(filterJobListings(indiaJobs, "", "foreign", "all").map((job) => job.company_name)).toEqual(["London Tech"]);
+  });
+
+  it("filters dynamically by country, state, city, district, local area, skills, qualification, salary, type, and explicit work mode", () => {
+    const listing = {
+      title: "Python Developer Intern",
+      company_name: "Chennai Labs",
+      location: "Chennai On-site, Coimbatore district, Tamil Nadu, India",
+      country: "India",
+      is_remote: false,
+      job_type: "Internship",
+      required_skills: ["Python", "SQL"],
+      minimum_experience: "Entry level",
+      qualification: "Bachelor degree",
+      salary_text: "INR 300,000–500,000 per year",
+    };
+    expect(filterJobListings([listing], "", "all", "all", {
+      country: "India", state: "Tamil Nadu", city: "Chennai", district: "Coimbatore", area: "On-site",
+      skill: "Python", qualification: "Bachelor", salaryMin: "350000", salaryMax: "450000",
+      experience: "entry", jobType: "intern", workMode: "onsite",
+    })).toEqual([listing]);
+    expect(filterJobListings([listing], "", "all", "all", { salaryMin: "600000" })).toEqual([]);
   });
 });

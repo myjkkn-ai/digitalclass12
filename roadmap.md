@@ -1,5 +1,13 @@
 # Digital Class 12 Admin Portal
 
+## Job Finder local and international coverage
+- [x] Trace the current refresh sources and live listing distribution; confirmed the connected feeds contain Europe, UK, and remote posts only, with no current India listings.
+- [ ] Resolve the preview mismatch where the database holds 1,433 active listings but the Job Finder returns an empty result.
+- [ ] Add dynamic location, role, skill, salary, qualification, experience, job-type, and work-mode filters without inventing missing listing details.
+- [x] Record Jooble as the selected source and defer Adzuna until its ongoing-use license is available.
+- [ ] Connect Jooble only for the countries whose owner-supplied keys are available.
+- [ ] Verify local-first keeps international listings available, test country/region filters and pagination, and confirm temporary test records are removed.
+
 ## Job Finder, profile links, Project Ideas, and DigiLearn AI voice update
 - [x] Prioritize verified listings for saved/manual locations, Tamil Nadu, India, remote, and international jobs; keep India-source coverage truthful until a provider is chosen.
 - [x] Remove GitHub and portfolio contact-link fields from resume editing, preview, and PDF without changing project links or other profile details.
