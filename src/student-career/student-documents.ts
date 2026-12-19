@@ -1,6 +1,10 @@
 export const STUDENT_DOCUMENT_TYPES = ["resume", "certificate"] as const;
 export type StudentDocumentKind = typeof STUDENT_DOCUMENT_TYPES[number];
 
+export function documentsForType<T extends { document_type: string }>(documents: T[], type: StudentDocumentKind): T[] {
+  return documents.filter((document) => document.document_type === type);
+}
+
 const resumeMimeByExtension: Record<string, string> = {
   pdf: "application/pdf",
   doc: "application/msword",

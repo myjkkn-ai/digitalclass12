@@ -79,7 +79,7 @@
 - [x] Use transparent skill averages and the requested match bands for career recommendations; remove sample progress trends.
 - [x] Add a signed-in student career profile, unlimited self-assessed skills, profile completion details, and database-recorded progress history.
 - [x] Add private resume/certificate uploads with student-owned storage, signed file access, and administrator access controls.
-- [x] Add a dedicated document manager for private PDF/DOC/DOCX resumes, PDF/JPG/PNG certificates, and other documents with preview, download, and delete.
+- [x] Keep private resume and certificate uploads in separate sections, each with independent upload, preview, download, replacement, and delete actions.
 - [x] Keep resume and certificate file management only on My Documents while preserving existing student documents.
 - [x] Add 1–5 star self-ratings to Career Profile and the skill manager, with saved ratings loaded after refresh.
 - [x] Use manually entered current and preferred job locations; do not request GPS or automatically detect device location.

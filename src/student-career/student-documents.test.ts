@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allowedDocumentAccept, STUDENT_DOCUMENT_TYPES, validateStudentDocumentFile } from "./student-documents";
+import { allowedDocumentAccept, documentsForType, STUDENT_DOCUMENT_TYPES, validateStudentDocumentFile } from "./student-documents";
 
 const file = (name: string, type: string, size = 1024) => ({ name, type, size });
 
@@ -24,5 +24,16 @@ describe("student document upload rules", () => {
     expect(STUDENT_DOCUMENT_TYPES).toEqual(["resume", "certificate"]);
     expect(allowedDocumentAccept("resume")).toContain(".docx");
     expect(allowedDocumentAccept("certificate")).not.toContain(".docx");
+  });
+
+  it("keeps resumes and certificate files in their own sections", () => {
+    const documents = [
+      { id: "resume-1", document_type: "resume" },
+      { id: "certificate-1", document_type: "certificate" },
+      { id: "resume-2", document_type: "resume" },
+    ];
+
+    expect(documentsForType(documents, "resume").map(({ id }) => id)).toEqual(["resume-1", "resume-2"]);
+    expect(documentsForType(documents, "certificate").map(({ id }) => id)).toEqual(["certificate-1"]);
   });
 });
