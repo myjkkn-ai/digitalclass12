@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { getCurrentAccountActivity } from "../_shared/account-access.ts";
 import { normalizeMapplsSuggestions, parseMapplsSearchRequest } from "./request.ts";
 
 const allowedOrigins = new Set([
@@ -45,6 +46,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
   });
   const { data: identity, error: identityError } = await caller.auth.getUser(authorization.slice("Bearer ".length));
   if (identityError || !identity.user) return jsonResponse({ error: "Your session has expired. Sign in again to search locations." }, 401, origin);
+
+  const accountActivity = await getCurrentAccountActivity(() => caller.rpc("is_current_user_active"));
+  if (accountActivity === "unavailable") return jsonResponse({ error: "Your account access could not be verified." }, 503, origin);
+  if (accountActivity !== "active") return jsonResponse({ error: "An active account is required to search locations." }, 403, origin);
 
   const mapplsApiKey = Deno.env.get("MAPPLS_API_KEY");
   if (!mapplsApiKey) return jsonResponse({ error: "Mappls location search is not configured yet. The project owner must add its API key in Project Settings → Secrets." }, 503, origin);

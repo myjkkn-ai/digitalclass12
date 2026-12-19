@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4.6.6";
+import { getCurrentAccountActivity } from "../_shared/account-access.ts";
 import { buildSearchQuery, exaResults, formatIsoDuration, getYoutubeVideoId, safeHttpsUrl } from "./resource-utils.ts";
 
 const RequestSchema = z.object({
@@ -191,6 +192,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     });
     const { data: identity, error: identityError } = await caller.auth.getUser(token);
     if (identityError || !identity.user) return jsonResponse({ error: "Sign in to search learning resources." }, 401);
+
+    const accountActivity = await getCurrentAccountActivity(() => caller.rpc("is_current_user_active"));
+    if (accountActivity === "unavailable") return jsonResponse({ error: "Your account access could not be verified." }, 503);
+    if (accountActivity !== "active") return jsonResponse({ error: "An active account is required to search learning resources." }, 403);
 
     const service = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
     const { data: lesson, error: lessonError } = await service
