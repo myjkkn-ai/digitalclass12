@@ -1,5 +1,14 @@
 # Digital Class 12 Admin Portal
 
+## Job Finder, profile links, Project Ideas, and DigiLearn AI voice update
+- [x] Prioritize verified listings for saved/manual locations, Tamil Nadu, India, remote, and international jobs; keep India-source coverage truthful until a provider is chosen.
+- [x] Remove GitHub and portfolio contact-link fields from resume editing, preview, and PDF without changing project links or other profile details.
+- [x] Add 12 practical CS, AI/ML, web/full-stack, and analytics briefs to the existing published project catalog.
+- [x] Add browser speech recognition and response playback controls for English and Tamil in DigiLearn AI.
+- [x] Verify signed-in screens, job details, project records, location sorting/filter logic, removed links, voice controls, and mobile layout; browser speech interfaces used test doubles.
+- [ ] Confirm actual microphone permission and audible English/Tamil playback on a device browser; the sandbox used simulated speech APIs.
+- [ ] Add an India-focused verified job feed after the owner chooses a provider; current verified sources have no India listings.
+
 ## DigiLearn AI website correction pass
 - [x] Keep the DigiLearn Welcome page at `/`, preserve the Admin Access and Student Register destinations, and return all signed-out roles to Welcome.
 - [x] Keep Reports & Analytics inside the Admin Portal view and allow administrator access to the existing tutoring page through its own role checks.

@@ -14,7 +14,7 @@ import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { matchCareerSkills } from "./matching";
-import { loadPagedRows, rankListingsByScore, uniqueBySourceExternalId } from "./job-listings";
+import { loadPagedRows, rankJobsByLocationAndScore, uniqueBySourceExternalId } from "./job-listings";
 import { filterJobListings, type JobRegionFilter } from "./job-filters";
 import { applicationStatusLabels, type ApplicationStatus } from "./application-status";
 import { StudentCareerNavigation } from "./StudentCareerShared";
@@ -146,7 +146,7 @@ export default function StudentJobSearchPage() {
     queryFn: async () => {
       const { data, error } = await supabase.from("profiles").select("current_location,preferred_locations").eq("id", user!.id).maybeSingle();
       if (error) throw error;
-      return [...new Set([data?.current_location ?? "", ...(data?.preferred_locations ?? [])].map((value) => value.trim()).filter(Boolean))];
+      return [...new Set([...(data?.preferred_locations ?? []), data?.current_location ?? ""].map((value) => value.trim()).filter(Boolean))];
     },
   });
   const saveJobMutation = useMutation({
@@ -220,9 +220,11 @@ export default function StudentJobSearchPage() {
   const jobs = useMemo<JobSummary[]>(() => {
     const filtered = filterJobListings<JobSummary>(allJobs, search, region, jobType, { role: roleFilter, location: locationFilter, company: companyFilter, experience: experienceFilter, studentLocation: manualLocal ? [manualLocal] : profileLocationQuery.data ?? [] });
     const savedSkills = skillsQuery.data ?? [];
-    return savedSkills.length
-      ? rankListingsByScore(filtered, (job) => matchCareerSkills(savedSkills, job.required_skills).matchScore)
-      : filtered;
+    return rankJobsByLocationAndScore(
+      filtered,
+      (job) => savedSkills.length ? matchCareerSkills(savedSkills, job.required_skills).matchScore : 0,
+      [...(manualLocal ? [manualLocal] : []), ...(profileLocationQuery.data ?? [])],
+    );
   }, [allJobs, search, region, jobType, roleFilter, locationFilter, companyFilter, experienceFilter, manualLocal, profileLocationQuery.data, skillsQuery.data]);
   const visibleJobs = jobs.slice(0, visibleCount);
   const visibleJobIds = visibleJobs.map((job) => job.id);
@@ -252,7 +254,7 @@ export default function StudentJobSearchPage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 pb-28 sm:px-6 sm:py-10">
-        <div><p className="text-sm font-medium text-primary">Verified active feeds + administrator-reviewed company jobs · no sample jobs</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Find Jobs</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Search active listings from connected public feeds and reviewed recruiter postings. Current public feed sources cover Europe, the UK, and remote opportunities; they do not provide India-local or broad worldwide on-site coverage.</p></div>
+        <div><p className="text-sm font-medium text-primary">Verified active feeds + administrator-reviewed company jobs · no sample jobs</p><h1 className="mt-1 text-3xl font-semibold tracking-tight">Find Jobs</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Search current listings from verified public feeds and reviewed employers. Your preferred location and Tamil Nadu opportunities are prioritized when source listings include them; international and remote jobs remain available.</p></div>
         {!user && <Alert><AlertDescription>You can browse without signing in. Sign in and add skills to your Career Profile only if you want a personal skills-match estimate.</AlertDescription></Alert>}
 
         <Card className="border-border/70 shadow-none"><CardContent className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -263,9 +265,9 @@ export default function StudentJobSearchPage() {
           <Input aria-label="Filter job location" placeholder="Location" value={locationFilter} onChange={(event) => setFilter("location", event.target.value)} />
           <Input aria-label="Filter company" placeholder="Company" value={companyFilter} onChange={(event) => setFilter("company", event.target.value)} />
           <Input aria-label="Filter experience level" placeholder="Experience level, as listed" value={experienceFilter} onChange={(event) => setFilter("experience", event.target.value)} />
-          <Input aria-label="Local city or area" placeholder={`City for nearby search${profileLocationQuery.data ? ` · profile: ${profileLocationQuery.data}` : ""}`} value={manualLocal} onChange={(event) => setFilter("near", event.target.value)} />
+          <Input aria-label="Preferred job location" placeholder={`Preferred job location${profileLocationQuery.data?.length ? ` · profile: ${profileLocationQuery.data.join(", ")}` : ""}`} value={manualLocal} onChange={(event) => setFilter("near", event.target.value)} />
         </CardContent></Card>
-        {region === "local" && <p className="text-xs text-muted-foreground">Nearby matching uses the city or area text in your profile or the field above. Current feeds do not provide coordinates for distance-based search.</p>}
+        {region === "local" && <p className="text-xs text-muted-foreground">Nearby matching uses location names from your profile or the field above. Listings do not include coordinates for distance-based search.</p>}
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><p className="text-muted-foreground">{jobsQuery.isLoading ? "Loading verified listings…" : `${jobs.length} verified ${jobs.length === 1 ? "listing" : "listings"} in this view`}</p><p className="text-xs text-muted-foreground">Public feeds refresh automatically at most every six hours.</p></div>
         {!!skillsQuery.data?.length && <p className="text-xs text-muted-foreground">Best matches from your saved skill ratings appear first; ties use the newest source date.</p>}
@@ -276,10 +278,10 @@ export default function StudentJobSearchPage() {
               ? matchCareerSkills(skillsQuery.data, job.required_skills)
               : null;
             return <Card key={job.id} className="min-w-0 w-full overflow-hidden border-border/70 shadow-none"><CardHeader className="pb-3"><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-start gap-3">{job.company_logo ? <img src={job.company_logo} alt={`${job.company_name} logo`} className="size-10 rounded-lg border object-contain" loading="lazy" /> : <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><BriefcaseBusiness className="size-5" /></span>}<div className="min-w-0"><CardTitle className="break-words text-base leading-6">{job.title}</CardTitle><CardDescription className="mt-1 break-words"><Link to={`/student/companies?company=${encodeURIComponent(job.company_name)}`} className="underline underline-offset-2">{job.company_name}</Link></CardDescription></div></div><div className="flex flex-col items-end gap-1"><Badge variant="secondary">{job.source === "recruiter" ? "Administrator reviewed" : "Verified feed"}</Badge><Badge variant="outline">{sourceLabel(job.source)}</Badge></div></div></CardHeader><CardContent className="min-w-0 space-y-4">
-              <div className="flex flex-wrap gap-2">{job.country && <Badge variant="secondary">{job.country}</Badge>}{job.is_remote && <Badge variant="secondary"><Wifi className="mr-1 size-3" />Remote</Badge>}{job.job_type && <Badge variant="outline" className="capitalize">{job.job_type.replace(/_/g, " ")}</Badge>}</div>
+              <div className="flex flex-wrap gap-2">{job.country && <Badge variant="secondary">{job.country}</Badge>}{job.is_remote && <Badge variant="secondary"><Wifi className="mr-1 size-3" />Remote</Badge>}<Badge variant="outline" className="capitalize">{job.job_type?.replace(/_/g, " ") || "Job type not supplied"}</Badge></div>
               <p className="flex items-center gap-1.5 text-sm text-muted-foreground"><MapPin className="size-4 shrink-0" />{[job.location || "Location not supplied", job.minimum_experience].filter(Boolean).join(" · ")}</p>
               <p className="text-sm"><span className="font-medium">Eligibility / qualification:</span> {job.qualification || "Not supplied by the source"}</p>
-              {job.salary_text && <p className="text-sm font-medium">Salary listed: {job.salary_text}</p>}
+              <p className="text-sm font-medium">Salary: {job.salary_text || "Not supplied by the listing source"}</p>
               <p className="line-clamp-4 break-words whitespace-pre-line text-sm leading-6 text-muted-foreground">{cleanDescription(job.description)}</p>
               {job.required_skills.length > 0 && <div><p className="mb-2 text-xs font-medium">Skills listed by the source</p><div className="flex flex-wrap gap-1.5">{job.required_skills.slice(0, 8).map((skill) => <Badge key={skill} variant="secondary" className="font-normal">{skill}</Badge>)}</div></div>}
               {matchResult && <div className="space-y-1.5 rounded-lg bg-muted/25 p-3"><div className="flex justify-between gap-2 text-xs"><span>{matchResult.matchCategory} · based on your self-ratings</span><span>{matchResult.matchScore}%</span></div><Progress value={matchResult.matchScore} className="h-1.5" />{matchResult.missingSkills.length > 0 && <p className="text-xs text-muted-foreground">Skills to improve: {matchResult.missingSkills.slice(0, 5).join(", ")}</p>}</div>}

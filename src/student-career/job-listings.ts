@@ -53,3 +53,63 @@ export function rankListingsByScore<T extends { published_at: string | null }>(
     })
     .map(({ row }) => row);
 }
+
+const indianStatesAndTerritories = [
+  "andhra pradesh", "arunachal pradesh", "assam", "bihar", "chhattisgarh", "goa", "gujarat", "haryana",
+  "himachal pradesh", "jharkhand", "karnataka", "kerala", "madhya pradesh", "maharashtra", "manipur",
+  "meghalaya", "mizoram", "nagaland", "odisha", "punjab", "rajasthan", "sikkim", "tamil nadu",
+  "telangana", "tripura", "uttar pradesh", "uttarakhand", "west bengal", "delhi", "jammu and kashmir",
+  "ladakh", "puducherry", "chandigarh", "andaman and nicobar islands", "lakshadweep",
+];
+
+const tamilNaduPlaces = [
+  "tamil nadu", "chennai", "coimbatore", "madurai", "tiruchirappalli", "trichy", "salem", "tirunelveli",
+  "erode", "vellore", "thoothukudi", "thanjavur", "dindigul", "namakkal", "karur", "krishnagiri",
+  "hosur", "kanchipuram", "chengalpattu", "cuddalore", "villupuram", "kallakurichi", "tirupattur",
+  "ranipet", "tenkasi", "virudhunagar", "sivaganga", "ramanathapuram", "nilgiris", "ooty", "tiruppur",
+  "perambalur", "ariyalur", "nagapattinam", "mayiladuthurai", "pudukkottai", "theni", "tiruvallur",
+  "tiruvannamalai", "thiruvarur", "kanyakumari", "nagercoil", "pondicherry", "puducherry", "bengaluru",
+  "bangalore", "mysuru", "mysore", "palakkad",
+];
+
+const otherIndianCities = ["bengaluru", "bangalore", "mysuru", "mysore", "hyderabad", "kochi", "thiruvananthapuram", "mumbai", "pune", "kolkata", "gurugram", "gurgaon", "noida"];
+
+function normalizeLocation(value: string) {
+  return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function containsLocationTerm(listing: string, terms: string[]) {
+  const words = ` ${listing} `;
+  return terms.some((term) => words.includes(` ${normalizeLocation(term)} `));
+}
+
+export function isIndianJobLocation(job: { location: string | null; country: string | null }) {
+  if (job.country?.trim().toLocaleLowerCase() === "india") return true;
+  const listing = normalizeLocation([job.location, job.country].filter(Boolean).join(" "));
+  return containsLocationTerm(listing, [...indianStatesAndTerritories, ...tamilNaduPlaces, ...otherIndianCities]);
+}
+
+export function isTamilNaduOrNearbyJob(job: { location: string | null; country: string | null }) {
+  const listing = normalizeLocation([job.location, job.country].filter(Boolean).join(" "));
+  return containsLocationTerm(listing, tamilNaduPlaces);
+}
+
+export function rankJobsByLocationAndScore<T extends { published_at: string | null; location: string | null; country: string | null; is_remote: boolean }>(
+  rows: T[],
+  scoreFor: (row: T) => number,
+  preferredLocations: string[],
+): T[] {
+  const preferred = preferredLocations.map(normalizeLocation).filter(Boolean);
+  return rows
+    .map((row, index) => {
+      const location = normalizeLocation([row.location, row.country].filter(Boolean).join(" "));
+      const preferenceMatch = preferred.some((place) => location.includes(place) || place.split(/\s+/).some((word) => word.length > 2 && location.split(/\s+/).includes(word)));
+      const locationPriority = preferenceMatch ? 4 : isTamilNaduOrNearbyJob(row) ? 3 : isIndianJobLocation(row) ? 2 : row.is_remote ? 1 : 0;
+      return { row, index, locationPriority, skillScore: scoreFor(row), published: row.published_at ? Date.parse(row.published_at) || 0 : 0 };
+    })
+    .sort((left, right) => right.locationPriority - left.locationPriority
+      || right.skillScore - left.skillScore
+      || right.published - left.published
+      || left.index - right.index)
+    .map(({ row }) => row);
+}

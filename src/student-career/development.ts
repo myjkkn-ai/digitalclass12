@@ -45,8 +45,6 @@ export const resumeContentSchema = z.object({
   location: z.string().trim().max(200),
   profilePhotoUrl: optionalWebUrl.default(""),
   linkedinUrl: optionalWebUrl,
-  githubUrl: optionalWebUrl,
-  portfolioUrl: optionalWebUrl,
   summary: z.string().trim().max(1800),
   education: z.array(z.string().trim().max(300)).max(8),
   skills: z.array(z.string().trim().min(1).max(100)).max(60),
@@ -76,7 +74,7 @@ export type LearningResource = { title: string; url: string };
 export type RoadmapStepDraft = { position: number; skillName: string; resourceTitle: string | null; resourceUrl: string | null; practiceProject: string };
 
 export const emptyResumeContent: ResumeContent = {
-  fullName: "", email: "", phone: "", location: "", profilePhotoUrl: "", linkedinUrl: "", githubUrl: "", portfolioUrl: "",
+  fullName: "", email: "", phone: "", location: "", profilePhotoUrl: "", linkedinUrl: "",
   summary: "", education: [], skills: [], experience: "", achievements: [], workshops: [], languagesKnown: [], extraActivities: [], projects: [], certifications: [],
 };
 
@@ -126,8 +124,6 @@ export function makeResumeContent(input: {
     phone_number: string | null;
     current_location: string | null;
     linkedin_url: string | null;
-    github_url: string | null;
-    portfolio_url: string | null;
     career_objective: string | null;
     college_name: string | null;
     degree: string | null;
@@ -153,8 +149,6 @@ export function makeResumeContent(input: {
     location: profile.current_location ?? "",
     profilePhotoUrl: "",
     linkedinUrl: profile.linkedin_url ?? "",
-    githubUrl: profile.github_url ?? "",
-    portfolioUrl: profile.portfolio_url ?? "",
     summary: profile.career_objective ?? "",
     education,
     skills: [...new Set(input.skills.map((skill) => skill.skill_name))],

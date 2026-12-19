@@ -484,6 +484,13 @@
       "when": 1797646307135,
       "tag": "0068_require_active_recruiter_status_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797652269286,
+      "tag": "0069_expand_project_catalog_topics",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
-import { BookOpenCheck, Copy, MessageSquarePlus, Trash2, X, ArrowLeft } from "lucide-react";
+import { ArrowLeft, BookOpenCheck, Copy, Mic, MicOff, MessageSquarePlus, Pause, Play, RotateCcw, Square, Trash2, Volume2, VolumeX, X } from "lucide-react";
 import { toast } from "sonner";
 import { Conversation, ConversationContent, ConversationEmptyState, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageAction, MessageActions, MessageContent, MessageResponse } from "@/components/ai-elements/message";
@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
 import { canUseDigiLearnChat } from "./access";
+import { createBrowserSpeechRecognition, selectSpeechVoice, speechRecognitionErrorMessage, type BrowserSpeechRecognition, type VoiceLanguage } from "./voice";
 import {
   createChatThread,
   readChatThreads,
@@ -101,7 +102,16 @@ export default function StudentChatPage() {
   const [requestError, setRequestError] = useState("");
   const [retryQuestion, setRetryQuestion] = useState("");
   const [lastRequestMessages, setLastRequestMessages] = useState<RequestMessage[]>([]);
+  const [voiceLanguage, setVoiceLanguage] = useState<VoiceLanguage>("en-IN");
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+  const [speechText, setSpeechText] = useState("");
+  const [playbackStatus, setPlaybackStatus] = useState<"idle" | "playing" | "paused">("idle");
   const isSendingRef = useRef(false);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const finalTranscriptRef = useRef("");
+  const voiceEnabledRef = useRef(false);
 
   const activeThread = threads.find((thread) => thread.id === threadId) ?? null;
   const isSending = status === "submitted" || status === "streaming";
@@ -140,6 +150,16 @@ export default function StudentChatPage() {
     });
     void syncSession();
     return () => { active = false; subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.onend = null;
+      recognitionRef.current.onerror = null;
+      recognitionRef.current.onresult = null;
+      recognitionRef.current.abort();
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
   }, []);
 
   useEffect(() => {
@@ -234,7 +254,7 @@ export default function StudentChatPage() {
         throw new Error(friendlyStatusMessage(response.status));
       }
       let hasReceivedText = false;
-      await streamAnswer(response, (delta) => {
+      const completedAnswer = await streamAnswer(response, (delta) => {
         if (!hasReceivedText) {
           hasReceivedText = true;
           setStatus("streaming");
@@ -245,6 +265,8 @@ export default function StudentChatPage() {
           messages: thread.messages.map((message) => message.id === assistantId ? { ...message, content: message.content + delta } : message),
         }));
       });
+      setSpeechText(completedAnswer);
+      if (voiceEnabledRef.current) playResponse(completedAnswer);
       setRequestError("");
       setRetryQuestion("");
       setStatus("ready");
@@ -309,6 +331,97 @@ export default function StudentChatPage() {
     }
   };
 
+  const playResponse = (content: string) => {
+    const text = content.trim();
+    if (!text) return;
+    setSpeechText(text);
+    setVoiceError("");
+    if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      setVoiceError("Speech playback is not available in this browser. You can still read the answer on screen.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = voiceLanguage;
+    const voice = selectSpeechVoice(window.speechSynthesis.getVoices(), voiceLanguage);
+    if (voice) utterance.voice = voice;
+    utterance.onstart = () => setPlaybackStatus("playing");
+    utterance.onend = () => setPlaybackStatus("idle");
+    utterance.onerror = (event) => {
+      setPlaybackStatus("idle");
+      if (event.error !== "canceled" && event.error !== "interrupted") setVoiceError("Speech playback stopped unexpectedly. Try Play again or continue reading the answer.");
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const startVoiceInput = () => {
+    setVoiceError("");
+    const recognition = createBrowserSpeechRecognition(voiceLanguage);
+    if (!recognition) {
+      setVoiceError("Voice input is not supported in this browser. Type your question instead, or try a browser with speech recognition support.");
+      return;
+    }
+    finalTranscriptRef.current = question.trim() ? `${question.trim()} ` : "";
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      setVoiceError(speechRecognitionErrorMessage(event.error));
+    };
+    recognition.onresult = (event) => {
+      let interim = "";
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const transcript = event.results[index]?.[0]?.transcript?.trim();
+        if (!transcript) continue;
+        if (event.results[index].isFinal) finalTranscriptRef.current = `${finalTranscriptRef.current}${transcript} `;
+        else interim = `${interim}${transcript} `;
+      }
+      setQuestion(`${finalTranscriptRef.current}${interim}`.trim());
+    };
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setIsListening(false);
+      setVoiceError("Voice input could not start. Check microphone permission and try again.");
+    }
+  };
+
+  const stopVoiceInput = () => recognitionRef.current?.stop();
+  const toggleVoiceReplies = () => {
+    const nextEnabled = !voiceEnabled;
+    voiceEnabledRef.current = nextEnabled;
+    setVoiceEnabled(nextEnabled);
+    setVoiceError("");
+    if (!nextEnabled && typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      setPlaybackStatus("idle");
+    }
+  };
+
+  const pauseVoice = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.pause();
+      setPlaybackStatus("paused");
+    }
+  };
+
+  const resumeVoice = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.resume();
+      setPlaybackStatus("playing");
+    }
+  };
+
+  const stopVoice = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    setPlaybackStatus("idle");
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-card/80">
@@ -367,7 +480,7 @@ export default function StudentChatPage() {
                         </Message>
                         <div className={`flex items-center gap-2 px-1 text-[11px] text-muted-foreground ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                           <span>{message.role === "user" ? "You" : "DigiLearn AI"}</span><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time>
-                          {message.role === "assistant" && message.content && <MessageActions><MessageAction label="Copy answer" tooltip="Copy answer" onClick={() => void copyAnswer(message.content)}><Copy className="size-3.5" /></MessageAction></MessageActions>}
+                          {message.role === "assistant" && message.content && <MessageActions><MessageAction label="Copy answer" tooltip="Copy answer" onClick={() => void copyAnswer(message.content)}><Copy className="size-3.5" /></MessageAction><MessageAction label="Read answer aloud" tooltip="Read answer aloud" onClick={() => playResponse(message.content)}><Volume2 className="size-3.5" /></MessageAction></MessageActions>}
                         </div>
                       </div>
                     ))}
@@ -379,6 +492,21 @@ export default function StudentChatPage() {
 
                 {!activeThread.messages.length && <div className="flex flex-wrap gap-2 px-4 pb-2 sm:px-6">{quickQuestions.map((prompt) => <Button key={prompt} type="button" size="sm" variant="outline" onClick={() => void sendQuestion(prompt)} disabled={isSending}>{prompt}</Button>)}</div>}
                 <div className="border-t p-3 sm:p-4">
+                  <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Voice controls">
+                    <label className="sr-only" htmlFor="chat-voice-language">Voice language</label>
+                    <select id="chat-voice-language" aria-label="Voice language" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={voiceLanguage} disabled={isListening} onChange={(event) => { setVoiceLanguage(event.target.value as VoiceLanguage); setVoiceError(""); }}>
+                      <option value="en-IN">English</option>
+                      <option value="ta-IN">Tamil</option>
+                    </select>
+                    <Button type="button" size="sm" variant={voiceEnabled ? "default" : "outline"} aria-pressed={voiceEnabled} aria-label={`Voice replies ${voiceEnabled ? "on" : "off"}`} onClick={toggleVoiceReplies}>{voiceEnabled ? <Volume2 className="mr-2 size-4" /> : <VolumeX className="mr-2 size-4" />}{voiceEnabled ? "Voice replies on" : "Voice replies off"}</Button>
+                    <Button type="button" size="sm" variant="outline" aria-label={isListening ? "Stop voice input" : "Start voice input"} disabled={isSending} onClick={isListening ? stopVoiceInput : startVoiceInput}>{isListening ? <MicOff className="mr-2 size-4" /> : <Mic className="mr-2 size-4" />}{isListening ? "Stop listening" : "Speak question"}</Button>
+                    <Button type="button" size="sm" variant="ghost" aria-label="Play voice response" disabled={!speechText} onClick={() => playResponse(speechText)}><Play className="mr-1 size-4" />Play</Button>
+                    <Button type="button" size="sm" variant="ghost" aria-label="Pause voice response" disabled={playbackStatus !== "playing"} onClick={pauseVoice}><Pause className="mr-1 size-4" />Pause</Button>
+                    <Button type="button" size="sm" variant="ghost" aria-label="Resume voice response" disabled={playbackStatus !== "paused"} onClick={resumeVoice}><RotateCcw className="mr-1 size-4" />Resume</Button>
+                    <Button type="button" size="sm" variant="ghost" aria-label="Stop voice playback" disabled={playbackStatus === "idle"} onClick={stopVoice}><Square className="mr-1 size-3.5" />Stop</Button>
+                    <span className="text-xs text-muted-foreground">Voice input may ask for microphone permission. Recognized words appear in the question box before you send them.</span>
+                  </div>
+                  {voiceError && <p role="alert" className="mb-3 rounded-lg border border-destructive/30 bg-destructive/5 p-2 text-sm text-destructive">{voiceError}</p>}
                   <PromptInput onSubmit={(message) => handleSubmit(message)} className="mx-auto max-w-4xl" aria-label="Ask DigiLearn AI">
                     <PromptInputTextarea id="digilearn-chat-prompt" aria-label="Ask DigiLearn AI" value={question} onChange={(event) => setQuestion(event.currentTarget.value)} maxLength={6000} placeholder="Ask your study question…" disabled={isSending} />
                     <PromptInputFooter className="justify-end border-t border-border/70 px-2 pb-2 pt-2">

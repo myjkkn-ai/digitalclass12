@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunksOf, loadPagedRows, rankListingsByScore, uniqueById, uniqueBySourceExternalId } from "./job-listings";
+import { chunksOf, isIndianJobLocation, isTamilNaduOrNearbyJob, loadPagedRows, rankJobsByLocationAndScore, rankListingsByScore, uniqueById, uniqueBySourceExternalId } from "./job-listings";
 
 describe("job listing retrieval helpers", () => {
   it("reads every page rather than stopping at the first response cap", async () => {
@@ -38,5 +38,22 @@ describe("job listing retrieval helpers", () => {
       { id: "newer", published_at: "2026-06-01T00:00:00Z" },
     ];
     expect(rankListingsByScore(rows, (row) => row.id === "best" ? 90 : 60).map((row) => row.id)).toEqual(["best", "newer", "older"]);
+  });
+
+  it("recognizes Indian and Tamil Nadu listings even when the country field is blank", () => {
+    expect(isIndianJobLocation({ location: "Chennai, Tamil Nadu", country: null })).toBe(true);
+    expect(isTamilNaduOrNearbyJob({ location: "Coimbatore", country: null })).toBe(true);
+    expect(isIndianJobLocation({ location: "Berlin", country: "Germany" })).toBe(false);
+  });
+
+  it("puts the student's preferred location first, then Tamil Nadu, India, remote, and international roles", () => {
+    const jobs = [
+      { id: "abroad", location: "London", country: "United Kingdom", is_remote: false, published_at: "2026-06-01" },
+      { id: "india", location: "Mumbai", country: "India", is_remote: false, published_at: "2026-06-01" },
+      { id: "remote", location: "Worldwide", country: null, is_remote: true, published_at: "2026-06-01" },
+      { id: "tn", location: "Madurai", country: null, is_remote: false, published_at: "2026-06-01" },
+      { id: "preferred", location: "Pune, Maharashtra", country: "India", is_remote: false, published_at: "2026-06-01" },
+    ];
+    expect(rankJobsByLocationAndScore(jobs, () => 0, ["Pune"]).map((job) => job.id)).toEqual(["preferred", "tn", "india", "remote", "abroad"]);
   });
 });

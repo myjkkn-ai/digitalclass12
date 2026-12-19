@@ -63,7 +63,7 @@ export function createResumePdf(resume: ResumePdfInput) {
   if (resume.targetRole.trim()) writeLines(resume.targetRole, "bold", 11);
   const contact = [resume.content.email, resume.content.phone, resume.content.location].filter(Boolean).join("  |  ");
   if (contact) writeLines(contact, "normal", 9);
-  const links = [resume.content.linkedinUrl && `LinkedIn: ${resume.content.linkedinUrl}`, resume.content.githubUrl && `GitHub: ${resume.content.githubUrl}`, resume.content.portfolioUrl && `Portfolio: ${resume.content.portfolioUrl}`, resume.content.profilePhotoUrl && `Photo: ${resume.content.profilePhotoUrl}`].filter(Boolean).join("  |  ");
+  const links = [resume.content.linkedinUrl && `LinkedIn: ${resume.content.linkedinUrl}`, resume.content.profilePhotoUrl && `Photo: ${resume.content.profilePhotoUrl}`].filter(Boolean).join("  |  ");
   if (links) writeLines(links, "normal", 8);
   y += 3;
   pdf.setDrawColor(...headingColor);
