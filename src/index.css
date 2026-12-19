@@ -75,6 +75,35 @@
 
   body {
     @apply bg-background text-foreground;
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  html,
+  #root {
+    min-height: 100%;
+    width: 100%;
+    overflow-x: clip;
+  }
+
+  @media (display-mode: standalone) {
+    body {
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+        env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+  }
+
+  .pwa-install-banner {
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    left: max(0.75rem, env(safe-area-inset-left));
+    right: max(0.75rem, env(safe-area-inset-right));
+    width: min(100% - 1.5rem, 30rem);
+  }
+
+  @media (display-mode: standalone) {
+    .pwa-install-banner {
+      bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
   }
 
   :lang(ta) {

@@ -41,6 +41,7 @@ import RecruiterLoginPage from "@/recruiter/RecruiterLoginPage";
 import RecruiterPendingPage from "@/recruiter/RecruiterPendingPage";
 import RecruiterDashboardPage from "@/recruiter/RecruiterDashboardPage";
 import { RecruiterProtectedRoute } from "@/recruiter/RecruiterProtectedRoute";
+import PwaInstallPrompt from "@/pwa/PwaInstallPrompt";
 
 const queryClient = new QueryClient();
 
@@ -111,6 +112,7 @@ const App = () => (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
+        <PwaInstallPrompt />
         <BrowserRouter>
           <RemoveLegacyChatHistory />
           <DigiLearnChatLauncher />

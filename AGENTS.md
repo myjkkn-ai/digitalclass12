@@ -14,3 +14,4 @@
 - Keep Mappls location searches in the authenticated `mappls-location-search` edge function; never expose the Mappls API key to the browser.
 - Keep the student tutoring chat isolated under `src/student-chat/`; preserve browser-local threaded history and keep its launcher off administrator pages.
 - Keep external job-provider requests behind validated Edge Functions, keep provider credentials server-side, and store only source-backed listings with their original application links.
+- Keep PWA install prompting and guarded service-worker registration isolated under `src/pwa/` so offline support cannot register in development or preview.

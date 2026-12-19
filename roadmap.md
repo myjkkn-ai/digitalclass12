@@ -1,5 +1,11 @@
 # Digital Class 12 Admin Portal
 
+## Installable Digital Class app
+- [x] Add the branded install manifest, 192/512/maskable Android icons, iOS touch icon, and safe-area metadata.
+- [x] Precache the app shell and show a friendly offline page while keeping authenticated page navigations network-only and excluding OAuth redirects.
+- [x] Add the Android install prompt and iOS Safari home-screen hint; verify mobile layout, installation UI, registration guards, icon sizes, and production output.
+- [ ] Republish the frontend so home-screen installation and offline fallback are available on the shared website.
+
 ## Job Finder local and international coverage
 - [x] Trace the original refresh feeds (Europe, UK, remote) and expand them with country-specific Jooble results where keys are available.
 - [x] Correct the preview mismatch: the public query returned 1,433 active listings, while the added "Any work mode" filter incorrectly excluded them.
