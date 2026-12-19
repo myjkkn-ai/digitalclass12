@@ -463,6 +463,13 @@
       "when": 1797614724394,
       "tag": "0065_enforce_active_recruiter_access",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797643828359,
+      "tag": "0066_enable_student_college_directory_lookup",
+      "breakpoints": true
     }
   ]
 }

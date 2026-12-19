@@ -7,7 +7,7 @@
 - [x] Retrieve all current approved job listings across Find Jobs, recommendations, company profiles, and skill suggestions; deduplicate feeds and rank Find Jobs by saved skills.
 - [x] Let signed-out visitors browse the public Find Jobs feed while keeping saved-job and application actions account-gated.
 - [x] Add a question-based, AI-generated career-interest report inside Career AI; clearly label its curated questions and session-only result.
-- [ ] Confirm whether to replace manual college entry with the official State → District → College picker; the existing administrator-only directory policy remains until the owner answers.
+- [x] Enable active signed-in students to select a verified college by State → District → searchable College, while retaining manual entry and missing-college requests.
 - [ ] Complete student and approved company/recruiter end-to-end checks with owner-authorized accounts; no approved company/recruiter account is currently available.
 
 ## DIGITALCLASS12 platform expansion
@@ -125,5 +125,5 @@
 - [x] Implement one-time-code first-admin registration with atomic role assignment and a permanent bootstrap lock; additional administrators still use approved invitations.
 - [ ] Configure `ADMIN_FIRST_SETUP_CODE` in Project Settings → Secrets before using bootstrap in an empty, unclaimed instance. The current live project already has one administrator and its bootstrap is claimed.
 - [ ] Publish the updated Courses and Admin pages so the live screens use the protected preview flow.
-- [x] Restrict college-directory lookup to administrators while keeping student college entry and review requests manual.
+- [x] Keep college-directory edits administrator-only while allowing active signed-in students to browse official AISHE records through guarded lookup functions.
 - [x] Require active administrator or moderator accounts to review private tutoring conversations; require active administrator accounts for deletion.
